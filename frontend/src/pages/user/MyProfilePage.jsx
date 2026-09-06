@@ -2,7 +2,7 @@
  * Mening profilim — hisob ma'lumotlari va parol almashtirish
  */
 import { useState } from 'react'
-import { updateMe } from '../../api/users'
+import { updateMe, changePassword } from '../../api/users'
 import useAuthStore from '../../store/authStore'
 import useThemeStore from '../../store/themeStore'
 import AuthModal from '../../components/AuthModal'
@@ -46,7 +46,7 @@ export default function MyProfilePage() {
     email:      user?.email      || '',
     phone:      user?.phone      || '',
   })
-  const [pw, setPw] = useState({ password: '', password2: '' })
+  const [pw, setPw] = useState({ old_password: '', password: '', password2: '' })
   const [saving, setSaving] = useState(false)
   const [pwSaving, setPwSaving] = useState(false)
 
@@ -80,16 +80,19 @@ export default function MyProfilePage() {
   }
 
   const handlePwSave = async () => {
+    if (!pw.old_password) { toast.error('Eski parolni kiriting'); return }
     if (!pw.password) { toast.error('Yangi parol kiriting'); return }
     if (pw.password !== pw.password2) { toast.error('Parollar mos emas'); return }
     if (pw.password.length < 6) { toast.error('Parol kamida 6 ta belgi'); return }
     setPwSaving(true)
     try {
-      const res = await updateMe({ password: pw.password })
-      login(res.data, useAuthStore.getState().token)
-      setPw({ password: '', password2: '' })
+      await changePassword({ old_password: pw.old_password, new_password: pw.password })
+      setPw({ old_password: '', password: '', password2: '' })
       toast.success('🔒 Parol yangilandi!')
-    } catch { toast.error('Xato yuz berdi') }
+    } catch (e) {
+      const msg = e?.response?.data?.old_password?.[0] || e?.response?.data?.detail || 'Xato yuz berdi'
+      toast.error(msg)
+    }
     finally { setPwSaving(false) }
   }
 
@@ -196,6 +199,16 @@ export default function MyProfilePage() {
             display:'flex', alignItems:'center', justifyContent:'center', fontSize:13,
           }}>🔒</span>
           Parolni almashtirish
+        </div>
+
+        <div style={{ marginBottom:12 }}>
+          <label style={labelStyle}>Eski parol</label>
+          <input
+            type="password" value={pw.old_password}
+            onChange={e => setPw(p => ({ ...p, old_password: e.target.value }))}
+            style={inputStyle}
+            placeholder="Joriy parolingiz"
+          />
         </div>
 
         <div style={{ marginBottom:12 }}>

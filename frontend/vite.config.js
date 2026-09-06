@@ -40,8 +40,8 @@ export default defineConfig(({ mode }) => ({
   server: {
     port: 3000,
     proxy: {
-      '/api':   'http://localhost:8001',
-      '/media': 'http://localhost:8001',
+      '/api':   'http://localhost:8000',
+      '/media': 'http://localhost:8000',
     },
   },
 
