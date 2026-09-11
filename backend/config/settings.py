@@ -84,6 +84,11 @@ if DEBUG:
 else:
     CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='', cast=Csv())
     CORS_ALLOW_CREDENTIALS = True
+    CSRF_TRUSTED_ORIGINS = config(
+        'CSRF_TRUSTED_ORIGINS',
+        default='https://*.onrender.com,https://shajara.uz,https://www.shajara.uz',
+        cast=Csv(),
+    )
 
 # ── 4.4 VAPID (Web Push Notifications) ─────────────────────────
 VAPID_PRIVATE_KEY = config('VAPID_PRIVATE_KEY', default=(

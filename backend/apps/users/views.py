@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import authenticate
+from decouple import config as env_config
 from .models import User, SiteSetting, OTPCode
 from .serializers import RegisterSerializer, LoginSerializer, UserSerializer, ChangePasswordSerializer
 from .permissions import IsAdmin
@@ -146,8 +147,12 @@ class VerifyPinView(APIView):
 
     def post(self, request):
         pin = str(request.data.get('pin', '')).strip()
-        setting = SiteSetting.get()
-        if pin == setting.site_pin:
+        try:
+            setting = SiteSetting.get()
+            correct_pin = setting.site_pin
+        except Exception:
+            correct_pin = env_config('SITE_PIN', default='2026')
+        if pin == correct_pin:
             return Response({'ok': True})
         return Response({'ok': False, 'detail': "PIN noto'g'ri."}, status=400)
 
