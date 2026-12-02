@@ -53,7 +53,7 @@ TEMPLATES = [{'BACKEND': 'django.template.backends.django.DjangoTemplates',
 _db_url = config('DATABASE_URL', default='')
 if _db_url:
     import dj_database_url
-    DATABASES = {'default': dj_database_url.parse(_db_url, conn_max_age=600)}
+    DATABASES = {'default': dj_database_url.parse(_db_url, conn_max_age=0)}
 else:
     DATABASES = {
         'default': {
