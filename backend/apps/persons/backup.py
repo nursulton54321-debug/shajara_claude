@@ -165,6 +165,9 @@ def backup_due() -> bool:
 
 def maybe_auto_backup():
     """Health ping'dan chaqiriladi; kerak bo'lsa fon threadida zahira oladi."""
+    # Lokal ishlab chiqish (SQLite) bazasi haqiqiy admin Telegramiga yuborilmasin
+    if settings.DATABASES['default']['ENGINE'].endswith('sqlite3') and not os.environ.get('BACKUP_ALLOW_SQLITE'):
+        return
     if not _auto_lock.acquire(blocking=False):
         return
     try:

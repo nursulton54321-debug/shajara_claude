@@ -88,3 +88,7 @@ export const getVapidKey    = ()     => api.get('/persons/push/vapid-key/')
 export const pushSubscribe  = (sub)  => api.post('/persons/push/subscribe/', sub)
 export const pushUnsubscribe= (ep)   => api.delete('/persons/push/subscribe/', { data: { endpoint: ep } })
 export const pushSendBirthdays = (days=7) => api.post('/persons/push/send-birthdays/', { days })
+
+// ── Zahira nusxalar (admin) ──
+export const getBackupStatus = () => api.get('/persons/backup/status/')
+export const runBackupNow    = () => api.post('/persons/backup/status/')

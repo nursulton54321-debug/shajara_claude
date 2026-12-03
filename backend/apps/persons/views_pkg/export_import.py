@@ -140,5 +140,5 @@ class BackupStatusView(APIView):
         from apps.persons.backup import run_backup
         log = run_backup('manual')
         if not log.ok:
-            return Response({'ok': False, 'error': log.error}, status=502)
+            return Response({'ok': False, 'error': log.error})  # 200: xato matnini UI o'zi ko'rsatadi (global 5xx toast takrorlanmasin)
         return Response({'ok': True, 'persons': log.persons, 'families': log.families, 'sent_to': log.sent_to})

@@ -4,11 +4,13 @@ import useAuthStore from '../../store/authStore'
 import useThemeStore from '../../store/themeStore'
 import useDesignStore, { THEMES, FONTS, FONT_SIZES } from '../../store/designStore'
 import api from '../../api/axios'
+import BackupSection from './BackupSection'
 
 const TABS = [
   { id: 'profile',  icon: '👤', label: 'Profil' },
   { id: 'password', icon: '🔐', label: 'Parol' },
   { id: 'theme',    icon: '🎨', label: 'Dizayn' },
+  { id: 'backup',   icon: '🛡️', label: 'Zahira' },
   { id: 'system',   icon: 'ℹ️',  label: 'Tizim' },
 ]
 
@@ -295,6 +297,8 @@ export default function AdminSettings() {
       </div>
     )
 
+    if (activeTab === 'backup') return <BackupSection />
+
     if (activeTab === 'system') return (
       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
         {/* Chap ustun */}
@@ -511,6 +515,7 @@ export default function AdminSettings() {
                 {activeTab === 'password' && 'Hisobingiz xavfsizligini kuchaytiring'}
                 {activeTab === 'theme'    && 'Interfeys ko\'rinishini o\'zgartiring'}
                 {activeTab === 'system'   && 'Tizim va versiya haqida ma\'lumot'}
+                {activeTab === 'backup'   && 'Ma\'lumotlarning zahira nusxasi va tiklash'}
               </div>
             </div>
           </div>
@@ -520,7 +525,7 @@ export default function AdminSettings() {
             padding:'28px', boxShadow: isDark
               ? '0 8px 32px rgba(0,0,0,0.35)'
               : '0 8px 32px rgba(0,0,0,0.07)',
-            maxWidth: (activeTab === 'theme' || activeTab === 'system') ? 760 : 560,
+            maxWidth: (activeTab === 'theme' || activeTab === 'system' || activeTab === 'backup') ? 760 : 560,
           }}>
             {renderContent()}
           </div>
