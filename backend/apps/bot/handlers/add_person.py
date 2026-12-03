@@ -561,7 +561,7 @@ async def got_father(update: Update, context: ContextTypes.DEFAULT_TYPE):
         pid = int(query.data.split('_')[1])
         from apps.persons.models import Person
         try:
-            p = await Person.objects.aget(id=pid)
+            p = await Person.objects.aget(id=pid, gender='male')
             _d(context)['father_id']   = p.id
             _d(context)['father_name'] = p.full_name
         except Person.DoesNotExist:
@@ -572,14 +572,13 @@ async def got_father(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception: pass
     await _delete_step_msg(context, chat_id, 11)
 
-    opp = 'female' if _d(context).get('gender') == 'male' else 'male'
-    kb  = await _parent_kb(opp, "Onasi ma'lum emas")
+    kb  = await _parent_kb('female', "Onasi ma'lum emas")
     logger.info(f"[add_person] got_father -> S_MOTHER, chat_id={chat_id}")
     try:
         msg = await context.bot.send_message(
             chat_id=chat_id,
             text=(
-                f"{'👩' if opp=='female' else '👨'}  <b>Onasi</b>   {'🟩'*12}{'⬜'*2} <b>12/{TOTAL}</b>\n"
+                f"👩  <b>Onasi</b>   {'🟩'*12}{'⬜'*2} <b>12/{TOTAL}</b>\n"
                 "━━━━━━━━━━━━━━━\n\n"
                 "Shaxsning <b>onasini</b> ro'yxatdan tanlang:\n<i>(Ma'lum bo'lmasa o'tkazib yuboring)</i>"
             ),
@@ -588,7 +587,7 @@ async def got_father(update: Update, context: ContextTypes.DEFAULT_TYPE):
         context.user_data['qmsg_12'] = msg.message_id
         await context.bot.send_message(
             chat_id=chat_id,
-            text=f"{'👩' if opp=='female' else '👨'} Ro'yxat 👇",
+            text="👩 Ayollar ro'yxati 👇",
             reply_markup=kb,
         )
     except Exception as e:
@@ -607,7 +606,7 @@ async def got_mother(update: Update, context: ContextTypes.DEFAULT_TYPE):
         pid = int(query.data.split('_')[1])
         from apps.persons.models import Person
         try:
-            p = await Person.objects.aget(id=pid)
+            p = await Person.objects.aget(id=pid, gender='female')
             _d(context)['mother_id']   = p.id
             _d(context)['mother_name'] = p.full_name
         except Person.DoesNotExist:
@@ -651,7 +650,8 @@ async def got_spouse(update: Update, context: ContextTypes.DEFAULT_TYPE):
         pid = int(query.data.split('_')[1])
         from apps.persons.models import Person
         try:
-            p = await Person.objects.aget(id=pid)
+            opp = 'female' if _d(context).get('gender') == 'male' else 'male'
+            p = await Person.objects.aget(id=pid, gender=opp)
             _d(context)['spouse_id']   = p.id
             _d(context)['spouse_name'] = p.full_name
         except Person.DoesNotExist:
@@ -841,17 +841,20 @@ async def addp_approve_callback(update: Update, context: ContextTypes.DEFAULT_TY
         if d.get('birth_date_iso'):  kwargs['birth_date']   = parse_date(d['birth_date_iso'])
         if d.get('death_date_iso'):  kwargs['death_date']   = parse_date(d['death_date_iso'])
         if d.get('child_number'):    kwargs['child_number'] = d['child_number']
-        if d.get('father_id'):       kwargs['father_id']    = d['father_id']
-        if d.get('mother_id'):       kwargs['mother_id']    = d['mother_id']
+        if d.get('father_id') and await Person.objects.filter(id=d['father_id'], gender='male').aexists():
+            kwargs['father_id'] = d['father_id']
+        if d.get('mother_id') and await Person.objects.filter(id=d['mother_id'], gender='female').aexists():
+            kwargs['mother_id'] = d['mother_id']
 
         person = await Person.objects.acreate(**kwargs)
 
         if d.get('spouse_id'):
             from apps.persons.models import Family
-            if d.get('gender') == 'male':
-                await Family.objects.acreate(husband=person, wife_id=d['spouse_id'])
-            else:
-                await Family.objects.acreate(husband_id=d['spouse_id'], wife=person)
+            spouse = await Person.objects.filter(id=d['spouse_id']).exclude(gender=person.gender).afirst()
+            if spouse and person.gender == 'male':
+                await Family.objects.acreate(husband=person, wife=spouse)
+            elif spouse:
+                await Family.objects.acreate(husband=spouse, wife=person)
 
         photo_id = req.get('photo_file_id')
         if photo_id:

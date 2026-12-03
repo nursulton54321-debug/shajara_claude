@@ -119,7 +119,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
 
   const [form, setForm] = useState({
     first_name: '', last_name: '', middle_name: '',
-    gender: 'male', child_number: '',
+    gender: '', child_number: '',
     birth_date: '', death_date: '', deceased: false,
     phone: '', birth_place: '', father: '', mother: '',
   })
@@ -297,8 +297,8 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
       set('birth_date', value)
     } else if (field === 'birth_place') {
       set('birth_place', value)
-    } else if (field === 'gender') {
-      set('gender', value)
+    } else if (field === 'gender' && (value === 'male' || value === 'female')) {
+      chooseGender(value)
     }
   }
 
@@ -340,6 +340,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
       const err = validateField(k, form[k])
       if (err) newErrors[k] = err
     })
+    if (!form.gender) newErrors.gender = 'Jinsni tanlang'
     ;['birth_date', 'death_date', 'phone'].forEach(k => {
       const err = validateField(k, form[k])
       if (err) newErrors[k] = err
@@ -369,8 +370,8 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
         if (form.birth_date)    fd.append('birth_date',    form.birth_date)
         if (form.death_date)    fd.append('death_date',    form.death_date)
         if (form.child_number)  fd.append('child_number',  form.child_number)
-        if (form.father !== '') fd.append('father', form.father)
-        if (form.mother !== '') fd.append('mother', form.mother)
+        fd.append('father', form.father)
+        fd.append('mother', form.mother)
         fd.append('photo', photo)
         const progressConfig = {
           onUploadProgress: e => setUploadPct(Math.round((e.loaded * 100) / (e.total || 1)))
@@ -484,6 +485,15 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
 
   const backPath = isAdmin ? '/admin/persons' : '/persons'
   const others = persons.filter(p => String(p.id) !== String(id))
+  const spouseCandidates = form.gender ? others.filter(p => p.gender && p.gender !== form.gender) : others
+
+  const chooseGender = (g) => {
+    set('gender', g)
+    setFieldErrors(fe => ({ ...fe, gender: '' }))
+    const sameGender = (pid) => pid && persons.find(p => String(p.id) === String(pid))?.gender === g
+    if (sameGender(newSpouse.partner)) setNewSpouse(s => ({ ...s, partner: '' }))
+    if (sameGender(famForm.partner)) setFamForm(f => ({ ...f, partner: '' }))
+  }
 
   return (
     <>
@@ -562,7 +572,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
               🗑️ O'chirish
             </button>
           )}
-          <button type="button" onClick={() => { setForm({ first_name:'',last_name:'',middle_name:'',gender:'male',child_number:'',birth_date:'',death_date:'',phone:'',birth_place:'',father:'',mother:'' }); setPhotoPreview(null); setPhoto(null); setNewSpouse({ partner:'', wedding_date:'' }) }}
+          <button type="button" onClick={() => { setForm({ first_name:'',last_name:'',middle_name:'',gender:'',child_number:'',birth_date:'',death_date:'',phone:'',birth_place:'',father:'',mother:'' }); setPhotoPreview(null); setPhoto(null); setNewSpouse({ partner:'', wedding_date:'' }) }}
             className="btn btn-ghost text-sm pf-btn-clear">
             🔄 Tozalash
           </button>
@@ -814,13 +824,13 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
           >
             <div className={`w-28 h-28 rounded-2xl overflow-hidden flex items-center justify-center transition-all ${isDragging ? 'ring-2 ring-blue-400 ring-offset-2' : ''}`}
               style={{
-                background: photoPreview ? 'transparent' : (form.gender === 'male' ? 'linear-gradient(135deg,#dbeafe,#eff6ff)' : 'linear-gradient(135deg,#fce7f3,#fdf2f8)'),
+                background: photoPreview ? 'transparent' : (form.gender === 'male' ? 'linear-gradient(135deg,#dbeafe,#eff6ff)' : form.gender === 'female' ? 'linear-gradient(135deg,#fce7f3,#fdf2f8)' : 'linear-gradient(135deg,#f1f5f9,#f8fafc)'),
                 border: `2px dashed ${photoPreview ? 'transparent' : '#cbd5e1'}`
               }}>
               {photoPreview
                 ? <img src={photoPreview} className="w-full h-full object-cover" alt="" />
                 : <div className="text-center p-3">
-                    <div className="text-4xl">{form.gender === 'male' ? '👨' : '👩'}</div>
+                    <div className="text-4xl">{form.gender === 'male' ? '👨' : form.gender === 'female' ? '👩' : '👤'}</div>
                     <div className="text-xs text-gray-400 mt-1">Rasm yuklash</div>
                   </div>
               }
@@ -866,15 +876,18 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
           <div className="w-full mt-2">
             <div className="text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">Jins *</div>
             <div className="space-y-2">
-              <button type="button" onClick={() => set('gender', 'male')}
+              <button type="button" onClick={() => chooseGender('male')}
                 className={`gender-btn male w-full ${form.gender === 'male' ? 'selected' : ''}`}>
                 👨 Erkak
               </button>
-              <button type="button" onClick={() => set('gender', 'female')}
+              <button type="button" onClick={() => chooseGender('female')}
                 className={`gender-btn female w-full ${form.gender === 'female' ? 'selected' : ''}`}>
                 👩 Ayol
               </button>
             </div>
+            {fieldErrors.gender && (
+              <div className="text-xs mt-1.5 font-semibold" style={{ color: '#ef4444' }}>⚠️ {fieldErrors.gender}</div>
+            )}
           </div>
         </div>
 
@@ -1045,7 +1058,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
                     onChange={e => setNewSpouse(s => ({ ...s, partner: e.target.value }))}
                     className="form-input">
                     <option value="">— Tanlanmagan —</option>
-                    {others.map(p => (
+                    {spouseCandidates.map(p => (
                       <option key={p.id} value={p.id}>
                         {p.full_name}{p.birth_date ? ` (${new Date(p.birth_date).getFullYear()})` : ''}
                       </option>
@@ -1083,7 +1096,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
                     <Field label="💍 Turmush o'rtog'i *">
                       <select value={famForm.partner} onChange={e => setFamForm(f => ({...f, partner: e.target.value}))} className="form-input">
                         <option value="">— Tanlang —</option>
-                        {others.map(p => (
+                        {spouseCandidates.map(p => (
                           <option key={p.id} value={p.id}>
                             {p.full_name}{p.birth_date ? ` (${new Date(p.birth_date).getFullYear()})` : ''}
                           </option>
@@ -1107,10 +1120,10 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
                       try {
                         const pid = parseInt(id)
                         const partner = parseInt(famForm.partner)
-                        const me = persons.find(p => p.id === pid) || { gender: form.gender }
+                        const meMale = (persons.find(p => p.id === pid)?.gender || form.gender) === 'male'
                         const payload = {
-                          husband: (form.gender === 'male' || me.gender === 'male') ? pid : partner,
-                          wife:    (form.gender === 'male' || me.gender === 'male') ? partner : pid,
+                          husband: meMale ? pid : partner,
+                          wife:    meMale ? partner : pid,
                           wedding_date: famForm.wedding_date || null,
                           divorce_date: famForm.divorce_date || null,
                           note: famForm.note,

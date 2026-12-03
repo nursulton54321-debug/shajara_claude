@@ -402,7 +402,15 @@ async def edit_val_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await query.answer("❌ Shaxs topilmadi.", show_alert=True)
         return
 
+    from asgiref.sync import sync_to_async
+    from apps.persons.services import gender_change_error, is_descendant, sync_family_roles
+
     if field == 'gender':
+        err = await sync_to_async(gender_change_error)(p, value)
+        if err:
+            await query.answer(f"❌ {err}", show_alert=True)
+            return
+        gender_changed = p.gender != value
         p.gender = value  # 'male' or 'female'
         label = "Jins"
     elif field == 'deceased':
@@ -415,28 +423,32 @@ async def edit_val_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if value == '0':
             setattr(p, field, None)
         else:
+            need = 'male' if field == 'father' else 'female'
             try:
-                parent = await Person.objects.aget(id=int(value))
-                setattr(p, field, parent)
+                parent = await Person.objects.aget(id=int(value), gender=need)
             except Person.DoesNotExist:
-                await query.answer("❌ Shaxs topilmadi.", show_alert=True)
+                await query.answer("❌ Shaxs topilmadi yoki jinsi mos emas.", show_alert=True)
                 return
+            if await sync_to_async(is_descendant)(parent, p):
+                await query.answer("❌ Shaxsning o'zini yoki avlodini ota-ona qilib bo'lmaydi.", show_alert=True)
+                return
+            setattr(p, field, parent)
     elif field == 'spouse':
         label = "Turmush o'rtog'i"
         from apps.persons.models import Family
-        # Avvalgi nikohni o'chiramiz
-        if p.gender == 'male':
-            await Family.objects.filter(husband_id=person_id).adelete()
-        else:
-            await Family.objects.filter(wife_id=person_id).adelete()
-
-        sp_name = "o'chirildi"
+        from django.db.models import Q
+        sp = None
         if value != '0':
             try:
-                sp = await Person.objects.aget(id=int(value))
+                sp = await Person.objects.exclude(gender=p.gender).aget(id=int(value))
             except Person.DoesNotExist:
-                await query.answer("❌ Shaxs topilmadi.", show_alert=True)
+                await query.answer("❌ Shaxs topilmadi yoki jinsi mos emas.", show_alert=True)
                 return
+
+        await Family.objects.filter(Q(husband_id=person_id) | Q(wife_id=person_id)).adelete()
+
+        sp_name = "o'chirildi"
+        if sp:
             # Family yaratamiz: erkak husband, ayol wife
             if p.gender == 'male':
                 husband, wife = p, sp
@@ -463,6 +475,8 @@ async def edit_val_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     await p.asave()
+    if field == 'gender' and gender_changed:
+        await sync_to_async(sync_family_roles)(p)
     context.user_data.pop('persons_cache', None)
     context.user_data.pop('editing', None)
 

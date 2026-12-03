@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { getPersons, updatePerson } from '../../api/persons'
+import { getPersons, updatePersonJSON } from '../../api/persons'
+import { firstApiError } from '../../utils/errorMessages'
 import toast from 'react-hot-toast'
 
 export default function AdminLink() {
   const [persons, setPersons] = useState([])
   const [selected, setSelected] = useState(null)
-  const [form, setForm] = useState({ father: '', mother: '', spouse: '' })
+  const [form, setForm] = useState({ father: '', mother: '' })
   const [loading, setLoading] = useState(false)
 
   useEffect(() => { getPersons().then(r => setPersons(r.data)) }, [])
@@ -15,19 +16,24 @@ export default function AdminLink() {
     setForm({
       father: p.father_id != null ? String(p.father_id) : '',
       mother: p.mother_id != null ? String(p.mother_id) : '',
-      spouse: p.spouse_id != null ? String(p.spouse_id) : '',
     })
   }
 
   const handleSave = async () => {
     if (!selected) return
     setLoading(true)
-    const fd = new FormData()
-    Object.entries(form).forEach(([k, v]) => { if (v !== '') fd.append(k, v) })
-    await updatePerson(selected.id, fd)
-    toast.success('✅ Bog\'lanish saqlandi!')
-    getPersons().then(r => setPersons(r.data))
-    setLoading(false)
+    try {
+      await updatePersonJSON(selected.id, {
+        father: form.father ? parseInt(form.father) : null,
+        mother: form.mother ? parseInt(form.mother) : null,
+      })
+      toast.success('✅ Bog\'lanish saqlandi!')
+      getPersons().then(r => setPersons(r.data))
+    } catch (e) {
+      toast.error(`❌ ${firstApiError(e)}`)
+    } finally {
+      setLoading(false)
+    }
   }
 
   const others = persons.filter(p => p.id !== selected?.id)
@@ -36,7 +42,7 @@ export default function AdminLink() {
     <div className="p-6 page-enter">
       <div className="mb-5">
         <h1 className="text-xl font-bold text-gray-800">🔗 Ota-ona bog'lash</h1>
-        <p className="text-xs text-gray-400 mt-0.5">Shaxsni tanlang va ota-ona/juftini bog'lang</p>
+        <p className="text-xs text-gray-400 mt-0.5">Shaxsni tanlang va ota-onasini bog'lang (turmush o'rtog'i shaxs formasida)</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -87,7 +93,6 @@ export default function AdminLink() {
               {[
                 ['father', '👨 Otasi', 'male'],
                 ['mother', '👩 Onasi', 'female'],
-                ['spouse', "💍 Turmush o'rtog'i", null],
               ].map(([key, label, gFilter]) => (
                 <div key={key}>
                   <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1.5">{label}</label>

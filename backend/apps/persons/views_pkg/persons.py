@@ -1,4 +1,5 @@
 from ._base import *
+from apps.persons.audit import _diff  # `import *` pastki chiziqli nomlarni olib kelmaydi
 
 
 def _upload_to_imagekit(instance):

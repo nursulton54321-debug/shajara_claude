@@ -55,6 +55,10 @@ class FamilySerializer(serializers.ModelSerializer):
         wife    = data.get('wife')    or getattr(self.instance, 'wife', None)
         if husband and wife and husband.id == wife.id:
             raise serializers.ValidationError("Er va xotin bir xil shaxs bo'lishi mumkin emas.")
+        if husband and husband.gender != 'male':
+            raise serializers.ValidationError({'husband': f"{husband.full_name} ayol — er bo'la olmaydi."})
+        if wife and wife.gender != 'female':
+            raise serializers.ValidationError({'wife': f"{wife.full_name} erkak — xotin bo'la olmaydi."})
         # Takror nikoh tekshiruvi (bir juft uchun)
         if husband and wife:
             qs = Family.objects.filter(husband=husband, wife=wife)
@@ -127,11 +131,35 @@ class PersonSerializer(serializers.ModelSerializer):
         fields = '__all__'
         read_only_fields = ['created_by', 'created_at', 'updated_at']
 
-    def create(self, validated_data):
-        return super().create(validated_data)
+    def validate(self, data):
+        from apps.persons.services import gender_change_error, is_descendant
+        inst   = self.instance
+        errors = {}
+        father = data.get('father')
+        mother = data.get('mother')
+        if father and father.gender != 'male':
+            errors['father'] = f"{father.full_name} ayol — ota faqat erkak bo'lishi mumkin."
+        if mother and mother.gender != 'female':
+            errors['mother'] = f"{mother.full_name} erkak — ona faqat ayol bo'lishi mumkin."
+        if inst:
+            for key, parent in (('father', father), ('mother', mother)):
+                if key not in errors and parent and is_descendant(parent, inst):
+                    errors[key] = "Shaxsning o'zini yoki avlodini ota-ona qilib bo'lmaydi."
+            if 'gender' in data:
+                msg = gender_change_error(inst, data['gender'])
+                if msg:
+                    errors['gender'] = msg
+        if errors:
+            raise serializers.ValidationError(errors)
+        return data
 
     def update(self, instance, validated_data):
-        return super().update(instance, validated_data)
+        from apps.persons.services import sync_family_roles
+        old_gender = instance.gender
+        instance = super().update(instance, validated_data)
+        if instance.gender != old_gender:
+            sync_family_roles(instance)
+        return instance
 
     # ── helpers ──────────────────────────────────────────────────
     def _first_partner(self, obj):

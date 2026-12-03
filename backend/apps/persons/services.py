@@ -5,6 +5,59 @@ import datetime
 from django.utils import timezone
 
 
+GENDER_ALIASES = {
+    'male': 'male', 'erkak': 'male', 'm': 'male', 'e': 'male', 'мужской': 'male', 'м': 'male',
+    'female': 'female', 'ayol': 'female', 'f': 'female', 'a': 'female', 'женский': 'female', 'ж': 'female',
+}
+
+
+def normalize_gender(raw):
+    """'Ayol', 'erkak', 'F' kabi qiymatlarni 'male'/'female' ga keltiradi; tanilmasa None."""
+    return GENDER_ALIASES.get(str(raw or '').strip().lower())
+
+
+def is_descendant(candidate, person) -> bool:
+    """candidate — person'ning o'zi yoki avlodi bo'lsa True (ota/ona halqasi oldini olish)."""
+    from apps.persons.models import Person
+    if candidate is None or person is None or person.pk is None:
+        return False
+    seen, frontier = set(), [candidate.pk]
+    while frontier:
+        if person.pk in frontier:
+            return True
+        seen.update(frontier)
+        frontier = [
+            pid
+            for pair in Person.objects.filter(pk__in=frontier).values_list('father_id', 'mother_id')
+            for pid in pair
+            if pid and pid not in seen
+        ]
+    return False
+
+
+def gender_change_error(person, new_gender):
+    """Jinsni o'zgartirish farzandlardagi ota/ona bog'lanishini buzsa — xato matni."""
+    if not person.pk or new_gender == person.gender:
+        return None
+    from apps.persons.models import Person
+    if new_gender == 'female' and Person.objects.filter(father=person).exists():
+        return ("Bu shaxs boshqa shaxslarga ota qilib bog'langan. "
+                "Avval o'sha farzandlarda otani o'zgartiring.")
+    if new_gender == 'male' and Person.objects.filter(mother=person).exists():
+        return ("Bu shaxs boshqa shaxslarga ona qilib bog'langan. "
+                "Avval o'sha farzandlarda onani o'zgartiring.")
+    return None
+
+
+def sync_family_roles(person):
+    """Jins o'zgargach oilalardagi er/xotin rolini shaxsning jinsiga moslaydi."""
+    from apps.persons.models import Family
+    wrong_slot = 'wife' if person.gender == 'male' else 'husband'
+    for fam in Family.objects.filter(**{wrong_slot: person}):
+        fam.husband_id, fam.wife_id = fam.wife_id, fam.husband_id
+        fam.save(update_fields=['husband', 'wife'])
+
+
 def days_until(stored_date, today) -> int:
     """Keyingi yillik uchrashuvga necha kun. Yil-mustaqil."""
     try:

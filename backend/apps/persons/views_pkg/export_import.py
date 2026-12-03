@@ -1,4 +1,5 @@
 from ._base import *
+from apps.persons.services import normalize_gender
 
 
 class PersonExportCSVView(APIView):
@@ -43,11 +44,14 @@ class PersonImportCSVView(APIView):
             for row_num, row in enumerate(reader, start=2):
                 try:
                     pk = row.get('id', '').strip()
+                    gender = normalize_gender(row.get('jins'))
+                    if not gender:
+                        raise ValueError(f"jins noto'g'ri: '{row.get('jins', '')}' (erkak/ayol yozing)")
                     data = {
                         'first_name':  row.get('ism', '').strip(),
                         'last_name':   row.get('familiya', '').strip(),
                         'middle_name': row.get('otasining_ismi', '').strip(),
-                        'gender':      row.get('jins', 'male').strip() or 'male',
+                        'gender':      gender,
                         'phone':       row.get('telefon', '').strip() or None,
                     }
                     birth = row.get('tugulgan_sana', '').strip()

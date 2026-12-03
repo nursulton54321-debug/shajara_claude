@@ -52,7 +52,7 @@ export default function OnboardingWizard({ onComplete }) {
 
   // Step 1 — o'zim
   const [me, setMe] = useState({
-    last_name:'', first_name:'', gender:'male', birth_date:'', birth_place:''
+    last_name:'', first_name:'', gender:'', birth_date:'', birth_place:''
   })
   // Step 2 — birinchi qarindosh (ixtiyoriy)
   const [rel, setRel] = useState({
@@ -91,7 +91,7 @@ export default function OnboardingWizard({ onComplete }) {
 
   /* ── Step 1: O'zimni saqlash ─────────── */
   const saveSelf = async () => {
-    const err = validatePersonForm(me)
+    const err = validatePersonForm(me) || (!me.gender && 'Jinsni tanlang')
     if (err) { toast.error(err); return }
     setLoading(true)
     try {
@@ -123,13 +123,14 @@ export default function OnboardingWizard({ onComplete }) {
       const isMother = rel.relation === 'mother'
       const isChild  = rel.relation === 'child'
 
+      const iAmMale = me.gender === 'male'
       const payload = {
         first_name: rel.first_name.trim(),
         last_name:  rel.last_name.trim(),
-        gender:     rel.gender,
+        gender:     isFather ? 'male' : isMother ? 'female' : rel.gender,
         birth_date: null,
-        father: (isChild && myId) ? myId : null,   // agar farzand bo'lsa men ota bo'laman
-        mother: null,
+        father: (isChild && myId && iAmMale)  ? myId : null,
+        mother: (isChild && myId && !iAmMale) ? myId : null,
       }
 
       const res = await createPersonJSON(payload)
@@ -139,7 +140,11 @@ export default function OnboardingWizard({ onComplete }) {
       if ((isFather || isMother) && myId) {
         const { updatePersonJSON } = await import('../api/persons')
         const patch = isFather ? { father: relId } : { mother: relId }
-        await updatePersonJSON(myId, patch).catch(() => {})
+        try {
+          await updatePersonJSON(myId, patch)
+        } catch (linkErr) {
+          toast.error(`Qarindosh qo'shildi, lekin bog'lanmadi: ${firstApiError(linkErr)}`)
+        }
       }
 
       toast.success('✅ Qarindosh qo\'shildi!')
@@ -451,9 +456,11 @@ export default function OnboardingWizard({ onComplete }) {
                 </Inp>
               </div>
 
-              <Inp label="Jins">
-                <GenderToggle val={rel.gender} onChange={v => setRel(r=>({...r,gender:v}))} />
-              </Inp>
+              {rel.relation === 'child' && (
+                <Inp label="Jins">
+                  <GenderToggle val={rel.gender} onChange={v => setRel(r=>({...r,gender:v}))} />
+                </Inp>
+              )}
 
               <div style={{ display:'flex', gap:8, marginTop:4 }}>
                 <button className="ow-btn-ghost"

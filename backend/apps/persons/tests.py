@@ -148,3 +148,67 @@ class GenerationDepthTests(TestCase):
         ]
         g = self._compute(persons)
         self.assertEqual(g[5], 2)
+
+
+class RelationGenderRulesTests(TestCase):
+    """Ota/ona/er/xotin jinsi va halqa qoidalari — sayt ham, bot ham shularga tayanadi."""
+
+    def setUp(self):
+        from apps.persons.models import Person
+        self.dad = Person.objects.create(first_name='Ota', last_name='T', gender='male')
+        self.mom = Person.objects.create(first_name='Ona', last_name='T', gender='female')
+        self.kid = Person.objects.create(first_name='Bola', last_name='T', gender='male',
+                                         father=self.dad, mother=self.mom)
+
+    def _ser(self, instance=None, **data):
+        from apps.persons.serializers import PersonSerializer
+        return PersonSerializer(instance=instance, data=data, partial=instance is not None)
+
+    def test_father_must_be_male(self):
+        s = self._ser(first_name='Yangi', last_name='T', gender='male', father=self.mom.id)
+        self.assertFalse(s.is_valid())
+        self.assertIn('father', s.errors)
+
+    def test_mother_must_be_female(self):
+        s = self._ser(first_name='Yangi', last_name='T', gender='female', mother=self.dad.id)
+        self.assertFalse(s.is_valid())
+        self.assertIn('mother', s.errors)
+
+    def test_valid_parents_accepted(self):
+        s = self._ser(first_name='Yangi', last_name='T', gender='female',
+                      father=self.dad.id, mother=self.mom.id)
+        self.assertTrue(s.is_valid(), s.errors)
+
+    def test_descendant_cannot_be_parent(self):
+        s = self._ser(self.dad, father=self.kid.id)
+        self.assertFalse(s.is_valid())
+        self.assertIn('father', s.errors)
+
+    def test_gender_change_blocked_when_person_is_a_father(self):
+        s = self._ser(self.dad, gender='female')
+        self.assertFalse(s.is_valid())
+        self.assertIn('gender', s.errors)
+
+    def test_gender_change_swaps_family_roles(self):
+        from apps.persons.models import Person, Family
+        a = Person.objects.create(first_name='A', last_name='T', gender='male')   # aslida ayol
+        b = Person.objects.create(first_name='B', last_name='T', gender='female')  # aslida erkak
+        fam = Family.objects.create(husband=a, wife=b)
+        s = self._ser(a, gender='female')
+        self.assertTrue(s.is_valid(), s.errors)
+        s.save()
+        fam.refresh_from_db()
+        self.assertEqual((fam.husband_id, fam.wife_id), (b.id, a.id))
+
+    def test_family_requires_male_husband_female_wife(self):
+        from apps.persons.serializers import FamilySerializer
+        bad = FamilySerializer(data={'husband': self.mom.id, 'wife': self.dad.id})
+        self.assertFalse(bad.is_valid())
+        good = FamilySerializer(data={'husband': self.dad.id, 'wife': self.mom.id})
+        self.assertTrue(good.is_valid(), good.errors)
+
+    def test_normalize_gender(self):
+        from apps.persons.services import normalize_gender
+        self.assertEqual(normalize_gender(' Ayol '), 'female')
+        self.assertEqual(normalize_gender('Erkak'), 'male')
+        self.assertIsNone(normalize_gender('xyz'))
