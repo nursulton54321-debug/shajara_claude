@@ -213,12 +213,11 @@ function LeafletMap({ mapPersons, isDark, navigate }) {
     mapInstanceRef.current = map
 
     // Tile qatlam
-    const tileUrl = isDark
-      ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-      : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
-    L.tileLayer(tileUrl, {
+    // Carto dark_all endi API kalit talab qiladi — tungi rejim OSM ustiga CSS filtr bilan
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 18,
+      className: isDark ? 'osm-tiles-dark' : '',
     }).addTo(map)
 
     // Markerlar
