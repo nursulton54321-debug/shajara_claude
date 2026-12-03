@@ -95,8 +95,16 @@ def telegram_webhook(request):
         loop = _get_bot_loop()
 
         async def process():
-            update = Update.de_json(data, app.bot)
-            await app.process_update(update)
+            # ORM bot loop'da yagona executor thread'ida ishlaydi — Django u yerdagi
+            # ulanishni o'zi yopmaydi, Neon esa bo'sh ulanishni uzib qo'yadi.
+            from asgiref.sync import sync_to_async
+            from django.db import close_old_connections
+            await sync_to_async(close_old_connections)()
+            try:
+                update = Update.de_json(data, app.bot)
+                await app.process_update(update)
+            finally:
+                await sync_to_async(close_old_connections)()
 
         future = asyncio.run_coroutine_threadsafe(process(), loop)
         future.result(timeout=30)
