@@ -1,11 +1,25 @@
 from django.urls import path
+from django.contrib.auth import get_user_model
+from rest_framework import status
+from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenRefreshView
 from . import views
+
+
+class SafeTokenRefreshView(TokenRefreshView):
+    """O'chirilgan foydalanuvchi tokeni yangilanganda 500 emas, 401 qaytaradi."""
+    def post(self, request, *args, **kwargs):
+        try:
+            return super().post(request, *args, **kwargs)
+        except get_user_model().DoesNotExist:
+            return Response({'detail': 'Foydalanuvchi topilmadi', 'code': 'user_not_found'},
+                            status=status.HTTP_401_UNAUTHORIZED)
+
 
 urlpatterns = [
     path('register/', views.RegisterView.as_view()),
     path('login/', views.LoginView.as_view()),
-    path('refresh/', TokenRefreshView.as_view()),
+    path('refresh/', SafeTokenRefreshView.as_view()),
     path('me/', views.MeView.as_view()),
     path('me/update/', views.MeUpdateView.as_view()),
     path('me/change-password/', views.ChangePasswordView.as_view()),
