@@ -16,6 +16,27 @@ def normalize_gender(raw):
     return GENDER_ALIASES.get(str(raw or '').strip().lower())
 
 
+_FEMALE_PATRONYMIC = ('ovna', 'evna', 'yevna', 'qizi')
+_MALE_PATRONYMIC   = ('ovich', 'evich', 'yevich', "o'g'li", 'o‘g‘li', "o`g`li", 'ogli', "ug'li", 'ugli')
+_FEMALE_SURNAME    = ('ova', 'eva', 'yeva', 'aya')
+_MALE_SURNAME      = ('ov', 'ev', 'yev', 'iy')
+
+
+def guess_gender(last_name='', middle_name=''):
+    """Otasining ismi va familiya qo'shimchasidan jinsni taxmin qiladi; aniq bo'lmasa None."""
+    mid = str(middle_name or '').strip().lower()
+    last = str(last_name or '').strip().lower()
+    if mid.endswith(_FEMALE_PATRONYMIC):
+        return 'female'
+    if mid.endswith(_MALE_PATRONYMIC):
+        return 'male'
+    if last.endswith(_FEMALE_SURNAME):
+        return 'female'
+    if last.endswith(_MALE_SURNAME):
+        return 'male'
+    return None
+
+
 def is_descendant(candidate, person) -> bool:
     """candidate — person'ning o'zi yoki avlodi bo'lsa True (ota/ona halqasi oldini olish)."""
     from apps.persons.models import Person
@@ -33,6 +54,19 @@ def is_descendant(candidate, person) -> bool:
             if pid and pid not in seen
         ]
     return False
+
+
+def descendant_ids(person_id) -> set:
+    """Shaxsning barcha farzand, nevara va h.k. id lari."""
+    from apps.persons.models import Person
+    from django.db.models import Q
+    result, frontier = set(), {person_id}
+    while frontier:
+        nxt = set(Person.objects.filter(Q(father_id__in=frontier) | Q(mother_id__in=frontier))
+                  .values_list('id', flat=True)) - result
+        result |= nxt
+        frontier = nxt
+    return result
 
 
 def gender_change_error(person, new_gender):

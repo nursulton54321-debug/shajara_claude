@@ -212,3 +212,19 @@ class RelationGenderRulesTests(TestCase):
         self.assertEqual(normalize_gender(' Ayol '), 'female')
         self.assertEqual(normalize_gender('Erkak'), 'male')
         self.assertIsNone(normalize_gender('xyz'))
+
+    def test_guess_gender(self):
+        from apps.persons.services import guess_gender
+        self.assertEqual(guess_gender('Matayeva', "Bo'riyevna"), 'female')
+        self.assertEqual(guess_gender('Raxmanova', 'Abdinabzoda'), 'female')
+        self.assertEqual(guess_gender('Matayev', 'Dilmonovich'), 'male')
+        self.assertEqual(guess_gender('Matayev', "Elyor o'g'li"), 'male')
+        self.assertEqual(guess_gender('Karimova', 'Anvar qizi'), 'female')
+        self.assertIsNone(guess_gender('Abdinabzoda', ''))
+
+    def test_descendant_ids(self):
+        from apps.persons.models import Person
+        from apps.persons.services import descendant_ids
+        grandkid = Person.objects.create(first_name='Nevara', last_name='T', gender='female', father=self.kid)
+        self.assertEqual(descendant_ids(self.dad.id), {self.kid.id, grandkid.id})
+        self.assertEqual(descendant_ids(grandkid.id), set())

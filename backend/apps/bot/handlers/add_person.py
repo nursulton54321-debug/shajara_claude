@@ -360,9 +360,12 @@ async def got_middle_name(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_id = update.effective_chat.id
     await _delete_user_msg(update)
     await _delete_step_msg(context, chat_id, 3)
+    from apps.persons.services import guess_gender
+    guess = guess_gender(_d(context).get('last_name'), _d(context).get('middle_name'))
+    hint = f"\n\n💡 <i>Ism-sharifga ko'ra: {'👨 Erkak' if guess == 'male' else '👩 Ayol'}</i>" if guess else ""
     await _send_step(
         update.message.reply_text, context, 4, "⚧", "Jins",
-        "Shaxsning <b>jinsini</b> tanlang:",
+        f"Shaxsning <b>jinsini</b> tanlang:{hint}",
         _kb_gender(),
     )
     return S_GENDER
@@ -372,11 +375,29 @@ async def got_middle_name(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def got_gender(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.strip()
     if text == CANCEL_TEXT: return await _do_cancel(update, context)
-    if "Erkak" in text:   _d(context)['gender'] = 'male'
-    elif "Ayol" in text:  _d(context)['gender'] = 'female'
+    if "Erkak" in text:   chosen = 'male'
+    elif "Ayol" in text:  chosen = 'female'
     else:
         await update.message.reply_text("⚠️ Tugmalardan birini bosing:", reply_markup=_kb_gender())
         return S_GENDER
+
+    # Ism-sharifga zid tanlov — bir marta ogohlantiramiz, qayta bosilsa qabul qilamiz
+    from apps.persons.services import guess_gender
+    d = _d(context)
+    guess = guess_gender(d.get('last_name'), d.get('middle_name'))
+    if guess and guess != chosen and d.get('gender_warned') != chosen:
+        d['gender_warned'] = chosen
+        g_txt = "👨 Erkak" if guess == 'male' else "👩 Ayol"
+        c_txt = "👨 Erkak" if chosen == 'male' else "👩 Ayol"
+        await update.message.reply_text(
+            f"⚠️ <b>{d.get('last_name', '')} {d.get('middle_name', '')}</b> — ism-sharif "
+            f"{g_txt.split()[1].lower()}nikiga o'xshaydi, siz esa <b>{c_txt}</b> tanladingiz.\n\n"
+            f"To'g'ri bo'lsa <b>{c_txt}</b> ni yana bir marta bosing, aks holda to'g'risini tanlang.",
+            parse_mode='HTML', reply_markup=_kb_gender(),
+        )
+        return S_GENDER
+    d.pop('gender_warned', None)
+    d['gender'] = chosen
     _save_draft(context, update.effective_user.id,
                 context.bot_data.get('drafts', {}).get(update.effective_user.id, {}).get('user_name', ''),
                 S_BIRTH_DATE)

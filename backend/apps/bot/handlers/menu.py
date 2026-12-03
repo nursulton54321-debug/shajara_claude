@@ -310,8 +310,11 @@ async def edit_field_callback(update: Update, context: ContextTypes.DEFAULT_TYPE
         gender_filter = 'male' if field == 'father' else 'female'
         label_uz = "Otasi" if field == 'father' else "Onasi"
         from apps.persons.models import Person as PersonModel
+        from asgiref.sync import sync_to_async
+        from apps.persons.services import descendant_ids
+        skip = await sync_to_async(descendant_ids)(person_id) | {person_id}
         rows = []
-        async for pp in PersonModel.objects.filter(gender=gender_filter).exclude(id=person_id).order_by('last_name', 'first_name')[:40]:
+        async for pp in PersonModel.objects.filter(gender=gender_filter).exclude(id__in=skip).order_by('last_name', 'first_name')[:40]:
             icon = '👨' if gender_filter == 'male' else '👩'
             rows.append([InlineKeyboardButton(
                 f"{icon} {pp.full_name}",
@@ -343,8 +346,11 @@ async def edit_field_callback(update: Update, context: ContextTypes.DEFAULT_TYPE
         # Qarama-qarshi jinsdagi shaxslar ro'yxati
         opp_gender = 'female' if cur_p.gender == 'male' else 'male'
         opp_icon   = '👩' if opp_gender == 'female' else '👨'
+        from asgiref.sync import sync_to_async
+        from apps.persons.services import descendant_ids
+        skip = await sync_to_async(descendant_ids)(person_id) | {person_id}
         rows = []
-        async for pp in PersonModel.objects.filter(gender=opp_gender).exclude(id=person_id).order_by('last_name', 'first_name')[:40]:
+        async for pp in PersonModel.objects.filter(gender=opp_gender).exclude(id__in=skip).order_by('last_name', 'first_name')[:40]:
             mark = ' ✅' if (cur_spouse and cur_spouse.id == pp.id) else ''
             rows.append([InlineKeyboardButton(
                 f"{opp_icon} {pp.full_name}{mark}",

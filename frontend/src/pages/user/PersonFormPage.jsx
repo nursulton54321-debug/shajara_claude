@@ -5,6 +5,7 @@ import { getPerson, createPerson, updatePerson, createPersonJSON, updatePersonJS
 import useAuthStore from '../../store/authStore'
 import useThemeStore from '../../store/themeStore'
 import { validatePersonForm, parseApiError } from '../../utils/errorMessages'
+import { guessGender, genderLabel } from '../../utils/genderGuess'
 import ConfirmModal from '../../components/ConfirmModal'
 import AuthModal from '../../components/AuthModal'
 
@@ -353,6 +354,12 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
     const validErr = validatePersonForm(form)
     if (validErr) { toast.error(`❌ ${validErr}`, { duration: 4000 }); return }
 
+    const nameG = guessGender(form.last_name, form.middle_name)
+    if (nameG && nameG !== form.gender && !window.confirm(
+      `Ism-sharif (${form.last_name} ${form.middle_name || ''}) ${genderLabel(nameG).toLowerCase()}nikiga o'xshaydi, ` +
+      `lekin jins "${genderLabel(form.gender)}" tanlangan.\n\nBaribir "${genderLabel(form.gender)}" deb saqlansinmi?`
+    )) return
+
     const savingToast = toast.loading('⏳ Saqlanmoqda...')
     setLoading(true)
     try {
@@ -484,8 +491,22 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
   }
 
   const backPath = isAdmin ? '/admin/persons' : '/persons'
+  const descendantIds = new Set()
+  if (id) {
+    let frontier = [parseInt(id)]
+    while (frontier.length) {
+      const next = persons
+        .filter(p => (frontier.includes(p.father_id) || frontier.includes(p.mother_id)) && !descendantIds.has(p.id))
+        .map(p => p.id)
+      next.forEach(x => descendantIds.add(x))
+      frontier = next
+    }
+  }
   const others = persons.filter(p => String(p.id) !== String(id))
-  const spouseCandidates = form.gender ? others.filter(p => p.gender && p.gender !== form.gender) : others
+  const parentCandidates = others.filter(p => !descendantIds.has(p.id))
+  const spouseCandidates = (form.gender ? others.filter(p => p.gender && p.gender !== form.gender) : others)
+    .filter(p => !descendantIds.has(p.id))
+  const nameGender = guessGender(form.last_name, form.middle_name)
 
   const chooseGender = (g) => {
     set('gender', g)
@@ -888,6 +909,17 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
             {fieldErrors.gender && (
               <div className="text-xs mt-1.5 font-semibold" style={{ color: '#ef4444' }}>⚠️ {fieldErrors.gender}</div>
             )}
+            {nameGender && !form.gender && (
+              <button type="button" onClick={() => chooseGender(nameGender)}
+                className="text-xs mt-1.5 font-semibold underline" style={{ color: '#6366f1' }}>
+                💡 Ism-sharifga ko'ra: {genderLabel(nameGender)} — tanlash
+              </button>
+            )}
+            {nameGender && form.gender && nameGender !== form.gender && (
+              <div className="text-xs mt-1.5 font-semibold" style={{ color: '#f59e0b' }}>
+                ⚠️ Ism-sharif {genderLabel(nameGender).toLowerCase()}nikiga o'xshaydi. Jins to'g'rimi?
+              </div>
+            )}
           </div>
         </div>
 
@@ -1035,8 +1067,8 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
                 <Field key={key} label={label}>
                   <select value={form[key]} onChange={e => set(key, e.target.value)} className="form-input">
                     <option value="">— Tanlanmagan —</option>
-                    {others
-                      .filter(p => !genderFilter || p.gender === genderFilter)
+                    {parentCandidates
+                      .filter(p => p.gender === genderFilter)
                       .map(p => (
                         <option key={p.id} value={p.id}>
                           {p.full_name}{p.birth_date ? ` (${new Date(p.birth_date).getFullYear()})` : ''}
