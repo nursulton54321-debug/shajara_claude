@@ -142,7 +142,7 @@ export default function GlobalSearch() {
           padding: '14px 18px',
           borderBottom: `1px solid ${isDark ? '#334155' : '#f1f5f9'}`,
         }}>
-          <span style={{ fontSize: 18, color: isDark ? '#94a3b8' : '#9ca3af', flexShrink: 0 }}>🔍</span>
+          <span style={{ fontSize: 'calc(18px * var(--fs, 1))', color: isDark ? '#94a3b8' : '#9ca3af', flexShrink: 0 }}>🔍</span>
           <input
             ref={inputRef}
             value={query}
@@ -150,13 +150,13 @@ export default function GlobalSearch() {
             onKeyDown={handleKeyDown}
             placeholder="Ism, joy, telefon bo'yicha qidiring..."
             style={{
-              flex: 1, border: 'none', outline: 'none', fontSize: 16,
+              flex: 1, border: 'none', outline: 'none', fontSize: 'calc(16px * var(--fs, 1))',
               background: 'transparent',
               color: isDark ? '#f1f5f9' : '#0f172a',
             }}
           />
           <kbd style={{
-            padding: '3px 8px', borderRadius: 6, fontSize: 11,
+            padding: '3px 8px', borderRadius: 6, fontSize: 'calc(11px * var(--fs, 1))',
             background: isDark ? '#334155' : '#f1f5f9',
             color: isDark ? '#94a3b8' : '#64748b',
             border: `1px solid ${isDark ? '#475569' : '#e2e8f0'}`,
@@ -169,7 +169,7 @@ export default function GlobalSearch() {
           {/* Empty query — show quick actions */}
           {!query.trim() && (
             <div>
-              <div style={{ padding: '8px 18px 4px', fontSize: 11, fontWeight: 700,
+              <div style={{ padding: '8px 18px 4px', fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 700,
                 color: isDark ? '#64748b' : '#94a3b8', letterSpacing: '0.08em',
                 textTransform: 'uppercase' }}>
                 Tezkor harakatlar
@@ -184,11 +184,11 @@ export default function GlobalSearch() {
                     transition: 'background 0.1s',
                   }}
                   onMouseEnter={() => setActive(i)}>
-                  <span style={{ fontSize: 18, width: 28, textAlign: 'center' }}>{a.icon}</span>
-                  <span style={{ fontSize: 14, color: isDark ? '#f1f5f9' : '#0f172a', fontWeight: 500 }}>
+                  <span style={{ fontSize: 'calc(18px * var(--fs, 1))', width: 28, textAlign: 'center' }}>{a.icon}</span>
+                  <span style={{ fontSize: 'calc(14px * var(--fs, 1))', color: isDark ? '#f1f5f9' : '#0f172a', fontWeight: 500 }}>
                     {a.label}
                   </span>
-                  <span style={{ marginLeft: 'auto', fontSize: 11, color: isDark ? '#475569' : '#cbd5e1' }}>↵</span>
+                  <span style={{ marginLeft: 'auto', fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#475569' : '#cbd5e1' }}>↵</span>
                 </div>
               ))}
             </div>
@@ -197,7 +197,7 @@ export default function GlobalSearch() {
           {/* Query results */}
           {query.trim() && persons.length > 0 && (
             <div>
-              <div style={{ padding: '8px 18px 4px', fontSize: 11, fontWeight: 700,
+              <div style={{ padding: '8px 18px 4px', fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 700,
                 color: isDark ? '#64748b' : '#94a3b8', letterSpacing: '0.08em',
                 textTransform: 'uppercase' }}>
                 Shaxslar — {persons.length} ta natija
@@ -223,7 +223,7 @@ export default function GlobalSearch() {
                       width: 38, height: 38, borderRadius: '50%', flexShrink: 0,
                       overflow: 'hidden', border: `2px solid ${accent}`,
                       background: isMale ? '#eef2ff' : '#fff0f8',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(16px * var(--fs, 1))',
                     }}>
                       {p.photo_url
                         ? <img src={p.photo_url} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
@@ -231,11 +231,11 @@ export default function GlobalSearch() {
                     </div>
 
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 700,
+                      <div style={{ fontSize: 'calc(14px * var(--fs, 1))', fontWeight: 700,
                         color: isDark ? '#f1f5f9' : '#0f172a' }}>
                         <Highlight text={p.full_name || ''} query={query} />
                       </div>
-                      <div style={{ fontSize: 12, color: isDark ? '#94a3b8' : '#64748b', marginTop: 1 }}>
+                      <div style={{ fontSize: 'calc(12px * var(--fs, 1))', color: isDark ? '#94a3b8' : '#64748b', marginTop: 1 }}>
                         {isMale ? '👨 Erkak' : '👩 Ayol'}
                         {age != null && ` · ${age} yosh`}
                         {p.birth_place && (
@@ -247,7 +247,7 @@ export default function GlobalSearch() {
                       </div>
                     </div>
 
-                    <span style={{ fontSize: 12, color: isDark ? '#475569' : '#cbd5e1' }}>↵</span>
+                    <span style={{ fontSize: 'calc(12px * var(--fs, 1))', color: isDark ? '#475569' : '#cbd5e1' }}>↵</span>
                   </div>
                 )
               })}
@@ -258,9 +258,9 @@ export default function GlobalSearch() {
           {query.trim() && persons.length === 0 && (
             <div style={{ padding: '32px 18px', textAlign: 'center',
               color: isDark ? '#64748b' : '#94a3b8' }}>
-              <div style={{ fontSize: 36, marginBottom: 8 }}>🔍</div>
-              <div style={{ fontSize: 14 }}>"{query}" bo'yicha hech narsa topilmadi</div>
-              <div style={{ fontSize: 12, marginTop: 4 }}>
+              <div style={{ fontSize: 'calc(36px * var(--fs, 1))', marginBottom: 8 }}>🔍</div>
+              <div style={{ fontSize: 'calc(14px * var(--fs, 1))' }}>"{query}" bo'yicha hech narsa topilmadi</div>
+              <div style={{ fontSize: 'calc(12px * var(--fs, 1))', marginTop: 4 }}>
                 Ism, familiya, viloyat yoki telefon kiriting
               </div>
             </div>
@@ -271,7 +271,7 @@ export default function GlobalSearch() {
         <div style={{
           padding: '8px 18px',
           borderTop: `1px solid ${isDark ? '#334155' : '#f1f5f9'}`,
-          display: 'flex', gap: 16, fontSize: 11,
+          display: 'flex', gap: 16, fontSize: 'calc(11px * var(--fs, 1))',
           color: isDark ? '#64748b' : '#94a3b8',
         }}>
           {[['↑↓', 'Ko\'chirish'], ['↵', 'Ochish'], ['Esc', 'Yopish'], ['Ctrl+K', 'Ochish/yopish']].map(([k, v]) => (
@@ -279,7 +279,7 @@ export default function GlobalSearch() {
               <kbd style={{ padding: '1px 6px', borderRadius: 4,
                 background: isDark ? '#334155' : '#f1f5f9',
                 border: `1px solid ${isDark ? '#475569' : '#e2e8f0'}`,
-                fontFamily: 'monospace', fontSize: 10 }}>{k}</kbd>
+                fontFamily: 'monospace', fontSize: 'calc(10px * var(--fs, 1))' }}>{k}</kbd>
               {v}
             </span>
           ))}

@@ -75,15 +75,15 @@ export default function InstallPrompt() {
         width: 52, height: 52, borderRadius: 14, flexShrink: 0,
         background: 'rgba(255,255,255,0.18)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: 26,
+        fontSize: 'calc(26px * var(--fs, 1))',
       }}>🌳</div>
 
       {/* Text */}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 13.5, fontWeight: 800, color: 'white', lineHeight: 1.3, marginBottom: 3 }}>
+        <div style={{ fontSize: 'calc(13.5px * var(--fs, 1))', fontWeight: 800, color: 'white', lineHeight: 1.3, marginBottom: 3 }}>
           Ilovani o'rnating
         </div>
-        <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.75)', lineHeight: 1.4 }}>
+        <div style={{ fontSize: 'calc(11.5px * var(--fs, 1))', color: 'rgba(255,255,255,0.75)', lineHeight: 1.4 }}>
           Telefonga o'rnating — offline ham ishlaydi
         </div>
       </div>
@@ -93,7 +93,7 @@ export default function InstallPrompt() {
         <button onClick={handleInstall} style={{
           padding: '7px 14px', borderRadius: 10,
           background: 'white', color: '#6366f1',
-          border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 800,
+          border: 'none', cursor: 'pointer', fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 800,
           boxShadow: '0 2px 10px rgba(0,0,0,0.15)', whiteSpace: 'nowrap',
         }}>
           📲 O'rnatish
@@ -101,7 +101,7 @@ export default function InstallPrompt() {
         <button onClick={handleDismiss} style={{
           padding: '5px 14px', borderRadius: 10,
           background: 'rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.8)',
-          border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer', fontSize: 11, fontWeight: 600,
+          border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer', fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 600,
         }}>
           Keyinroq
         </button>

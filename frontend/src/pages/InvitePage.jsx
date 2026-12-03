@@ -55,7 +55,7 @@ export default function InvitePage() {
 
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center" style={{ background: '#0f172a' }}>
-      <div style={{ color: 'white', fontSize: 18 }}>⏳ Yuklanmoqda...</div>
+      <div style={{ color: 'white', fontSize: 'calc(18px * var(--fs, 1))' }}>⏳ Yuklanmoqda...</div>
     </div>
   )
 
@@ -65,8 +65,8 @@ export default function InvitePage() {
         background: 'white', borderRadius: 24, padding: '48px 40px',
         maxWidth: 400, width: '90%', textAlign: 'center',
       }}>
-        <div style={{ fontSize: 56, marginBottom: 16 }}>❌</div>
-        <h2 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', marginBottom: 8 }}>
+        <div style={{ fontSize: 'calc(56px * var(--fs, 1))', marginBottom: 16 }}>❌</div>
+        <h2 style={{ fontSize: 'calc(22px * var(--fs, 1))', fontWeight: 700, color: '#0f172a', marginBottom: 8 }}>
           Invite yaroqsiz
         </h2>
         <p style={{ color: '#64748b', marginBottom: 24 }}>{inviteErr}</p>
@@ -89,8 +89,8 @@ export default function InvitePage() {
       }}>
         {/* Header */}
         <div className="text-center mb-6">
-          <div style={{ fontSize: 48, marginBottom: 8 }}>🌳</div>
-          <h1 style={{ fontSize: 22, fontWeight: 800, color: '#0f172a' }}>
+          <div style={{ fontSize: 'calc(48px * var(--fs, 1))', marginBottom: 8 }}>🌳</div>
+          <h1 style={{ fontSize: 'calc(22px * var(--fs, 1))', fontWeight: 800, color: '#0f172a' }}>
             Oila Shajarasiga xush kelibsiz!
           </h1>
           {inviteInfo?.person_name && (
@@ -99,16 +99,16 @@ export default function InvitePage() {
               background: 'linear-gradient(135deg,#eff6ff,#eef2ff)',
               border: '1px solid #c7d2fe',
             }}>
-              <p style={{ fontSize: 13, color: '#4338ca', fontWeight: 600 }}>
+              <p style={{ fontSize: 'calc(13px * var(--fs, 1))', color: '#4338ca', fontWeight: 600 }}>
                 👤 Sizning profilingiz: <strong>{inviteInfo.person_name}</strong>
               </p>
-              <p style={{ fontSize: 12, color: '#6366f1', marginTop: 2 }}>
+              <p style={{ fontSize: 'calc(12px * var(--fs, 1))', color: '#6366f1', marginTop: 2 }}>
                 Ro'yxatdan o'tgandan so'ng avtomatik bog'lanadi
               </p>
             </div>
           )}
           {inviteInfo?.note && (
-            <p style={{ fontSize: 13, color: '#64748b', marginTop: 8 }}>
+            <p style={{ fontSize: 'calc(13px * var(--fs, 1))', color: '#64748b', marginTop: 8 }}>
               📝 {inviteInfo.note}
             </p>
           )}
@@ -118,56 +118,56 @@ export default function InvitePage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label style={{ fontSize: 11, fontWeight: 600, color: '#6b7280', display: 'block', marginBottom: 4 }}>
+              <label style={{ fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 600, color: '#6b7280', display: 'block', marginBottom: 4 }}>
                 FAMILIYA
               </label>
               <input type="text" value={form.last_name} onChange={e => set('last_name', e.target.value)}
                 placeholder="Karimov"
                 style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1.5px solid #e2e8f0',
-                  fontSize: 14, outline: 'none', boxSizing: 'border-box' }} />
+                  fontSize: 'calc(14px * var(--fs, 1))', outline: 'none', boxSizing: 'border-box' }} />
             </div>
             <div>
-              <label style={{ fontSize: 11, fontWeight: 600, color: '#6b7280', display: 'block', marginBottom: 4 }}>
+              <label style={{ fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 600, color: '#6b7280', display: 'block', marginBottom: 4 }}>
                 ISM
               </label>
               <input type="text" value={form.first_name} onChange={e => set('first_name', e.target.value)}
                 placeholder="Abdulloh"
                 style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1.5px solid #e2e8f0',
-                  fontSize: 14, outline: 'none', boxSizing: 'border-box' }} />
+                  fontSize: 'calc(14px * var(--fs, 1))', outline: 'none', boxSizing: 'border-box' }} />
             </div>
           </div>
 
           <div>
-            <label style={{ fontSize: 11, fontWeight: 600, color: '#6b7280', display: 'block', marginBottom: 4 }}>
+            <label style={{ fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 600, color: '#6b7280', display: 'block', marginBottom: 4 }}>
               LOGIN (USERNAME) *
             </label>
             <input type="text" required value={form.username} onChange={e => set('username', e.target.value)}
               placeholder="karimov_abdulloh"
               style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1.5px solid #e2e8f0',
-                fontSize: 14, outline: 'none', boxSizing: 'border-box' }} />
+                fontSize: 'calc(14px * var(--fs, 1))', outline: 'none', boxSizing: 'border-box' }} />
           </div>
 
           <div>
-            <label style={{ fontSize: 11, fontWeight: 600, color: '#6b7280', display: 'block', marginBottom: 4 }}>
+            <label style={{ fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 600, color: '#6b7280', display: 'block', marginBottom: 4 }}>
               PAROL * (kamida 6 belgi)
             </label>
             <input type="password" required value={form.password} onChange={e => set('password', e.target.value)}
               placeholder="••••••••"
               style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1.5px solid #e2e8f0',
-                fontSize: 14, outline: 'none', boxSizing: 'border-box' }} />
+                fontSize: 'calc(14px * var(--fs, 1))', outline: 'none', boxSizing: 'border-box' }} />
           </div>
 
           <div>
-            <label style={{ fontSize: 11, fontWeight: 600, color: '#6b7280', display: 'block', marginBottom: 4 }}>
+            <label style={{ fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 600, color: '#6b7280', display: 'block', marginBottom: 4 }}>
               PAROLNI TASDIQLANG *
             </label>
             <input type="password" required value={form.password2} onChange={e => set('password2', e.target.value)}
               placeholder="••••••••"
               style={{ width: '100%', padding: '10px 12px', borderRadius: 10,
                 border: `1.5px solid ${form.password2 && form.password !== form.password2 ? '#ef4444' : '#e2e8f0'}`,
-                fontSize: 14, outline: 'none', boxSizing: 'border-box' }} />
+                fontSize: 'calc(14px * var(--fs, 1))', outline: 'none', boxSizing: 'border-box' }} />
             {form.password2 && form.password !== form.password2 && (
-              <p style={{ color: '#ef4444', fontSize: 12, marginTop: 4 }}>Parollar mos emas</p>
+              <p style={{ color: '#ef4444', fontSize: 'calc(12px * var(--fs, 1))', marginTop: 4 }}>Parollar mos emas</p>
             )}
           </div>
 
@@ -175,14 +175,14 @@ export default function InvitePage() {
             style={{
               width: '100%', padding: '13px', borderRadius: 12, border: 'none',
               background: submitting ? '#a5b4fc' : 'linear-gradient(135deg,#4f46e5,#7c3aed)',
-              color: 'white', fontSize: 15, fontWeight: 700, cursor: submitting ? 'default' : 'pointer',
+              color: 'white', fontSize: 'calc(15px * var(--fs, 1))', fontWeight: 700, cursor: submitting ? 'default' : 'pointer',
               marginTop: 8,
             }}>
             {submitting ? '⏳ Ro\'yxatdan o\'tilmoqda...' : '🚀 Kirish'}
           </button>
         </form>
 
-        <p style={{ textAlign: 'center', fontSize: 12, color: '#94a3b8', marginTop: 16 }}>
+        <p style={{ textAlign: 'center', fontSize: 'calc(12px * var(--fs, 1))', color: '#94a3b8', marginTop: 16 }}>
           Allaqachon hisobingiz bormi?{' '}
           <button onClick={() => navigate('/login')}
             style={{ color: '#6366f1', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer' }}>

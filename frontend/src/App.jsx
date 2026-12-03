@@ -70,12 +70,12 @@ function GuestWelcomeModal() {
         boxShadow:'0 25px 60px rgba(0,0,0,0.3)',
         textAlign:'center', color:'white', position:'relative',
       }}>
-        <div style={{ fontSize:48, marginBottom:12 }}>🌳</div>
-        <h2 style={{ fontSize:20, fontWeight:900, marginBottom:8, lineHeight:1.3,
+        <div style={{ fontSize:'calc(48px * var(--fs, 1))', marginBottom:12 }}>🌳</div>
+        <h2 style={{ fontSize:'calc(20px * var(--fs, 1))', fontWeight:900, marginBottom:8, lineHeight:1.3,
           background:'linear-gradient(135deg,#a5b4fc,#c4b5fd)', WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent' }}>
           Shajara daraxtiga xush kelibsiz!
         </h2>
-        <p style={{ fontSize:14, color:'#c7d2fe', lineHeight:1.6, marginBottom:20 }}>
+        <p style={{ fontSize:'calc(14px * var(--fs, 1))', color:'#c7d2fe', lineHeight:1.6, marginBottom:20 }}>
           Saytdan <strong style={{ color:'#a5b4fc' }}>to'liq foydalanish</strong> uchun
           login/parol orqali kiring.
           <br /><br />
@@ -87,16 +87,16 @@ function GuestWelcomeModal() {
           <a href="/login" style={{
             display:'inline-block', padding:'11px 24px', borderRadius:12,
             background:'linear-gradient(135deg,#6366f1,#4f46e5)',
-            color:'white', fontWeight:800, fontSize:14, textDecoration:'none',
+            color:'white', fontWeight:800, fontSize:'calc(14px * var(--fs, 1))', textDecoration:'none',
             boxShadow:'0 4px 16px rgba(99,102,241,0.5)',
           }}>🔑 Login / Ro'yxatdan o'tish</a>
           <button onClick={() => setVisible(false)} style={{
             padding:'11px 20px', borderRadius:12, border:'1.5px solid rgba(148,163,184,0.3)',
             background:'rgba(255,255,255,0.07)', color:'#94a3b8',
-            fontWeight:700, fontSize:13, cursor:'pointer',
+            fontWeight:700, fontSize:'calc(13px * var(--fs, 1))', cursor:'pointer',
           }}>Mehmon sifatida ko'rish</button>
         </div>
-        <div style={{ marginTop:16, fontSize:12, color:'#64748b' }}>
+        <div style={{ marginTop:16, fontSize:'calc(12px * var(--fs, 1))', color:'#64748b' }}>
           Bu oyna <strong style={{ color:'#818cf8' }}>{countdown}</strong> soniyadan keyin yopiladi
         </div>
         <div style={{ position:'absolute', bottom:0, left:0, height:3, borderRadius:'0 0 20px 20px',

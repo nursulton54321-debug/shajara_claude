@@ -24,7 +24,7 @@ function PersonCard({ p }) {
       <div style={{
         width:44, height:44, borderRadius:13, flexShrink:0, overflow:'hidden',
         border:`2px solid ${accent}`, background: male ? '#eef2ff' : '#fff0f8',
-        display:'flex', alignItems:'center', justifyContent:'center', fontSize:22,
+        display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(22px * var(--fs, 1))',
       }}>
         {p.photo_url
           ? <img src={p.photo_url} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
@@ -33,11 +33,11 @@ function PersonCard({ p }) {
 
       {/* Info */}
       <div style={{ flex:1, minWidth:0 }}>
-        <div style={{ fontSize:13.5, fontWeight:800, color:'#0f172a', lineHeight:1.2,
+        <div style={{ fontSize:'calc(13.5px * var(--fs, 1))', fontWeight:800, color:'#0f172a', lineHeight:1.2,
           overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
           {p.full_name}
         </div>
-        <div style={{ fontSize:11, color:'#64748b', marginTop:2 }}>
+        <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:'#64748b', marginTop:2 }}>
           {birth && <span>🎂 {birth}</span>}
           {death && <span> — 🌿 {death}</span>}
           {p.birth_place && <span> · 📍 {p.birth_place}</span>}
@@ -47,7 +47,7 @@ function PersonCard({ p }) {
       {dead && (
         <div style={{ width:22, height:22, borderRadius:'50%', background:'#6b7280',
           display:'flex', alignItems:'center', justifyContent:'center',
-          fontSize:9, color:'white', fontWeight:900, flexShrink:0 }}>🌿</div>
+          fontSize:'calc(9px * var(--fs, 1))', color:'white', fontWeight:900, flexShrink:0 }}>🌿</div>
       )}
     </div>
   )
@@ -112,8 +112,8 @@ export default function PublicTreePage() {
     <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center',
       background:'linear-gradient(135deg,#eef2ff,#fdf4ff)' }}>
       <div style={{ textAlign:'center' }}>
-        <div style={{ fontSize:64, marginBottom:16 }}>🌳</div>
-        <div style={{ color:'#6366f1', fontWeight:700, fontSize:16 }}>Shajara yuklanmoqda...</div>
+        <div style={{ fontSize:'calc(64px * var(--fs, 1))', marginBottom:16 }}>🌳</div>
+        <div style={{ color:'#6366f1', fontWeight:700, fontSize:'calc(16px * var(--fs, 1))' }}>Shajara yuklanmoqda...</div>
       </div>
     </div>
   )
@@ -122,11 +122,11 @@ export default function PublicTreePage() {
     <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center',
       background:'linear-gradient(135deg,#fff1f2,#fdf4ff)', padding:20 }}>
       <div style={{ textAlign:'center', maxWidth:360 }}>
-        <div style={{ fontSize:56, marginBottom:12 }}>{error === 'expired' ? '⏰' : '🔒'}</div>
-        <div style={{ fontSize:20, fontWeight:800, color:'#0f172a', marginBottom:8 }}>
+        <div style={{ fontSize:'calc(56px * var(--fs, 1))', marginBottom:12 }}>{error === 'expired' ? '⏰' : '🔒'}</div>
+        <div style={{ fontSize:'calc(20px * var(--fs, 1))', fontWeight:800, color:'#0f172a', marginBottom:8 }}>
           {error === 'expired' ? 'Havola muddati tugagan' : 'Havola topilmadi'}
         </div>
-        <div style={{ fontSize:14, color:'#64748b', marginBottom:20 }}>
+        <div style={{ fontSize:'calc(14px * var(--fs, 1))', color:'#64748b', marginBottom:20 }}>
           {error === 'expired'
             ? 'Bu ulashish havolasi 7 kun davomida amal qiladi. Havola yaratuvchisidan yangi havola so\'rang.'
             : 'Bu havola mavjud emas yoki o\'chirilgan bo\'lishi mumkin.'}
@@ -134,7 +134,7 @@ export default function PublicTreePage() {
         <button onClick={() => navigate('/login')}
           style={{ padding:'10px 24px', borderRadius:12, border:'none', cursor:'pointer',
             background:'linear-gradient(135deg,#6366f1,#7c3aed)', color:'white',
-            fontSize:14, fontWeight:700, boxShadow:'0 4px 14px rgba(99,102,241,0.35)' }}>
+            fontSize:'calc(14px * var(--fs, 1))', fontWeight:700, boxShadow:'0 4px 14px rgba(99,102,241,0.35)' }}>
           Kirish →
         </button>
       </div>
@@ -168,10 +168,10 @@ export default function PublicTreePage() {
       <div style={{ background:'linear-gradient(135deg,#4f46e5,#7c3aed,#a855f7)', padding:'20px 20px 16px' }}>
         <div style={{ maxWidth:640, margin:'0 auto' }}>
           <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14 }}>
-            <span style={{ fontSize:28 }}>🌳</span>
+            <span style={{ fontSize:'calc(28px * var(--fs, 1))' }}>🌳</span>
             <div>
-              <div style={{ fontSize:20, fontWeight:900, color:'white' }}>Shajara daraxti</div>
-              <div style={{ fontSize:11, color:'rgba(255,255,255,0.72)', marginTop:1 }}>
+              <div style={{ fontSize:'calc(20px * var(--fs, 1))', fontWeight:900, color:'white' }}>Shajara daraxti</div>
+              <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:'rgba(255,255,255,0.72)', marginTop:1 }}>
                 {owner ? `${owner} oilasi · ` : ''}Faqat ko'rish uchun · Login talab qilinmaydi
               </div>
             </div>
@@ -187,9 +187,9 @@ export default function PublicTreePage() {
             ].map(s => (
               <div key={s.label} style={{ background:'rgba(255,255,255,0.15)', borderRadius:10,
                 padding:'6px 14px', color:'white', backdropFilter:'blur(4px)' }}>
-                <span style={{ fontSize:13 }}>{s.icon} </span>
-                <span style={{ fontWeight:800, fontSize:15 }}>{s.value}</span>
-                <span style={{ fontSize:10, opacity:0.8, marginLeft:4 }}>{s.label}</span>
+                <span style={{ fontSize:'calc(13px * var(--fs, 1))' }}>{s.icon} </span>
+                <span style={{ fontWeight:800, fontSize:'calc(15px * var(--fs, 1))' }}>{s.value}</span>
+                <span style={{ fontSize:'calc(10px * var(--fs, 1))', opacity:0.8, marginLeft:4 }}>{s.label}</span>
               </div>
             ))}
           </div>
@@ -208,19 +208,19 @@ export default function PublicTreePage() {
           </svg>
           <input value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Ism yoki tug'ilgan joy bo'yicha qidiring..."
-            style={{ width:'100%', padding:'10px 12px 10px 32px', borderRadius:12, fontSize:13,
+            style={{ width:'100%', padding:'10px 12px 10px 32px', borderRadius:12, fontSize:'calc(13px * var(--fs, 1))',
               border:`1.5px solid ${search ? '#6366f1' : '#e2e8f0'}`,
               background:'white', color:'#0f172a', outline:'none',
               boxSizing:'border-box', transition:'border-color .15s' }}/>
           {search && (
             <button onClick={() => setSearch('')}
               style={{ position:'absolute', right:10, top:'50%', transform:'translateY(-50%)',
-                background:'none', border:'none', cursor:'pointer', color:'#94a3b8', fontSize:14 }}>✕</button>
+                background:'none', border:'none', cursor:'pointer', color:'#94a3b8', fontSize:'calc(14px * var(--fs, 1))' }}>✕</button>
           )}
         </div>
 
         {activeQ && (
-          <div style={{ fontSize:11.5, color:'#64748b', fontWeight:600, marginBottom:10 }}>
+          <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', color:'#64748b', fontWeight:600, marginBottom:10 }}>
             🔍 "{activeQ}" bo'yicha {filtered.length} ta natija
           </div>
         )}
@@ -228,15 +228,15 @@ export default function PublicTreePage() {
         {/* Generations */}
         {gens.length === 0 ? (
           <div style={{ textAlign:'center', padding:'40px 0', color:'#94a3b8' }}>
-            <div style={{ fontSize:40, marginBottom:8 }}>🔍</div>
-            <div style={{ fontSize:14, fontWeight:600 }}>Natija topilmadi</div>
+            <div style={{ fontSize:'calc(40px * var(--fs, 1))', marginBottom:8 }}>🔍</div>
+            <div style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:600 }}>Natija topilmadi</div>
           </div>
         ) : gens.map(gen => (
           <div key={gen} style={{ marginBottom:16 }}>
             {/* Gen header */}
             <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8 }}>
               <div style={{ height:1, flex:1, background:'#e2e8f0' }}/>
-              <div style={{ padding:'3px 12px', borderRadius:20, fontSize:11, fontWeight:800,
+              <div style={{ padding:'3px 12px', borderRadius:20, fontSize:'calc(11px * var(--fs, 1))', fontWeight:800,
                 background:'linear-gradient(135deg,#6366f1,#7c3aed)', color:'white',
                 boxShadow:'0 2px 8px rgba(99,102,241,.3)', flexShrink:0 }}>
                 {gen}-avlod · {byGen[gen].length} kishi
@@ -256,16 +256,16 @@ export default function PublicTreePage() {
         <div style={{ marginTop:24, padding:'14px 16px', borderRadius:14,
           background:'linear-gradient(135deg,#eef2ff,#fdf4ff)',
           border:'1.5px solid #c7d2fe', textAlign:'center' }}>
-          <div style={{ fontSize:12, color:'#6366f1', fontWeight:700, marginBottom:6 }}>
+          <div style={{ fontSize:'calc(12px * var(--fs, 1))', color:'#6366f1', fontWeight:700, marginBottom:6 }}>
             🌳 Shajara — Oila tarixi platformasi
           </div>
-          <div style={{ fontSize:11, color:'#94a3b8', marginBottom:10 }}>
+          <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:'#94a3b8', marginBottom:10 }}>
             O'z oilangiz shajara daraxtini yarating
           </div>
           <button onClick={() => navigate('/register')}
             style={{ padding:'8px 20px', borderRadius:10, border:'none', cursor:'pointer',
               background:'linear-gradient(135deg,#6366f1,#7c3aed)', color:'white',
-              fontSize:12, fontWeight:700, boxShadow:'0 3px 10px rgba(99,102,241,0.3)' }}>
+              fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, boxShadow:'0 3px 10px rgba(99,102,241,0.3)' }}>
             Ro'yxatdan o'tish →
           </button>
         </div>

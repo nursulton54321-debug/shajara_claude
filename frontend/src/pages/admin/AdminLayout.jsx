@@ -101,10 +101,10 @@ export default function AdminLayout() {
                 animation:'sidebarSlide 0.25s ease both' }}>
                 <div style={{ width:36, height:36, borderRadius:12, flexShrink:0,
                   background:'linear-gradient(135deg,#3b82f6,#6366f1)',
-                  display:'flex', alignItems:'center', justifyContent:'center', fontSize:18 }}>🌳</div>
+                  display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(18px * var(--fs, 1))' }}>🌳</div>
                 <div>
-                  <div style={{ color:'white', fontWeight:800, fontSize:15, lineHeight:1.2 }}>Admin Panel</div>
-                  <div style={{ color:'#64748b', fontSize:12, marginTop:1 }}>
+                  <div style={{ color:'white', fontWeight:800, fontSize:'calc(15px * var(--fs, 1))', lineHeight:1.2 }}>Admin Panel</div>
+                  <div style={{ color:'#64748b', fontSize:'calc(12px * var(--fs, 1))', marginTop:1 }}>
                     Matayev & Abdumannonovlar
                   </div>
                 </div>
@@ -114,7 +114,7 @@ export default function AdminLayout() {
             {collapsed && (
               <div style={{ width:36, height:36, borderRadius:12,
                 background:'linear-gradient(135deg,#3b82f6,#6366f1)',
-                display:'flex', alignItems:'center', justifyContent:'center', fontSize:18 }}>🌳</div>
+                display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(18px * var(--fs, 1))' }}>🌳</div>
             )}
 
             {/* Toggle tugmasi */}
@@ -126,7 +126,7 @@ export default function AdminLayout() {
                 background: 'rgba(255,255,255,0.1)',
                 color: 'rgba(255,255,255,0.7)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 14, flexShrink: 0,
+                fontSize: 'calc(14px * var(--fs, 1))', flexShrink: 0,
                 transition: 'background 0.2s, transform 0.3s',
                 transform: collapsed ? 'rotate(180deg)' : 'rotate(0deg)',
                 marginLeft: collapsed ? 0 : 4,
@@ -156,7 +156,7 @@ export default function AdminLayout() {
                     padding: collapsed ? '10px 0' : undefined,
                     borderRadius: 10,
                   }}>
-                  <span className="nav-icon" style={{ fontSize: 18, flexShrink:0 }}>{icon}</span>
+                  <span className="nav-icon" style={{ fontSize: 'calc(18px * var(--fs, 1))', flexShrink:0 }}>{icon}</span>
                   {!collapsed && (
                     <span style={{ animation:'sidebarSlide 0.2s ease both', whiteSpace:'nowrap' }}>
                       {label}
@@ -164,7 +164,7 @@ export default function AdminLayout() {
                   )}
                   {!collapsed && label === 'Eslatmalar' && birthdayCount > 0 && (
                     <span className="ml-auto" style={{
-                      fontSize:12, fontWeight:800, padding:'2px 7px', borderRadius:20,
+                      fontSize:'calc(12px * var(--fs, 1))', fontWeight:800, padding:'2px 7px', borderRadius:20,
                       background:'#ef4444', color:'white', minWidth:18, textAlign:'center'
                     }}>{birthdayCount}</span>
                   )}
@@ -183,7 +183,7 @@ export default function AdminLayout() {
                     background:'rgba(15,23,42,0.95)',
                     backdropFilter:'blur(8px)',
                     border:'1px solid rgba(255,255,255,0.12)',
-                    color:'white', fontSize:13, fontWeight:700,
+                    color:'white', fontSize:'calc(13px * var(--fs, 1))', fontWeight:700,
                     padding:'7px 13px', borderRadius:10, whiteSpace:'nowrap',
                     zIndex:999, pointerEvents:'none',
                     animation:'tooltipFade 0.15s ease both',
@@ -192,7 +192,7 @@ export default function AdminLayout() {
                     {icon} {label}
                     {label === 'Eslatmalar' && birthdayCount > 0 && (
                       <span style={{ marginLeft:6, background:'#ef4444', borderRadius:20,
-                        padding:'1px 5px', fontSize:10 }}>{birthdayCount}</span>
+                        padding:'1px 5px', fontSize:'calc(10px * var(--fs, 1))' }}>{birthdayCount}</span>
                     )}
                   </div>
                 )}
@@ -214,16 +214,16 @@ export default function AdminLayout() {
               <div style={{ width:32, height:32, borderRadius:'50%', flexShrink:0,
                 background:'linear-gradient(135deg,#3b82f6,#6366f1)',
                 display:'flex', alignItems:'center', justifyContent:'center',
-                color:'white', fontSize:13, fontWeight:800 }}>
+                color:'white', fontSize:'calc(13px * var(--fs, 1))', fontWeight:800 }}>
                 {user?.first_name?.[0] || user?.username?.[0] || 'A'}
               </div>
               {!collapsed && (
                 <div style={{ animation:'sidebarSlide 0.2s ease both', minWidth:0 }}>
-                  <div style={{ color:'white', fontSize:13, fontWeight:700,
+                  <div style={{ color:'white', fontSize:'calc(13px * var(--fs, 1))', fontWeight:700,
                     overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                     {user?.first_name} {user?.last_name}
                   </div>
-                  <div style={{ color:'#818cf8', fontSize:11 }}>{roleLabel}</div>
+                  <div style={{ color:'#818cf8', fontSize:'calc(11px * var(--fs, 1))' }}>{roleLabel}</div>
                 </div>
               )}
             </div>
@@ -236,14 +236,14 @@ export default function AdminLayout() {
                 className="nav-item" style={{ width:'100%',
                   justifyContent: collapsed ? 'center' : 'flex-start',
                   padding: collapsed ? '10px 0' : undefined }}>
-                <span className="nav-icon" style={{ fontSize:18 }}>👤</span>
+                <span className="nav-icon" style={{ fontSize:'calc(18px * var(--fs, 1))' }}>👤</span>
                 {!collapsed && <span style={{ animation:'sidebarSlide 0.2s ease both' }}>Akkauntdan chiqish</span>}
               </button>
               {collapsed && tooltip === 'home' && (
                 <div style={{ position:'absolute', left:68, top:'50%', transform:'translateY(-50%)',
                   background:'rgba(15,23,42,0.95)', backdropFilter:'blur(8px)',
                   border:'1px solid rgba(255,255,255,0.12)',
-                  color:'white', fontSize:12, fontWeight:700,
+                  color:'white', fontSize:'calc(12px * var(--fs, 1))', fontWeight:700,
                   padding:'6px 12px', borderRadius:10, whiteSpace:'nowrap',
                   zIndex:999, pointerEvents:'none',
                   animation:'tooltipFade 0.15s ease both',
@@ -261,14 +261,14 @@ export default function AdminLayout() {
                 className="nav-item" style={{ width:'100%', color:'#f87171',
                   justifyContent: collapsed ? 'center' : 'flex-start',
                   padding: collapsed ? '10px 0' : undefined }}>
-                <span className="nav-icon" style={{ fontSize:18 }}>🔒</span>
+                <span className="nav-icon" style={{ fontSize:'calc(18px * var(--fs, 1))' }}>🔒</span>
                 {!collapsed && <span style={{ animation:'sidebarSlide 0.2s ease both' }}>Saytni qulflash</span>}
               </button>
               {collapsed && tooltip === 'lock' && (
                 <div style={{ position:'absolute', left:68, top:'50%', transform:'translateY(-50%)',
                   background:'rgba(15,23,42,0.95)', backdropFilter:'blur(8px)',
                   border:'1px solid rgba(255,255,255,0.12)',
-                  color:'#f87171', fontSize:12, fontWeight:700,
+                  color:'#f87171', fontSize:'calc(12px * var(--fs, 1))', fontWeight:700,
                   padding:'6px 12px', borderRadius:10, whiteSpace:'nowrap',
                   zIndex:999, pointerEvents:'none',
                   animation:'tooltipFade 0.15s ease both',
@@ -318,9 +318,9 @@ export default function AdminLayout() {
                   boxShadow: isActive ? '0 4px 12px rgba(99,102,241,0.4)' : 'none',
                   margin:'0 2px',
                 }}>
-                  <span style={{ fontSize:17, lineHeight:1 }}>{icon}</span>
-                  <span style={{ fontSize:7.5, fontWeight:800, whiteSpace:'nowrap', marginTop:1 }}>{label}</span>
-                  {showBadge && <span style={{ position:'absolute', top:1, right:4, width:14, height:14, borderRadius:'50%', background:'#ef4444', color:'white', fontSize:7, fontWeight:900, display:'flex', alignItems:'center', justifyContent:'center', border:`2px solid ${isDark?'#0f172a':'white'}` }}>{birthdayCount > 9?'9+':birthdayCount}</span>}
+                  <span style={{ fontSize:'calc(17px * var(--fs, 1))', lineHeight:1 }}>{icon}</span>
+                  <span style={{ fontSize:'calc(7.5px * var(--fs, 1))', fontWeight:800, whiteSpace:'nowrap', marginTop:1 }}>{label}</span>
+                  {showBadge && <span style={{ position:'absolute', top:1, right:4, width:14, height:14, borderRadius:'50%', background:'#ef4444', color:'white', fontSize:'calc(7px * var(--fs, 1))', fontWeight:900, display:'flex', alignItems:'center', justifyContent:'center', border:`2px solid ${isDark?'#0f172a':'white'}` }}>{birthdayCount > 9?'9+':birthdayCount}</span>}
                 </div>
               </NavLink>
             )
@@ -344,9 +344,9 @@ export default function AdminLayout() {
                   boxShadow: isActive ? '0 4px 12px rgba(99,102,241,0.4)' : 'none',
                   margin:'0 2px',
                 }}>
-                  <span style={{ fontSize:17, lineHeight:1 }}>{icon}</span>
-                  <span style={{ fontSize:7.5, fontWeight:800, whiteSpace:'nowrap', marginTop:1 }}>{label}</span>
-                  {showBadge && <span style={{ position:'absolute', top:1, right:4, width:14, height:14, borderRadius:'50%', background:'#ef4444', color:'white', fontSize:7, fontWeight:900, display:'flex', alignItems:'center', justifyContent:'center', border:`2px solid ${isDark?'#0f172a':'white'}` }}>{birthdayCount > 9?'9+':birthdayCount}</span>}
+                  <span style={{ fontSize:'calc(17px * var(--fs, 1))', lineHeight:1 }}>{icon}</span>
+                  <span style={{ fontSize:'calc(7.5px * var(--fs, 1))', fontWeight:800, whiteSpace:'nowrap', marginTop:1 }}>{label}</span>
+                  {showBadge && <span style={{ position:'absolute', top:1, right:4, width:14, height:14, borderRadius:'50%', background:'#ef4444', color:'white', fontSize:'calc(7px * var(--fs, 1))', fontWeight:900, display:'flex', alignItems:'center', justifyContent:'center', border:`2px solid ${isDark?'#0f172a':'white'}` }}>{birthdayCount > 9?'9+':birthdayCount}</span>}
                 </div>
               </NavLink>
             )
@@ -357,8 +357,8 @@ export default function AdminLayout() {
             style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:1,
               padding:'5px 2px', borderRadius:10, cursor:'pointer', margin:'0 2px',
               color: isDark?'#94a3b8':'#64748b' }}>
-            <span style={{ fontSize:17, lineHeight:1 }}>👤</span>
-            <span style={{ fontSize:7.5, fontWeight:800, marginTop:1 }}>Chiqish</span>
+            <span style={{ fontSize:'calc(17px * var(--fs, 1))', lineHeight:1 }}>👤</span>
+            <span style={{ fontSize:'calc(7.5px * var(--fs, 1))', fontWeight:800, marginTop:1 }}>Chiqish</span>
           </div>
 
           {/* Qulflash */}
@@ -366,8 +366,8 @@ export default function AdminLayout() {
             style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:1,
               padding:'5px 2px', borderRadius:10, cursor:'pointer', margin:'0 2px',
               color:'#ef4444' }}>
-            <span style={{ fontSize:17, lineHeight:1 }}>🔒</span>
-            <span style={{ fontSize:7.5, fontWeight:800, marginTop:1 }}>Qulflash</span>
+            <span style={{ fontSize:'calc(17px * var(--fs, 1))', lineHeight:1 }}>🔒</span>
+            <span style={{ fontSize:'calc(7.5px * var(--fs, 1))', fontWeight:800, marginTop:1 }}>Qulflash</span>
           </div>
         </div>
       </nav>

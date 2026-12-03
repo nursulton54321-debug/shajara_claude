@@ -37,7 +37,7 @@ export default function PublicPersonPage() {
   if (loading) return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
       background: 'linear-gradient(135deg,#0f172a,#1e1b4b)' }}>
-      <div style={{ color: 'white', fontSize: 18 }}>⏳ Yuklanmoqda...</div>
+      <div style={{ color: 'white', fontSize: 'calc(18px * var(--fs, 1))' }}>⏳ Yuklanmoqda...</div>
     </div>
   )
 
@@ -46,8 +46,8 @@ export default function PublicPersonPage() {
       background: 'linear-gradient(135deg,#0f172a,#1e1b4b)', padding: 16 }}>
       <div style={{ background: 'white', borderRadius: 24, padding: '40px', maxWidth: 380,
         width: '100%', textAlign: 'center' }}>
-        <div style={{ fontSize: 52, marginBottom: 12 }}>🔍</div>
-        <h2 style={{ fontSize: 20, fontWeight: 700, color: '#0f172a', marginBottom: 8 }}>{error}</h2>
+        <div style={{ fontSize: 'calc(52px * var(--fs, 1))', marginBottom: 12 }}>🔍</div>
+        <h2 style={{ fontSize: 'calc(20px * var(--fs, 1))', fontWeight: 700, color: '#0f172a', marginBottom: 8 }}>{error}</h2>
         <button onClick={() => navigate('/')}
           style={{ marginTop: 16, padding: '10px 24px', borderRadius: 10, border: 'none',
             background: '#6366f1', color: 'white', fontWeight: 700, cursor: 'pointer' }}>
@@ -71,13 +71,13 @@ export default function PublicPersonPage() {
         <div className="flex items-center justify-between mb-6">
           <div style={{
             display: 'flex', alignItems: 'center', gap: 8,
-            color: 'rgba(255,255,255,0.7)', fontSize: 13,
+            color: 'rgba(255,255,255,0.7)', fontSize: 'calc(13px * var(--fs, 1))',
           }}>
-            <span style={{ fontSize: 20 }}>🌳</span>
+            <span style={{ fontSize: 'calc(20px * var(--fs, 1))' }}>🌳</span>
             <span>Oila Shajarasi</span>
           </div>
           <button onClick={() => navigate('/login')}
-            style={{ padding: '7px 16px', borderRadius: 8, fontSize: 12, fontWeight: 600,
+            style={{ padding: '7px 16px', borderRadius: 8, fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 600,
               background: 'rgba(99,102,241,0.3)', color: 'white', border: '1px solid rgba(99,102,241,0.5)',
               cursor: 'pointer' }}>
             🔐 Kirish
@@ -97,7 +97,7 @@ export default function PublicPersonPage() {
               background: isMale ? '#eef2ff' : '#fff0f8',
               border: `4px solid ${accentColor}`,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 44, marginBottom: 16,
+              fontSize: 'calc(44px * var(--fs, 1))', marginBottom: 16,
               boxShadow: `0 0 0 8px ${accentColor}22`,
             }}>
               {person.photo_url
@@ -105,12 +105,12 @@ export default function PublicPersonPage() {
                 : <span>{isMale ? '👨' : '👩'}</span>}
             </div>
 
-            <h1 style={{ fontSize: 28, fontWeight: 800, color: 'white', marginBottom: 4 }}>
+            <h1 style={{ fontSize: 'calc(28px * var(--fs, 1))', fontWeight: 800, color: 'white', marginBottom: 4 }}>
               {person.full_name}
             </h1>
 
             {person.is_deceased && (
-              <span style={{ fontSize: 12, padding: '3px 12px', borderRadius: 999,
+              <span style={{ fontSize: 'calc(12px * var(--fs, 1))', padding: '3px 12px', borderRadius: 999,
                 background: 'rgba(107,114,128,0.3)', color: '#d1d5db', marginBottom: 8 }}>
                 🌿 Vafot etgan
               </span>
@@ -119,20 +119,20 @@ export default function PublicPersonPage() {
             {/* Info pills */}
             <div className="flex flex-wrap justify-center gap-2 mt-3">
               {person.birth_date && (
-                <span style={{ padding: '5px 14px', borderRadius: 999, fontSize: 13,
+                <span style={{ padding: '5px 14px', borderRadius: 999, fontSize: 'calc(13px * var(--fs, 1))',
                   background: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.85)' }}>
                   🎂 {fmtDate(person.birth_date)}
                   {person.age != null && !person.death_date && ` · ${person.age} yosh`}
                 </span>
               )}
               {person.birth_place && (
-                <span style={{ padding: '5px 14px', borderRadius: 999, fontSize: 13,
+                <span style={{ padding: '5px 14px', borderRadius: 999, fontSize: 'calc(13px * var(--fs, 1))',
                   background: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.85)' }}>
                   📍 {person.birth_place}
                 </span>
               )}
               {person.death_date && (
-                <span style={{ padding: '5px 14px', borderRadius: 999, fontSize: 13,
+                <span style={{ padding: '5px 14px', borderRadius: 999, fontSize: 'calc(13px * var(--fs, 1))',
                   background: 'rgba(107,114,128,0.2)', color: '#9ca3af' }}>
                   🕯️ {fmtDate(person.death_date)}
                   {person.age != null && ` · ${person.age} yosh yashadi`}
@@ -145,7 +145,7 @@ export default function PublicPersonPage() {
           {/* Relatives */}
           {person.relatives?.length > 0 && (
             <div>
-              <h3 style={{ color: 'rgba(255,255,255,0.6)', fontSize: 11, fontWeight: 700,
+              <h3 style={{ color: 'rgba(255,255,255,0.6)', fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 700,
                 letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 12 }}>
                 Oila a'zolari
               </h3>
@@ -169,15 +169,15 @@ export default function PublicPersonPage() {
                       {/* Avatar */}
                       <div style={{ width: 40, height: 40, borderRadius: '50%', overflow: 'hidden',
                         flexShrink: 0, background: r.gender === 'male' ? '#e0e7ff' : '#fce7f3',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(18px * var(--fs, 1))' }}>
                         {(r.photo_url || r.photo)
                           ? <img src={r.photo_url || r.photo} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
                           : <span>{ROLE_ICONS[r.role] || '👤'}</span>}
                       </div>
 
                       <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 600, color: 'white', fontSize: 14 }}>{r.name}</div>
-                        <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 999,
+                        <div style={{ fontWeight: 600, color: 'white', fontSize: 'calc(14px * var(--fs, 1))' }}>{r.name}</div>
+                        <span style={{ fontSize: 'calc(11px * var(--fs, 1))', padding: '2px 8px', borderRadius: 999,
                           background: rc.bg + '33', color: rc.color, fontWeight: 600,
                           border: `1px solid ${rc.bg}` }}>
                           {r.role}
@@ -185,7 +185,7 @@ export default function PublicPersonPage() {
                       </div>
 
                       {r.slug && (
-                        <span style={{ color: 'rgba(255,255,255,0.35)', fontSize: 14 }}>›</span>
+                        <span style={{ color: 'rgba(255,255,255,0.35)', fontSize: 'calc(14px * var(--fs, 1))' }}>›</span>
                       )}
                     </div>
                   )
@@ -200,13 +200,13 @@ export default function PublicPersonPage() {
           <button onClick={() => { navigator.clipboard.writeText(window.location.href); toast?.success?.('Nusxa olindi!') }}
             style={{ flex: 1, padding: '11px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.2)',
               background: 'rgba(255,255,255,0.08)', color: 'white', fontWeight: 600,
-              cursor: 'pointer', fontSize: 13 }}>
+              cursor: 'pointer', fontSize: 'calc(13px * var(--fs, 1))' }}>
             📋 Havolani ulashish
           </button>
           <button onClick={() => navigate('/login')}
             style={{ flex: 1, padding: '11px', borderRadius: 12, border: 'none',
               background: 'linear-gradient(135deg,#4f46e5,#7c3aed)', color: 'white',
-              fontWeight: 700, cursor: 'pointer', fontSize: 13 }}>
+              fontWeight: 700, cursor: 'pointer', fontSize: 'calc(13px * var(--fs, 1))' }}>
             🌳 To'liq shajarani ko'rish
           </button>
         </div>

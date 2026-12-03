@@ -25,7 +25,7 @@ function ActionBadge({ action }) {
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 4,
-      padding: '2px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600,
+      padding: '2px 10px', borderRadius: 999, fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 600,
       color: m.color, background: m.bg,
     }}>
       {m.icon} {m.label}
@@ -50,14 +50,14 @@ function ChangesModal({ log, onClose }) {
             🔍 O'zgarishlar — <span style={{ color: '#6366f1' }}>{log.object_repr || '—'}</span>
           </h3>
           <button onClick={onClose}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 20, color: '#6b7280' }}>
+            style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 'calc(20px * var(--fs, 1))', color: '#6b7280' }}>
             ✕
           </button>
         </div>
         {keys.length === 0 ? (
-          <p style={{ color: 'var(--text-secondary)', fontSize: 14 }}>Ma'lumot yo'q</p>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 'calc(14px * var(--fs, 1))' }}>Ma'lumot yo'q</p>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'calc(13px * var(--fs, 1))' }}>
             <thead>
               <tr>
                 <th style={{ textAlign:'left', padding:'6px 8px', borderBottom:'1px solid var(--border-subtle)', color:'var(--text-secondary)', fontWeight:600 }}>Maydon</th>
@@ -143,14 +143,14 @@ export default function AdminAuditLog() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold">🕵️ Audit Log</h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginTop: 2 }}>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 'calc(13px * var(--fs, 1))', marginTop: 2 }}>
             Kim, qachon, nima o'zgartirgan — jami {total} ta yozuv
           </p>
         </div>
         <div style={{
           background: 'linear-gradient(135deg,#4f46e5,#7c3aed)',
           color: 'white', padding: '6px 16px', borderRadius: 10,
-          fontSize: 13, fontWeight: 700,
+          fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 700,
         }}>
           {total} ta harakat
         </div>
@@ -160,22 +160,22 @@ export default function AdminAuditLog() {
       <div className="admin-card p-4 flex flex-wrap gap-3 items-end">
         {/* Search */}
         <div className="flex-1" style={{ minWidth: 180 }}>
-          <label style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Qidirish</label>
+          <label style={{ fontSize: 'calc(11px * var(--fs, 1))', color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Qidirish</label>
           <input
             type="text"
             placeholder="Ism, foydalanuvchi..."
             value={filters.search}
             onChange={e => setFilter('search', e.target.value)}
             className="input-field"
-            style={{ width: '100%', padding: '7px 10px', fontSize: 13 }}
+            style={{ width: '100%', padding: '7px 10px', fontSize: 'calc(13px * var(--fs, 1))' }}
           />
         </div>
 
         {/* Action */}
         <div>
-          <label style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Harakat</label>
+          <label style={{ fontSize: 'calc(11px * var(--fs, 1))', color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Harakat</label>
           <select value={filters.action} onChange={e => setFilter('action', e.target.value)}
-            className="input-field" style={{ padding: '7px 10px', fontSize: 13 }}>
+            className="input-field" style={{ padding: '7px 10px', fontSize: 'calc(13px * var(--fs, 1))' }}>
             <option value="">Barchasi</option>
             {Object.entries(ACTION_META).map(([k, v]) => (
               <option key={k} value={k}>{v.icon} {v.label}</option>
@@ -185,9 +185,9 @@ export default function AdminAuditLog() {
 
         {/* Model */}
         <div>
-          <label style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Model</label>
+          <label style={{ fontSize: 'calc(11px * var(--fs, 1))', color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Model</label>
           <select value={filters.model} onChange={e => setFilter('model', e.target.value)}
-            className="input-field" style={{ padding: '7px 10px', fontSize: 13 }}>
+            className="input-field" style={{ padding: '7px 10px', fontSize: 'calc(13px * var(--fs, 1))' }}>
             <option value="">Barchasi</option>
             <option value="Person">👤 Shaxs</option>
             <option value="Family">👨‍👩‍👧 Oila</option>
@@ -197,23 +197,23 @@ export default function AdminAuditLog() {
 
         {/* Date from */}
         <div>
-          <label style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Dan</label>
+          <label style={{ fontSize: 'calc(11px * var(--fs, 1))', color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Dan</label>
           <input type="date" value={filters.date_from}
             onChange={e => setFilter('date_from', e.target.value)}
-            className="input-field" style={{ padding: '7px 10px', fontSize: 13 }} />
+            className="input-field" style={{ padding: '7px 10px', fontSize: 'calc(13px * var(--fs, 1))' }} />
         </div>
 
         {/* Date to */}
         <div>
-          <label style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Gacha</label>
+          <label style={{ fontSize: 'calc(11px * var(--fs, 1))', color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Gacha</label>
           <input type="date" value={filters.date_to}
             onChange={e => setFilter('date_to', e.target.value)}
-            className="input-field" style={{ padding: '7px 10px', fontSize: 13 }} />
+            className="input-field" style={{ padding: '7px 10px', fontSize: 'calc(13px * var(--fs, 1))' }} />
         </div>
 
         {/* Clear */}
         <button onClick={() => setFilters({ action:'', model:'', search:'', date_from:'', date_to:'', page:1, page_size:50 })}
-          style={{ padding:'7px 14px', borderRadius:8, fontSize:13, background:'var(--card-bg)', border:'1px solid var(--border-subtle)', color:'var(--text-secondary)', cursor:'pointer' }}>
+          style={{ padding:'7px 14px', borderRadius:8, fontSize:'calc(13px * var(--fs, 1))', background:'var(--card-bg)', border:'1px solid var(--border-subtle)', color:'var(--text-secondary)', cursor:'pointer' }}>
           ✕ Tozalash
         </button>
       </div>
@@ -222,17 +222,17 @@ export default function AdminAuditLog() {
       <div className="admin-card overflow-hidden">
         {loading ? (
           <div className="p-10 text-center" style={{ color: 'var(--text-secondary)' }}>
-            <div style={{ fontSize: 36, marginBottom: 8 }}>⏳</div>
+            <div style={{ fontSize: 'calc(36px * var(--fs, 1))', marginBottom: 8 }}>⏳</div>
             <div>Yuklanmoqda...</div>
           </div>
         ) : logs.length === 0 ? (
           <div className="p-10 text-center" style={{ color: 'var(--text-secondary)' }}>
-            <div style={{ fontSize: 48, marginBottom: 8 }}>📭</div>
+            <div style={{ fontSize: 'calc(48px * var(--fs, 1))', marginBottom: 8 }}>📭</div>
             <div>Yozuvlar topilmadi</div>
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'calc(13px * var(--fs, 1))' }}>
               <thead>
                 <tr style={{ background: 'var(--table-header, rgba(99,102,241,0.07))' }}>
                   {['#', 'Vaqt', 'Foydalanuvchi', 'Harakat', 'Model', 'Obyekt', 'IP', ''].map(h => (
@@ -252,7 +252,7 @@ export default function AdminAuditLog() {
                       onMouseEnter={e => e.currentTarget.style.background = 'var(--hover-bg, rgba(99,102,241,0.04))'}
                       onMouseLeave={e => e.currentTarget.style.background = ''}>
 
-                      <td style={{ padding: '10px 12px', color: 'var(--text-muted)', fontSize: 11 }}>
+                      <td style={{ padding: '10px 12px', color: 'var(--text-muted)', fontSize: 'calc(11px * var(--fs, 1))' }}>
                         {(filters.page - 1) * filters.page_size + i + 1}
                       </td>
 
@@ -263,7 +263,7 @@ export default function AdminAuditLog() {
                       <td style={{ padding: '10px 12px' }}>
                         <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{log.user_name}</div>
                         {log.user && (
-                          <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>ID: {log.user}</div>
+                          <div style={{ fontSize: 'calc(11px * var(--fs, 1))', color: 'var(--text-secondary)' }}>ID: {log.user}</div>
                         )}
                       </td>
 
@@ -274,7 +274,7 @@ export default function AdminAuditLog() {
                       <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>
                         {modelIcon} {log.model_name || '—'}
                         {log.object_id && (
-                          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}> #{log.object_id}</span>
+                          <span style={{ fontSize: 'calc(11px * var(--fs, 1))', color: 'var(--text-muted)' }}> #{log.object_id}</span>
                         )}
                       </td>
 
@@ -284,7 +284,7 @@ export default function AdminAuditLog() {
                         </div>
                       </td>
 
-                      <td style={{ padding: '10px 12px', color: 'var(--text-muted)', fontSize: 11, whiteSpace: 'nowrap' }}>
+                      <td style={{ padding: '10px 12px', color: 'var(--text-muted)', fontSize: 'calc(11px * var(--fs, 1))', whiteSpace: 'nowrap' }}>
                         {log.ip_address || '—'}
                       </td>
 
@@ -294,7 +294,7 @@ export default function AdminAuditLog() {
                             style={{
                               background: 'linear-gradient(135deg,#4f46e5,#7c3aed)',
                               color: 'white', border: 'none', borderRadius: 7,
-                              padding: '4px 10px', fontSize: 11, cursor: 'pointer', fontWeight: 600,
+                              padding: '4px 10px', fontSize: 'calc(11px * var(--fs, 1))', cursor: 'pointer', fontWeight: 600,
                             }}>
                             🔍 Ko'rish
                           </button>
@@ -311,12 +311,12 @@ export default function AdminAuditLog() {
         {/* Pagination */}
         {pages > 1 && (
           <div className="flex items-center justify-between px-4 py-3" style={{ borderTop: '1px solid var(--border-subtle)' }}>
-            <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+            <div style={{ fontSize: 'calc(13px * var(--fs, 1))', color: 'var(--text-secondary)' }}>
               Sahifa {filters.page} / {pages}  (jami {total})
             </div>
             <div className="flex gap-2">
               <button disabled={filters.page <= 1} onClick={() => setPage(filters.page - 1)}
-                style={{ padding:'5px 12px', borderRadius:7, fontSize:13, cursor: filters.page<=1?'default':'pointer',
+                style={{ padding:'5px 12px', borderRadius:7, fontSize:'calc(13px * var(--fs, 1))', cursor: filters.page<=1?'default':'pointer',
                   background:'var(--card-bg)', border:'1px solid var(--border-subtle)',
                   color: filters.page<=1 ? 'var(--text-muted)' : 'var(--text-primary)', opacity: filters.page<=1?0.5:1 }}>
                 ‹ Oldingi
@@ -330,7 +330,7 @@ export default function AdminAuditLog() {
                 if (p < 1 || p > pages) return null
                 return (
                   <button key={p} onClick={() => setPage(p)}
-                    style={{ padding:'5px 10px', borderRadius:7, fontSize:13, cursor:'pointer', fontWeight: p===filters.page?700:400,
+                    style={{ padding:'5px 10px', borderRadius:7, fontSize:'calc(13px * var(--fs, 1))', cursor:'pointer', fontWeight: p===filters.page?700:400,
                       background: p===filters.page ? 'linear-gradient(135deg,#4f46e5,#7c3aed)' : 'var(--card-bg)',
                       border: '1px solid var(--border-subtle)',
                       color: p===filters.page ? 'white' : 'var(--text-primary)' }}>
@@ -339,7 +339,7 @@ export default function AdminAuditLog() {
                 )
               })}
               <button disabled={filters.page >= pages} onClick={() => setPage(filters.page + 1)}
-                style={{ padding:'5px 12px', borderRadius:7, fontSize:13, cursor: filters.page>=pages?'default':'pointer',
+                style={{ padding:'5px 12px', borderRadius:7, fontSize:'calc(13px * var(--fs, 1))', cursor: filters.page>=pages?'default':'pointer',
                   background:'var(--card-bg)', border:'1px solid var(--border-subtle)',
                   color: filters.page>=pages ? 'var(--text-muted)' : 'var(--text-primary)', opacity: filters.page>=pages?0.5:1 }}>
                 Keyingi ›

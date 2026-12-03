@@ -52,7 +52,7 @@ export default function AdminInvites() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold">📨 Invitlar</h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginTop: 2 }}>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 'calc(13px * var(--fs, 1))', marginTop: 2 }}>
             Oila a'zolarini tizimga taklif qilish — {invites.length} ta invite
           </p>
         </div>
@@ -62,7 +62,7 @@ export default function AdminInvites() {
             color: showForm ? '#dc2626' : 'white',
             border: showForm ? '1px solid #fca5a5' : 'none',
             padding: '8px 18px', borderRadius: 10, cursor: 'pointer',
-            fontWeight: 700, fontSize: 13,
+            fontWeight: 700, fontSize: 'calc(13px * var(--fs, 1))',
           }}>
           {showForm ? '✕ Yopish' : '➕ Yangi invite'}
         </button>
@@ -74,11 +74,11 @@ export default function AdminInvites() {
           <h3 className="font-bold" style={{ color: 'var(--text-primary)' }}>Yangi invite yaratish</h3>
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <label style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+              <label style={{ fontSize: 'calc(11px * var(--fs, 1))', color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
                 👤 Shaxs (ixtiyoriy)
               </label>
               <select value={form.person} onChange={e => setForm(f => ({ ...f, person: e.target.value }))}
-                className="input-field" style={{ width: '100%', padding: '8px 10px', fontSize: 13 }}>
+                className="input-field" style={{ width: '100%', padding: '8px 10px', fontSize: 'calc(13px * var(--fs, 1))' }}>
                 <option value="">— Tanlang —</option>
                 {persons.map(p => (
                   <option key={p.id} value={p.id}>
@@ -88,29 +88,29 @@ export default function AdminInvites() {
               </select>
             </div>
             <div>
-              <label style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+              <label style={{ fontSize: 'calc(11px * var(--fs, 1))', color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
                 📝 Izoh (kim uchun)
               </label>
               <input type="text" value={form.note}
                 onChange={e => setForm(f => ({ ...f, note: e.target.value }))}
                 className="input-field" placeholder="Akam uchun..."
-                style={{ width: '100%', padding: '8px 10px', fontSize: 13 }} />
+                style={{ width: '100%', padding: '8px 10px', fontSize: 'calc(13px * var(--fs, 1))' }} />
             </div>
             <div>
-              <label style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+              <label style={{ fontSize: 'calc(11px * var(--fs, 1))', color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
                 ⏰ Muddati (kun, ixtiyoriy)
               </label>
               <input type="number" min="1" max="365" value={form.expires_days}
                 onChange={e => setForm(f => ({ ...f, expires_days: e.target.value }))}
                 className="input-field" placeholder="7"
-                style={{ width: '100%', padding: '8px 10px', fontSize: 13 }} />
+                style={{ width: '100%', padding: '8px 10px', fontSize: 'calc(13px * var(--fs, 1))' }} />
             </div>
           </div>
           <button onClick={handleCreate}
             style={{
               background: 'linear-gradient(135deg,#10b981,#059669)',
               color: 'white', border: 'none', padding: '8px 20px',
-              borderRadius: 10, cursor: 'pointer', fontWeight: 700, fontSize: 13,
+              borderRadius: 10, cursor: 'pointer', fontWeight: 700, fontSize: 'calc(13px * var(--fs, 1))',
             }}>
             ✅ Invite yaratish
           </button>
@@ -120,8 +120,8 @@ export default function AdminInvites() {
       {/* Info card */}
       <div className="admin-card p-4 flex items-start gap-3"
         style={{ background: 'linear-gradient(135deg,#eff6ff,#f0fdf4)', border: '1px solid #bfdbfe' }}>
-        <div style={{ fontSize: 24 }}>💡</div>
-        <div style={{ fontSize: 13, color: '#1e40af' }}>
+        <div style={{ fontSize: 'calc(24px * var(--fs, 1))' }}>💡</div>
+        <div style={{ fontSize: 'calc(13px * var(--fs, 1))', color: '#1e40af' }}>
           <strong>Qanday ishlaydi?</strong> Invite yarating → havolani nusxalab oling →
           oila a'zosiga yuboring → u shu havola orqali ro'yxatdan o'tadi va
           avtomatik ravishda uning profili tizimga bog'lanadi.
@@ -134,11 +134,11 @@ export default function AdminInvites() {
           <div className="p-10 text-center" style={{ color: 'var(--text-secondary)' }}>⏳ Yuklanmoqda...</div>
         ) : invites.length === 0 ? (
           <div className="p-10 text-center" style={{ color: 'var(--text-secondary)' }}>
-            <div style={{ fontSize: 48, marginBottom: 8 }}>📭</div>
+            <div style={{ fontSize: 'calc(48px * var(--fs, 1))', marginBottom: 8 }}>📭</div>
             <div>Hali invite yaratilmagan</div>
           </div>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'calc(13px * var(--fs, 1))' }}>
             <thead>
               <tr style={{ background: 'rgba(99,102,241,0.07)' }}>
                 {['Shaxs', 'Izoh', 'Holati', 'Muddati', 'Yaratilgan', 'Havola', ''].map(h => (
@@ -162,33 +162,33 @@ export default function AdminInvites() {
                   </td>
                   <td style={{ padding: '10px 12px' }}>
                     {inv.used ? (
-                      <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 600,
+                      <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 600,
                         background: '#dcfce7', color: '#16a34a' }}>
                         ✅ Ishlatilgan ({inv.used_by_name})
                       </span>
                     ) : inv.is_expired ? (
-                      <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 600,
+                      <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 600,
                         background: '#fee2e2', color: '#dc2626' }}>
                         ⏰ Muddati o'tgan
                       </span>
                     ) : (
-                      <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 600,
+                      <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 600,
                         background: '#fef3c7', color: '#d97706' }}>
                         ⏳ Kutilmoqda
                       </span>
                     )}
                   </td>
-                  <td style={{ padding: '10px 12px', color: 'var(--text-secondary)', fontSize: 11 }}>
+                  <td style={{ padding: '10px 12px', color: 'var(--text-secondary)', fontSize: 'calc(11px * var(--fs, 1))' }}>
                     {inv.expires_at ? fmtDate(inv.expires_at) : '♾️ Cheksiz'}
                   </td>
-                  <td style={{ padding: '10px 12px', color: 'var(--text-muted)', fontSize: 11 }}>
+                  <td style={{ padding: '10px 12px', color: 'var(--text-muted)', fontSize: 'calc(11px * var(--fs, 1))' }}>
                     {fmtDate(inv.created_at)}
                   </td>
                   <td style={{ padding: '10px 12px' }}>
                     <button onClick={() => copyToClipboard(inv.invite_url)}
                       style={{
                         background: '#f0fdf4', color: '#16a34a', border: '1px solid #86efac',
-                        padding: '4px 10px', borderRadius: 7, fontSize: 11,
+                        padding: '4px 10px', borderRadius: 7, fontSize: 'calc(11px * var(--fs, 1))',
                         cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4,
                       }}>
                       📋 Nusxa
@@ -199,7 +199,7 @@ export default function AdminInvites() {
                       <button onClick={() => handleDelete(inv.id)}
                         style={{
                           background: '#fee2e2', color: '#dc2626', border: '1px solid #fca5a5',
-                          padding: '4px 10px', borderRadius: 7, fontSize: 11, cursor: 'pointer',
+                          padding: '4px 10px', borderRadius: 7, fontSize: 'calc(11px * var(--fs, 1))', cursor: 'pointer',
                         }}>
                         🗑️
                       </button>

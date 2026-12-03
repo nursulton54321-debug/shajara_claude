@@ -55,7 +55,7 @@ export default function NotificationsPage() {
 
       <div>
         <h1 className="text-2xl font-bold">🔔 Bildirishnomalar</h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginTop: 2 }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: 'calc(13px * var(--fs, 1))', marginTop: 2 }}>
           Tug'ilgan kunlar va muhim sanalar haqida xabar oling
         </p>
       </div>
@@ -64,10 +64,10 @@ export default function NotificationsPage() {
       {!supported && (
         <div style={{ ...card, background: '#fef2f2', border: '1px solid #fecaca' }}>
           <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-            <span style={{ fontSize: 24 }}>⚠️</span>
+            <span style={{ fontSize: 'calc(24px * var(--fs, 1))' }}>⚠️</span>
             <div>
               <div style={{ fontWeight: 700, color: '#dc2626' }}>Brauzer qo'llab-quvvatlamaydi</div>
-              <p style={{ fontSize: 13, color: '#b91c1c', marginTop: 4 }}>
+              <p style={{ fontSize: 'calc(13px * var(--fs, 1))', color: '#b91c1c', marginTop: 4 }}>
                 Sizning brauzeringiz push bildirishnomalarni qo'llab-quvvatlamaydi.
                 Chrome, Firefox yoki Edge brauzerlarini ishlating.
               </p>
@@ -88,15 +88,15 @@ export default function NotificationsPage() {
                     ? 'linear-gradient(135deg,#10b981,#059669)'
                     : isDark ? '#334155' : '#f1f5f9',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 24,
+                  fontSize: 'calc(24px * var(--fs, 1))',
                 }}>
                   {subscribed ? '🔔' : '🔕'}
                 </div>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: 16 }}>
+                  <div style={{ fontWeight: 700, fontSize: 'calc(16px * var(--fs, 1))' }}>
                     {subscribed ? 'Bildirishnomalar yoqilgan' : 'Bildirishnomalar o\'chirilgan'}
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
+                  <div style={{ fontSize: 'calc(12px * var(--fs, 1))', color: 'var(--text-secondary)', marginTop: 2 }}>
                     {permission === 'denied'
                       ? '⛔ Brauzer tomonidan bloklangan — sozlamalardan ruxsat bering'
                       : subscribed
@@ -116,7 +116,7 @@ export default function NotificationsPage() {
                       ? '#fee2e2'
                       : 'linear-gradient(135deg,#4f46e5,#7c3aed)',
                     color: subscribed ? '#dc2626' : 'white',
-                    fontWeight: 700, fontSize: 13,
+                    fontWeight: 700, fontSize: 'calc(13px * var(--fs, 1))',
                     cursor: loading ? 'default' : 'pointer',
                     opacity: loading ? 0.7 : 1,
                   }}>
@@ -129,23 +129,23 @@ export default function NotificationsPage() {
           {/* Test send */}
           {subscribed && (
             <div style={card} className="space-y-4">
-              <h3 style={{ fontWeight: 700, fontSize: 15 }}>🎂 Tug'ilgan kun eslatmalari</h3>
-              <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+              <h3 style={{ fontWeight: 700, fontSize: 'calc(15px * var(--fs, 1))' }}>🎂 Tug'ilgan kun eslatmalari</h3>
+              <p style={{ fontSize: 'calc(13px * var(--fs, 1))', color: 'var(--text-secondary)' }}>
                 Belgilangan kunlar ichida tug'ilgan kun bo'ladigan oila a'zolari haqida
                 hoziroq bildirishnoma oling.
               </p>
               <div className="flex items-center gap-3 flex-wrap">
                 <div className="flex items-center gap-2">
-                  <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                  <label style={{ fontSize: 'calc(13px * var(--fs, 1))', color: 'var(--text-secondary)' }}>
                     Keyingi
                   </label>
                   <select value={days} onChange={e => setDays(Number(e.target.value))}
-                    className="input-field" style={{ padding: '7px 12px', fontSize: 13, width: 90 }}>
+                    className="input-field" style={{ padding: '7px 12px', fontSize: 'calc(13px * var(--fs, 1))', width: 90 }}>
                     {[1, 3, 7, 14, 30].map(d => (
                       <option key={d} value={d}>{d} kun</option>
                     ))}
                   </select>
-                  <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                  <label style={{ fontSize: 'calc(13px * var(--fs, 1))', color: 'var(--text-secondary)' }}>
                     ichida
                   </label>
                 </div>
@@ -153,7 +153,7 @@ export default function NotificationsPage() {
                   style={{
                     padding: '9px 18px', borderRadius: 10, border: 'none',
                     background: sending ? '#a5b4fc' : 'linear-gradient(135deg,#f59e0b,#d97706)',
-                    color: 'white', fontWeight: 700, fontSize: 13,
+                    color: 'white', fontWeight: 700, fontSize: 'calc(13px * var(--fs, 1))',
                     cursor: sending ? 'default' : 'pointer',
                   }}>
                   {sending ? '⏳ Yuborilmoqda...' : '📤 Bildirishnoma yuborish'}
@@ -165,7 +165,7 @@ export default function NotificationsPage() {
           {/* How it works */}
           <div style={{ ...card, background: isDark ? '#1e293b' : '#f0fdf4',
             border: '1px solid #bbf7d0' }}>
-            <h4 style={{ fontWeight: 700, fontSize: 14, color: isDark ? '#4ade80' : '#16a34a', marginBottom: 10 }}>
+            <h4 style={{ fontWeight: 700, fontSize: 'calc(14px * var(--fs, 1))', color: isDark ? '#4ade80' : '#16a34a', marginBottom: 10 }}>
               💡 Qanday ishlaydi?
             </h4>
             <div className="space-y-2">
@@ -175,7 +175,7 @@ export default function NotificationsPage() {
                 ['📱', 'Brauzer yopiq bo\'lsa ham xabar keladi (mobil qurilmalarda)'],
                 ['⚙️', 'Istalgan vaqt o\'chirib qo\'yishingiz mumkin'],
               ].map(([icon, text]) => (
-                <div key={text} style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 13,
+                <div key={text} style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 'calc(13px * var(--fs, 1))',
                   color: isDark ? '#86efac' : '#166534' }}>
                   <span>{icon}</span>
                   <span>{text}</span>

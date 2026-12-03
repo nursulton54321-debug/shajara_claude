@@ -217,12 +217,12 @@ export default function PinGate({ children }) {
           toast(
             (t) => (
               <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-                <span style={{ fontWeight:700, fontSize:13 }}>Login sahifasiga o'tish</span>
+                <span style={{ fontWeight:700, fontSize:'calc(13px * var(--fs, 1))' }}>Login sahifasiga o'tish</span>
                 <button
                   onClick={() => { toast.dismiss(t.id); window.location.href = '/login' }}
                   style={{ background:'#4f46e5', color:'white', border:'none',
                     padding:'8px 14px', borderRadius:8, fontWeight:700,
-                    cursor:'pointer', fontSize:13 }}>
+                    cursor:'pointer', fontSize:'calc(13px * var(--fs, 1))' }}>
                   🔑 Login
                 </button>
               </div>
@@ -449,7 +449,7 @@ export default function PinGate({ children }) {
             <div style={{ textAlign:'center', padding:'30px 20px' }}>
               <div className="pg-success-icon">✓</div>
               <div style={{
-                fontSize:22, fontWeight:900, color:'white', marginTop:18,
+                fontSize:'calc(22px * var(--fs, 1))', fontWeight:900, color:'white', marginTop:18,
                 textShadow:'0 0 20px rgba(16,185,129,0.8)',
               }}>Xush kelibsiz!</div>
             </div>
@@ -464,7 +464,7 @@ export default function PinGate({ children }) {
                   <span className="pg-star">✦</span>
                 </div>
                 <div className="pg-divider" />
-                <div style={{ fontSize:13, color:'rgba(196,181,253,0.75)', lineHeight:1.55, marginTop:16 }}>
+                <div style={{ fontSize:'calc(13px * var(--fs, 1))', color:'rgba(196,181,253,0.75)', lineHeight:1.55, marginTop:16 }}>
                   Sahifaga kirish uchun{' '}
                   <strong style={{ color:'#c4b5fd' }}>PIN-kodni</strong> kiriting
                 </div>
@@ -490,7 +490,7 @@ export default function PinGate({ children }) {
                 {loading ? '⏳ Tekshirilmoqda...' : '🔓 Shajarani ochish'}
               </button>
 
-              <div style={{ marginTop:16, textAlign:'center', fontSize:11, color:'rgba(100,116,139,0.8)' }}>
+              <div style={{ marginTop:16, textAlign:'center', fontSize:'calc(11px * var(--fs, 1))', color:'rgba(100,116,139,0.8)' }}>
                 5 daqiqa faoliyatsizlikdan keyin qayta so'raladi
               </div>
             </>
@@ -649,7 +649,7 @@ const CSS = `
 .pg-logo {
   width:72px; height:72px; border-radius:22px; margin:0 auto 16px;
   background:linear-gradient(135deg,#4f46e5,#7c3aed,#6366f1);
-  display:flex; align-items:center; justify-content:center; font-size:36px;
+  display:flex; align-items:center; justify-content:center; font-size:calc(36px * var(--fs, 1));
   box-shadow:0 8px 32px rgba(99,102,241,0.55),0 0 0 1px rgba(167,139,250,0.2);
   animation:logoFloat 3s ease-in-out infinite;
 }
@@ -659,7 +659,7 @@ const CSS = `
 }
 
 .pg-family-name {
-  font-size:22px; font-weight:900; letter-spacing:-0.3px; line-height:1.2;
+  font-size:calc(22px * var(--fs, 1)); font-weight:900; letter-spacing:-0.3px; line-height:1.2;
   background:linear-gradient(135deg,#c4b5fd 0%,#a78bfa 30%,#818cf8 60%,#c4b5fd 100%);
   background-size:200% 100%;
   -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
@@ -672,11 +672,11 @@ const CSS = `
 
 .pg-shajarasi { display:flex; align-items:center; justify-content:center; gap:6px; margin-bottom:4px; }
 .pg-shajarasi-text {
-  font-size:11px; font-weight:800; letter-spacing:4px;
+  font-size:calc(11px * var(--fs, 1)); font-weight:800; letter-spacing:4px;
   color:rgba(167,139,250,0.7); text-transform:uppercase;
 }
 .pg-star {
-  color:#a78bfa; font-size:10px; animation:starSpin 4s linear infinite; display:inline-block;
+  color:#a78bfa; font-size:calc(10px * var(--fs, 1)); animation:starSpin 4s linear infinite; display:inline-block;
 }
 .pg-star:last-child { animation-direction:reverse }
 @keyframes starSpin {
@@ -693,7 +693,7 @@ const CSS = `
 
 /* ── PIN inputs ── */
 .pg-pin {
-  width:58px; height:66px; text-align:center; font-size:28px; font-weight:900;
+  width:58px; height:66px; text-align:center; font-size:calc(28px * var(--fs, 1)); font-weight:900;
   border-radius:16px; outline:none; border:2px solid rgba(99,102,241,0.2);
   background:rgba(15,10,40,0.8); color:#f1f5f9;
   transition:border-color 0.15s,box-shadow 0.15s,transform 0.15s;
@@ -713,14 +713,14 @@ const CSS = `
 .pg-error {
   margin-bottom:14px; padding:9px 14px; border-radius:12px;
   background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3);
-  color:#f87171; font-size:13px; font-weight:600; text-align:center;
+  color:#f87171; font-size:calc(13px * var(--fs, 1)); font-weight:600; text-align:center;
 }
 
 /* ── Button ── */
 .pg-btn {
   width:100%; padding:14px; border-radius:16px; border:none; cursor:default;
   background:rgba(30,20,60,0.8); color:rgba(100,116,139,0.6);
-  font-size:15px; font-weight:800; transition:all 0.2s; letter-spacing:0.02em;
+  font-size:calc(15px * var(--fs, 1)); font-weight:800; transition:all 0.2s; letter-spacing:0.02em;
   position:relative; overflow:hidden;
 }
 .pg-btn-active {
@@ -749,7 +749,7 @@ const CSS = `
   width:80px; height:80px; border-radius:50%; margin:0 auto;
   background:linear-gradient(135deg,#10b981,#059669);
   display:flex; align-items:center; justify-content:center;
-  font-size:40px; color:white; font-weight:900;
+  font-size:calc(40px * var(--fs, 1)); color:white; font-weight:900;
   box-shadow:0 0 0 20px rgba(16,185,129,0.15),0 8px 32px rgba(16,185,129,0.5);
   animation:successPop 0.5s cubic-bezier(0.34,1.6,0.64,1);
 }

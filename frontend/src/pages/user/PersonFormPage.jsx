@@ -83,7 +83,7 @@ function BirthPlaceInput({ value, onChange }) {
                 setOpen(false)
               }}
               style={{
-                padding: '10px 14px', cursor: 'pointer', fontSize: 13,
+                padding: '10px 14px', cursor: 'pointer', fontSize: 'calc(13px * var(--fs, 1))',
                 color: isDark ? '#f1f5f9' : '#0f172a',
                 display: 'flex', alignItems: 'center', gap: 8,
                 borderBottom: `1px solid ${isDark ? '#334155' : '#f8fafc'}`,
@@ -92,7 +92,7 @@ function BirthPlaceInput({ value, onChange }) {
               onMouseEnter={e => e.currentTarget.style.background = isDark ? '#334155' : '#f1f5f9'}
               onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
             >
-              <span style={{ fontSize: 16 }}>📍</span>
+              <span style={{ fontSize: 'calc(16px * var(--fs, 1))' }}>📍</span>
               <span>{place}</span>
             </div>
           ))}
@@ -467,8 +467,8 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
       (t) => (
         <div style={{ display:'flex', alignItems:'center', gap:10 }}>
           <div style={{ flex:1 }}>
-            <div style={{ fontSize:13, fontWeight:700 }}>🗑️ O'chirilmoqda...</div>
-            <div style={{ fontSize:11, color:'#94a3b8', marginTop:1 }}>5 soniya ichida bekor qilishingiz mumkin</div>
+            <div style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:700 }}>🗑️ O'chirilmoqda...</div>
+            <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:'#94a3b8', marginTop:1 }}>5 soniya ichida bekor qilishingiz mumkin</div>
           </div>
           <button
             onClick={() => {
@@ -478,7 +478,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
               toast.success('↩️ O\'chirish bekor qilindi!')
             }}
             style={{
-              padding:'6px 12px', borderRadius:8, fontSize:12, fontWeight:700,
+              padding:'6px 12px', borderRadius:8, fontSize:'calc(12px * var(--fs, 1))', fontWeight:700,
               background:'#fef3c7', color:'#92400e', border:'1.5px solid #fde68a',
               cursor:'pointer', whiteSpace:'nowrap', flexShrink:0,
             }}>
@@ -542,27 +542,27 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
           boxShadow:'0 20px 60px rgba(0,0,0,0.35)', overflow:'hidden',
         }}>
           <div style={{ padding:'20px 22px 16px', background:'linear-gradient(135deg,#6366f1,#7c3aed)', color:'white' }}>
-            <div style={{ fontSize:28, marginBottom:8 }}>🔐</div>
-            <div style={{ fontSize:16, fontWeight:900 }}>Kirish talab qilinadi</div>
-            <div style={{ fontSize:12, opacity:0.8, marginTop:4 }}>
+            <div style={{ fontSize:'calc(28px * var(--fs, 1))', marginBottom:8 }}>🔐</div>
+            <div style={{ fontSize:'calc(16px * var(--fs, 1))', fontWeight:900 }}>Kirish talab qilinadi</div>
+            <div style={{ fontSize:'calc(12px * var(--fs, 1))', opacity:0.8, marginTop:4 }}>
               Bu sahifani ko'rish uchun tizimga kiring
             </div>
           </div>
           <div style={{ padding:'18px 22px 20px' }}>
-            <div style={{ fontSize:13, color: isDark ? '#94a3b8' : '#64748b', marginBottom:16, lineHeight:1.5 }}>
+            <div style={{ fontSize:'calc(13px * var(--fs, 1))', color: isDark ? '#94a3b8' : '#64748b', marginBottom:16, lineHeight:1.5 }}>
               Shaxs ma'lumotlarini tahrirlash uchun <strong>login va parol</strong> bilan tizimga kirishingiz kerak.
             </div>
             <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
               <button onClick={() => setShowAuthModal(true)}
                 style={{ padding:'11px', borderRadius:12, border:'none', cursor:'pointer',
                   background:'linear-gradient(135deg,#6366f1,#7c3aed)', color:'white',
-                  fontSize:14, fontWeight:800, boxShadow:'0 4px 14px rgba(99,102,241,0.35)' }}>
+                  fontSize:'calc(14px * var(--fs, 1))', fontWeight:800, boxShadow:'0 4px 14px rgba(99,102,241,0.35)' }}>
                 🔑 Tizimga kirish
               </button>
               <button onClick={() => navigate(-1)}
                 style={{ padding:'10px', borderRadius:12, cursor:'pointer',
                   border: isDark ? '1.5px solid #334155' : '1.5px solid #e2e8f0',
-                  background:'transparent', fontSize:13, fontWeight:600,
+                  background:'transparent', fontSize:'calc(13px * var(--fs, 1))', fontWeight:600,
                   color: isDark ? '#94a3b8' : '#64748b' }}>
                 ← Orqaga
               </button>
@@ -623,11 +623,11 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
 
           /* ── Top bar: faqat sarlavha + Saqlash ── */
           .pf-topbar         { padding: 7px 12px !important; gap: 6px !important; }
-          .pf-topbar h1      { font-size: 12px !important; }
+          .pf-topbar h1      { font-size: calc(12px * var(--fs, 1)) !important; }
           .pf-topbar p       { display: none !important; }
           .pf-topbar-divider { display: none !important; }
           .pf-topbtns        { gap: 4px !important; }
-          .pf-topbtns button { padding: 5px 9px !important; font-size: 11px !important; border-radius: 8px !important; }
+          .pf-topbtns button { padding: 5px 9px !important; font-size: calc(11px * var(--fs, 1)) !important; border-radius: 8px !important; }
           .pf-btn-clear      { display: none !important; }
 
           /* ── Left panel: gorizontal, ixcham ── */
@@ -643,17 +643,17 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
           }
           /* Avatar: kichik */
           .pf-left .w-28       { width: 60px !important; height: 60px !important; border-radius: 12px !important; }
-          .pf-left .text-4xl   { font-size: 22px !important; }
+          .pf-left .text-4xl   { font-size: calc(22px * var(--fs, 1)) !important; }
           /* Rasm yuklash matni: ixcham */
           .pf-left .text-center { text-align: left !important; }
-          .pf-left .text-center .text-xs.font-medium { font-size: 10px !important; }
+          .pf-left .text-center .text-xs.font-medium { font-size: calc(10px * var(--fs, 1)) !important; }
           .pf-left .text-center .text-xs.text-gray-400 { display: none !important; }
           .pf-left .text-gray-300 { display: none !important; }
           /* OCR: yashirish */
           .pf-left-ocr { display: none !important; }
           /* Jins label */
           .pf-left .mt-2 { margin-top: 0 !important; flex: 1; }
-          .pf-left .mt-2 .text-xs { font-size: 10px !important; margin-bottom: 4px !important; }
+          .pf-left .mt-2 .text-xs { font-size: calc(10px * var(--fs, 1)) !important; margin-bottom: 4px !important; }
           /* Jins tugmalari: gorizontal */
           .pf-left .space-y-2 {
             display: flex !important;
@@ -663,7 +663,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
           .pf-left .space-y-2 button {
             flex: 1;
             padding: 6px 4px !important;
-            font-size: 11px !important;
+            font-size: calc(11px * var(--fs, 1)) !important;
           }
 
           /* ── Right panel ── */
@@ -679,19 +679,19 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
           .pf-right input,
           .pf-right select {
             padding: 7px 10px !important;
-            font-size: 12px !important;
+            font-size: calc(12px * var(--fs, 1)) !important;
             border-radius: 8px !important;
           }
 
           /* ── Section labels ── */
           .pf-section-label,
           .pf-right .text-xs.font-bold {
-            font-size: 9px !important;
+            font-size: calc(9px * var(--fs, 1)) !important;
             margin-bottom: 6px !important;
           }
           .pf-right .form-label,
           .pf-right label.form-label {
-            font-size: 9px !important;
+            font-size: calc(9px * var(--fs, 1)) !important;
             margin-bottom: 3px !important;
           }
 
@@ -701,17 +701,17 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
           .pf-grid2 { grid-template-columns: 1fr !important; gap: 8px !important; }
 
           /* ── Ota-onasi, turmush ── */
-          .pf-grid2 .form-input { font-size: 11px !important; }
+          .pf-grid2 .form-input { font-size: calc(11px * var(--fs, 1)) !important; }
 
           /* ── Hints: 1 ustun ── */
           .pf-hints { grid-template-columns: 1fr !important; gap: 6px !important; padding: 10px !important; }
-          .pf-hints .text-xs { font-size: 10px !important; }
+          .pf-hints .text-xs { font-size: calc(10px * var(--fs, 1)) !important; }
 
           /* ── Oila formi ── */
           .pf-famgrid { grid-template-columns: 1fr !important; gap: 6px !important; }
 
           /* ── Duplicate warning ── */
-          .pf-right [style*="borderRadius: 12"] .text-xs { font-size: 10px !important; }
+          .pf-right [style*="borderRadius: 12"] .text-xs { font-size: calc(10px * var(--fs, 1)) !important; }
         }
       `}</style>
       {/* ── 16. OCR taklif modali ── */}
@@ -734,10 +734,10 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
               color: 'white',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 22 }}>📄</span>
+                <span style={{ fontSize: 'calc(22px * var(--fs, 1))' }}>📄</span>
                 <div>
-                  <div style={{ fontSize: 15, fontWeight: 900 }}>Hujjatdan topilgan ma'lumotlar</div>
-                  <div style={{ fontSize: 11, opacity: 0.8, marginTop: 2 }}>
+                  <div style={{ fontSize: 'calc(15px * var(--fs, 1))', fontWeight: 900 }}>Hujjatdan topilgan ma'lumotlar</div>
+                  <div style={{ fontSize: 'calc(11px * var(--fs, 1))', opacity: 0.8, marginTop: 2 }}>
                     Qo'llash uchun maydonni tanlang
                   </div>
                 </div>
@@ -762,11 +762,11 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
                     border: `1.5px solid ${isDark ? '#334155' : '#e2e8f0'}`,
                   }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: '#64748b',
+                      <div style={{ fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 700, color: '#64748b',
                         textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 3 }}>
                         {label}
                       </div>
-                      <div style={{ fontSize: 13.5, fontWeight: 700, color: isDark ? '#f1f5f9' : '#0f172a',
+                      <div style={{ fontSize: 'calc(13.5px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#f1f5f9' : '#0f172a',
                         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {key === 'gender' ? (val === 'male' ? '👨 Erkak' : '👩 Ayol') : val}
                       </div>
@@ -776,7 +776,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
                       style={{
                         padding: '6px 14px', borderRadius: 10, border: 'none', cursor: 'pointer',
                         background: 'linear-gradient(135deg,#6366f1,#7c3aed)', color: 'white',
-                        fontSize: 12, fontWeight: 700, flexShrink: 0,
+                        fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 700, flexShrink: 0,
                         boxShadow: '0 3px 10px rgba(99,102,241,0.3)',
                       }}>
                       ✓ Qo'lla
@@ -797,7 +797,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
                 style={{
                   padding: '11px', borderRadius: 12, border: 'none', cursor: 'pointer',
                   background: 'linear-gradient(135deg,#10b981,#059669)', color: 'white',
-                  fontSize: 13, fontWeight: 800, marginTop: 4,
+                  fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 800, marginTop: 4,
                   boxShadow: '0 4px 14px rgba(16,185,129,0.3)',
                 }}>
                 ✨ Barchasini qo'llash
@@ -805,7 +805,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
 
               {/* Notes from AI */}
               {ocrSuggestions.notes && (
-                <div style={{ fontSize: 11.5, color: isDark ? '#fde68a' : '#64748b', padding: '8px 12px',
+                <div style={{ fontSize: 'calc(11.5px * var(--fs, 1))', color: isDark ? '#fde68a' : '#64748b', padding: '8px 12px',
                   background: isDark ? 'rgba(120,53,15,0.3)' : '#fefce8', borderRadius: 10, border: `1px solid ${isDark ? '#b45309' : '#fde68a'}` }}>
                   💡 {ocrSuggestions.notes}
                 </div>
@@ -819,7 +819,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
                   width: '100%', padding: '10px', borderRadius: 12,
                   border: `1.5px solid ${isDark ? '#334155' : '#e2e8f0'}`,
                   background: isDark ? '#1e293b' : 'white',
-                  fontSize: 12, fontWeight: 600,
+                  fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 600,
                   color: isDark ? '#94a3b8' : '#64748b', cursor: 'pointer',
                 }}>
                 ✕ Yopish
@@ -874,7 +874,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
           {/* Upload progress bar */}
           {uploadPct > 0 && uploadPct < 100 && (
             <div style={{ width:'100%', marginTop:4 }}>
-              <div style={{ fontSize:10, fontWeight:700, color:'#6366f1', marginBottom:3, textAlign:'center' }}>
+              <div style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:700, color:'#6366f1', marginBottom:3, textAlign:'center' }}>
                 📤 Yuklanmoqda... {uploadPct}%
               </div>
               <div style={{ height:6, borderRadius:3, background:'#e2e8f0', overflow:'hidden' }}>
@@ -888,7 +888,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
             </div>
           )}
           {uploadPct === 100 && (
-            <div style={{ fontSize:11, color:'#10b981', fontWeight:700, textAlign:'center' }}>
+            <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:'#10b981', fontWeight:700, textAlign:'center' }}>
               ✅ Rasm yuklandi!
             </div>
           )}
@@ -954,22 +954,22 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
                 border: `1.5px solid ${isDark ? '#b45309' : '#f59e0b'}`,
                 display: 'flex', gap: 10, alignItems: 'flex-start',
               }}>
-                <span style={{ fontSize: 18, flexShrink: 0 }}>⚠️</span>
+                <span style={{ fontSize: 'calc(18px * var(--fs, 1))', flexShrink: 0 }}>⚠️</span>
                 <div>
-                  <div style={{ fontSize: 12, fontWeight: 800, color: isDark ? '#fcd34d' : '#92400e', marginBottom: 4 }}>
+                  <div style={{ fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 800, color: isDark ? '#fcd34d' : '#92400e', marginBottom: 4 }}>
                     Shunga o'xshash shaxslar topildi!
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                     {dupWarning.slice(0, 5).map(p => (
                       <span key={p.id} style={{
-                        padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 700,
+                        padding: '3px 10px', borderRadius: 20, fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 700,
                         background: isDark ? '#78350f' : '#fde68a', color: isDark ? '#fde68a' : '#78350f', border: '1px solid #f59e0b',
                       }}>
                         {p.full_name}{p.birth_date ? ` (${new Date(p.birth_date+'T00:00:00').getFullYear()})` : ''}
                       </span>
                     ))}
                   </div>
-                  <div style={{ fontSize: 11, color: isDark ? '#fcd34d' : '#92400e', marginTop: 5 }}>
+                  <div style={{ fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#fcd34d' : '#92400e', marginTop: 5 }}>
                     Agar bu boshqa shaxs bo'lsa davom etishingiz mumkin.
                   </div>
                 </div>
@@ -996,7 +996,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
                     ? (isDark ? 'rgba(107,114,128,0.2)' : '#f3f4f6')
                     : 'transparent',
                   color: form.deceased ? (isDark ? '#d1d5db' : '#374151') : (isDark ? '#64748b' : '#94a3b8'),
-                  fontSize: 13, fontWeight: 700,
+                  fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 700,
                   transition: 'all 0.18s',
                 }}
               >
@@ -1007,7 +1007,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   transition: 'all 0.18s', flexShrink: 0,
                 }}>
-                  {form.deceased && <span style={{ color: 'white', fontSize: 10, fontWeight: 900 }}>✓</span>}
+                  {form.deceased && <span style={{ color: 'white', fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 900 }}>✓</span>}
                 </span>
                 🌿 Vafot etgan
               </button>
@@ -1251,7 +1251,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
       <button type="button" onClick={() => navigate(backPath)}
         style={{
           padding: '10px 14px', borderRadius: 10, border: `1.5px solid ${isDark ? '#334155' : '#e2e8f0'}`,
-          background: 'transparent', fontSize: 13, fontWeight: 700,
+          background: 'transparent', fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 700,
           color: isDark ? '#94a3b8' : '#64748b', cursor: 'pointer', flexShrink: 0,
         }}>
         ← Orqaga
@@ -1261,7 +1261,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
           style={{
             padding: '10px 12px', borderRadius: 10, border: 'none',
             background: isDark ? 'rgba(127,29,29,0.4)' : '#fee2e2',
-            color: '#ef4444', fontSize: 13, fontWeight: 700, cursor: 'pointer', flexShrink: 0,
+            color: '#ef4444', fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 700, cursor: 'pointer', flexShrink: 0,
           }}>
           🗑️
         </button>
@@ -1270,7 +1270,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
         style={{
           flex: 1, padding: '11px', borderRadius: 10, border: 'none',
           background: loading ? '#a5b4fc' : 'linear-gradient(135deg,#4f46e5,#7c3aed)',
-          color: 'white', fontSize: 14, fontWeight: 800,
+          color: 'white', fontSize: 'calc(14px * var(--fs, 1))', fontWeight: 800,
           cursor: loading ? 'default' : 'pointer',
           boxShadow: '0 4px 14px rgba(99,102,241,0.35)',
         }}>
@@ -1288,7 +1288,7 @@ function Field({ label, children, error }) {
       {children}
       {error && (
         <div style={{
-          marginTop: 4, fontSize: 11.5, fontWeight: 600, color: '#dc2626',
+          marginTop: 4, fontSize: 'calc(11.5px * var(--fs, 1))', fontWeight: 600, color: '#dc2626',
           display: 'flex', alignItems: 'center', gap: 4,
         }}>
           <span>⚠</span> {error}

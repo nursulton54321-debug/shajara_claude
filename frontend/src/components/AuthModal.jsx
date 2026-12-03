@@ -188,12 +188,12 @@ export default function AuthModal({ onClose }) {
             width: 52, height: 52, borderRadius: 15, margin: '0 auto 12px',
             background: 'linear-gradient(135deg,#6366f1,#8b5cf6)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 26, boxShadow: '0 8px 24px rgba(99,102,241,0.4)',
+            fontSize: 'calc(26px * var(--fs, 1))', boxShadow: '0 8px 24px rgba(99,102,241,0.4)',
           }}>🌳</div>
-          <div style={{ fontSize: 19, fontWeight: 900, color: txt, marginBottom: 3 }}>
+          <div style={{ fontSize: 'calc(19px * var(--fs, 1))', fontWeight: 900, color: txt, marginBottom: 3 }}>
             Shajara tizimiga kirish
           </div>
-          <div style={{ fontSize: 12.5, color: muted }}>
+          <div style={{ fontSize: 'calc(12.5px * var(--fs, 1))', color: muted }}>
             Daraxtni to'liq boshqarish uchun kiring
           </div>
         </div>
@@ -204,7 +204,7 @@ export default function AuthModal({ onClose }) {
             <button key={key} onClick={() => switchTab(key)}
               style={{
                 flex: 1, padding: '9px 0', borderRadius: 10, border: 'none',
-                cursor: 'pointer', fontWeight: 700, fontSize: 13, transition: 'all 0.18s',
+                cursor: 'pointer', fontWeight: 700, fontSize: 'calc(13px * var(--fs, 1))', transition: 'all 0.18s',
                 background: tab === key
                   ? 'linear-gradient(135deg,#6366f1,#8b5cf6)'
                   : (isDark ? '#1e293b' : '#f1f5f9'),
@@ -288,7 +288,7 @@ export default function AuthModal({ onClose }) {
                   position: 'absolute', right: 10, top: '50%',
                   transform: 'translateY(-50%)',
                   background: 'none', border: 'none', cursor: 'pointer',
-                  color: muted, fontSize: 16, padding: 2, lineHeight: 1,
+                  color: muted, fontSize: 'calc(16px * var(--fs, 1))', padding: 2, lineHeight: 1,
                 }}
               >{showPass ? '🙈' : '👁️'}</button>
             </div>
@@ -305,12 +305,12 @@ export default function AuthModal({ onClose }) {
               background: isDark ? 'rgba(99,102,241,0.08)' : '#eef2ff',
               padding: '10px 14px',
             }}>
-              <div style={{ fontSize: 11.5, color: muted, marginBottom: 6 }}>
+              <div style={{ fontSize: 'calc(11.5px * var(--fs, 1))', color: muted, marginBottom: 6 }}>
                 🔒 Xavfsizlik tekshiruvi — misolni yeching:
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{
-                  fontSize: 20, fontWeight: 900,
+                  fontSize: 'calc(20px * var(--fs, 1))', fontWeight: 900,
                   color: isDark ? '#a5b4fc' : '#4338ca',
                   letterSpacing: 1, whiteSpace: 'nowrap',
                   flex: 1,
@@ -332,7 +332,7 @@ export default function AuthModal({ onClose }) {
                       ? '#ef4444'
                       : (isDark ? 'rgba(99,102,241,0.4)' : '#a5b4fc')}`,
                     background: isDark ? '#0f172a' : '#ffffff',
-                    color: txt, fontSize: 15, fontWeight: 800,
+                    color: txt, fontSize: 'calc(15px * var(--fs, 1))', fontWeight: 800,
                     outline: 'none', textAlign: 'center',
                   }}
                 />
@@ -343,7 +343,7 @@ export default function AuthModal({ onClose }) {
                   title="Yangi misol"
                   style={{
                     background: 'none', border: 'none', cursor: 'pointer',
-                    color: muted, fontSize: 17, padding: 4, lineHeight: 1,
+                    color: muted, fontSize: 'calc(17px * var(--fs, 1))', padding: 4, lineHeight: 1,
                   }}
                 >🔄</button>
               </div>
@@ -358,7 +358,7 @@ export default function AuthModal({ onClose }) {
               background: isDark ? '#450a0a' : '#fef2f2',
               border: `1px solid ${isDark ? '#7f1d1d' : '#fecaca'}`,
               color: isDark ? '#f87171' : '#dc2626',
-              fontSize: 12.5, fontWeight: 600,
+              fontSize: 'calc(12.5px * var(--fs, 1))', fontWeight: 600,
             }}>{errors.general}</div>
           )}
 
@@ -372,7 +372,7 @@ export default function AuthModal({ onClose }) {
                 ? (isDark ? '#334155' : '#e2e8f0')
                 : 'linear-gradient(135deg,#6366f1,#8b5cf6)',
               color: loading ? muted : 'white',
-              fontSize: 14, fontWeight: 800,
+              fontSize: 'calc(14px * var(--fs, 1))', fontWeight: 800,
               boxShadow: loading ? 'none' : '0 6px 20px rgba(99,102,241,0.4)',
               transition: 'all 0.18s',
             }}>
@@ -385,7 +385,7 @@ export default function AuthModal({ onClose }) {
         {/* Footer */}
         <div style={{ padding: '14px 24px 0', display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ flex: 1, height: 1, background: brd }} />
-          <span style={{ fontSize: 11.5, color: muted }}>yoki</span>
+          <span style={{ fontSize: 'calc(11.5px * var(--fs, 1))', color: muted }}>yoki</span>
           <div style={{ flex: 1, height: 1, background: brd }} />
         </div>
         <div style={{ padding: '10px 24px 22px' }}>
@@ -393,7 +393,7 @@ export default function AuthModal({ onClose }) {
             onClick={onClose}
             style={{
               width: '100%', padding: '10px',
-              borderRadius: 12, cursor: 'pointer', fontWeight: 700, fontSize: 13,
+              borderRadius: 12, cursor: 'pointer', fontWeight: 700, fontSize: 'calc(13px * var(--fs, 1))',
               border: `1.5px solid ${brd}`,
               background: 'transparent', color: muted, transition: 'all 0.15s',
             }}
@@ -411,7 +411,7 @@ export default function AuthModal({ onClose }) {
 function ErrMsg({ msg, isDark }) {
   return (
     <div style={{
-      marginTop: 4, fontSize: 11.5, fontWeight: 600,
+      marginTop: 4, fontSize: 'calc(11.5px * var(--fs, 1))', fontWeight: 600,
       color: isDark ? '#f87171' : '#dc2626',
       paddingLeft: 2,
     }}>{msg}</div>
@@ -423,7 +423,7 @@ function iStyle(isDark, brd, bg2, txt) {
     width: '100%', padding: '10px 13px',
     borderRadius: 11, border: `1.5px solid ${brd}`,
     background: bg2, color: txt,
-    fontSize: 13, fontWeight: 500,
+    fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 500,
     outline: 'none', boxSizing: 'border-box',
     transition: 'border-color 0.15s',
   }

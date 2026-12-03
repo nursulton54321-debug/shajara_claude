@@ -42,7 +42,7 @@ function Th({ label, sortKey, current, dir, onSort, style }) {
       onClick={() => onSort(sortKey)}>
       <span style={{ display:'inline-flex', alignItems:'center', gap:4 }}>
         {label}
-        <span style={{ fontSize:10, opacity:active?1:0.3, color:active?'#6366f1':'inherit' }}>
+        <span style={{ fontSize:'calc(10px * var(--fs, 1))', opacity:active?1:0.3, color:active?'#6366f1':'inherit' }}>
           {active ? (dir==='asc'?'▲':'▼') : '⇅'}
         </span>
       </span>
@@ -147,9 +147,9 @@ export default function AdminPersons() {
         @media (max-width: 640px) {
           .adp-wrap { padding: 12px 10px !important; }
           .adp-header { flex-wrap: wrap; gap: 10px; }
-          .adp-header h1 { font-size: 17px; }
+          .adp-header h1 { font-size: calc(17px * var(--fs, 1)); }
           .adp-filters { flex-direction: column; gap: 8px; }
-          .adp-gender-btns button { padding: 6px 8px !important; font-size: 11px !important; }
+          .adp-gender-btns button { padding: 6px 8px !important; font-size: calc(11px * var(--fs, 1)) !important; }
           /* Jadval yashiriladi, card list ko'rsatiladi */
           .adp-table-wrap { display: none !important; }
           .adp-card-list  { display: block !important; }
@@ -159,8 +159,8 @@ export default function AdminPersons() {
       {/* ── Header ── */}
       <div className="adp-header" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:16 }}>
         <div>
-          <h1 style={{ fontSize:20, fontWeight:900, margin:0 }}>👥 Barcha shaxslar</h1>
-          <p style={{ fontSize:12, color:textMuted, margin:'3px 0 0' }}>
+          <h1 style={{ fontSize:'calc(20px * var(--fs, 1))', fontWeight:900, margin:0 }}>👥 Barcha shaxslar</h1>
+          <p style={{ fontSize:'calc(12px * var(--fs, 1))', color:textMuted, margin:'3px 0 0' }}>
             <AnimCount to={persons.length} /> ta shaxs topildi
           </p>
         </div>
@@ -169,7 +169,7 @@ export default function AdminPersons() {
             display:'flex', alignItems:'center', gap:6,
             padding:'9px 16px', borderRadius:12, border:'none', cursor:'pointer',
             background:'linear-gradient(135deg,#10b981,#059669)',
-            color:'white', fontSize:13, fontWeight:800,
+            color:'white', fontSize:'calc(13px * var(--fs, 1))', fontWeight:800,
             boxShadow:'0 4px 14px rgba(16,185,129,0.4)',
             whiteSpace:'nowrap',
           }}>
@@ -191,13 +191,13 @@ export default function AdminPersons() {
             value={search} onChange={e => setSearch(e.target.value)}
             style={{
               width:'100%', padding:'9px 32px 9px 34px', borderRadius:11,
-              border:`1.5px solid ${border}`, fontSize:13, outline:'none',
+              border:`1.5px solid ${border}`, fontSize:'calc(13px * var(--fs, 1))', outline:'none',
               background:inputBg, color:textPrimary, boxSizing:'border-box',
             }}/>
           {search && (
             <button onClick={() => setSearch('')}
               style={{ position:'absolute', right:10, top:'50%', transform:'translateY(-50%)',
-                background:'none', border:'none', cursor:'pointer', color:textMuted, fontSize:13 }}>
+                background:'none', border:'none', cursor:'pointer', color:textMuted, fontSize:'calc(13px * var(--fs, 1))' }}>
               ✕
             </button>
           )}
@@ -212,7 +212,7 @@ export default function AdminPersons() {
             <button key={val} onClick={()=>setGender(val)}
               style={{
                 padding:'6px 11px', borderRadius:9, border:'none', cursor:'pointer',
-                fontSize:12, fontWeight:700,
+                fontSize:'calc(12px * var(--fs, 1))', fontWeight:700,
                 background: gender===val ? 'linear-gradient(135deg,#3b82f6,#6366f1)' : 'transparent',
                 color: gender===val ? 'white' : textSecondary,
                 transition:'all 0.15s',
@@ -227,14 +227,14 @@ export default function AdminPersons() {
       <div style={{ background:cardBg, borderRadius:16, border:`1px solid ${border}`, overflow:'hidden' }}>
         {loading ? (
           <div style={{ textAlign:'center', padding:'48px 0', color:textMuted }}>
-            <div style={{ fontSize:36, marginBottom:10, animation:'bounce 1s infinite' }}>🌳</div>
-            <div style={{ fontSize:13 }}>Yuklanmoqda...</div>
+            <div style={{ fontSize:'calc(36px * var(--fs, 1))', marginBottom:10, animation:'bounce 1s infinite' }}>🌳</div>
+            <div style={{ fontSize:'calc(13px * var(--fs, 1))' }}>Yuklanmoqda...</div>
           </div>
         ) : sorted.length===0 ? (
           <div style={{ textAlign:'center', padding:'48px 0', color:textMuted }}>
-            <div style={{ fontSize:36, marginBottom:10 }}>🔍</div>
-            <div style={{ fontSize:14, fontWeight:700 }}>Hech kim topilmadi</div>
-            <div style={{ fontSize:12, marginTop:4 }}>Qidiruv shartlarini o'zgartiring</div>
+            <div style={{ fontSize:'calc(36px * var(--fs, 1))', marginBottom:10 }}>🔍</div>
+            <div style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:700 }}>Hech kim topilmadi</div>
+            <div style={{ fontSize:'calc(12px * var(--fs, 1))', marginTop:4 }}>Qidiruv shartlarini o'zgartiring</div>
           </div>
         ) : (
           <>
@@ -258,33 +258,33 @@ export default function AdminPersons() {
                   {sorted.map((p,i) => (
                     <tr key={p.id}>
                       <td>
-                        <span style={{ width:24,height:24,borderRadius:'50%',background:isDark?'#334155':'#f1f5f9',display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:700,color:textSecondary }}>{i+1}</span>
+                        <span style={{ width:24,height:24,borderRadius:'50%',background:isDark?'#334155':'#f1f5f9',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'calc(11px * var(--fs, 1))',fontWeight:700,color:textSecondary }}>{i+1}</span>
                       </td>
                       <td>
                         <div style={{ display:'flex',alignItems:'center',gap:9 }}>
-                          <div style={{ width:34,height:34,borderRadius:10,overflow:'hidden',flexShrink:0,background:p.gender==='male'?'linear-gradient(135deg,#3b82f6,#6366f1)':'linear-gradient(135deg,#ec4899,#db2777)',display:'flex',alignItems:'center',justifyContent:'center',color:'white',fontSize:14 }}>
+                          <div style={{ width:34,height:34,borderRadius:10,overflow:'hidden',flexShrink:0,background:p.gender==='male'?'linear-gradient(135deg,#3b82f6,#6366f1)':'linear-gradient(135deg,#ec4899,#db2777)',display:'flex',alignItems:'center',justifyContent:'center',color:'white',fontSize:'calc(14px * var(--fs, 1))' }}>
                             {(p.photo_url||p.photo)?<img src={p.photo_url||p.photo} style={{width:'100%',height:'100%',objectFit:'cover'}} alt=""/>:(p.gender==='male'?'👨':'👩')}
                           </div>
                           <div>
-                            <div style={{ fontWeight:700,fontSize:13,color:textPrimary,lineHeight:1.3 }}>{p.full_name}</div>
-                            {p.phone&&<div style={{ fontSize:11,color:textMuted }}>{p.phone}</div>}
+                            <div style={{ fontWeight:700,fontSize:'calc(13px * var(--fs, 1))',color:textPrimary,lineHeight:1.3 }}>{p.full_name}</div>
+                            {p.phone&&<div style={{ fontSize:'calc(11px * var(--fs, 1))',color:textMuted }}>{p.phone}</div>}
                           </div>
                         </div>
                       </td>
                       <td><span className={`badge ${p.gender==='male'?'badge-male':'badge-female'}`}>{p.gender==='male'?'👨 Erkak':'👩 Ayol'}</span></td>
-                      <td style={{ fontSize:12,color:textSecondary }}>{p.age!=null?`${p.age} yosh`:'—'}</td>
-                      <td style={{ fontSize:12,color:textSecondary }}>{p.birth_date?fmtDate(p.birth_date):'—'}</td>
-                      <td style={{ fontSize:12,color:textSecondary }}>{p.death_date?fmtDate(p.death_date):'—'}</td>
-                      <td style={{ fontSize:12,color:textSecondary,textAlign:'center' }}>{p.child_number?`${p.child_number}-farzand`:'—'}</td>
+                      <td style={{ fontSize:'calc(12px * var(--fs, 1))',color:textSecondary }}>{p.age!=null?`${p.age} yosh`:'—'}</td>
+                      <td style={{ fontSize:'calc(12px * var(--fs, 1))',color:textSecondary }}>{p.birth_date?fmtDate(p.birth_date):'—'}</td>
+                      <td style={{ fontSize:'calc(12px * var(--fs, 1))',color:textSecondary }}>{p.death_date?fmtDate(p.death_date):'—'}</td>
+                      <td style={{ fontSize:'calc(12px * var(--fs, 1))',color:textSecondary,textAlign:'center' }}>{p.child_number?`${p.child_number}-farzand`:'—'}</td>
                       <td>{(p.death_date||p.deceased||p.is_deceased)?<span className="badge badge-dead">🌿 Vafot etgan</span>:<span className="badge badge-alive">💚 Tirik</span>}</td>
                       <td>
                         <div style={{ display:'flex',gap:4 }}>
                           <button onClick={()=>navigate(`/admin/persons/${p.id}`)} title="Ko'rish"
-                            style={{ width:28,height:28,borderRadius:8,border:'none',background:'#eff6ff',color:'#2563eb',cursor:'pointer',fontSize:13 }}>👁</button>
+                            style={{ width:28,height:28,borderRadius:8,border:'none',background:'#eff6ff',color:'#2563eb',cursor:'pointer',fontSize:'calc(13px * var(--fs, 1))' }}>👁</button>
                           <button onClick={()=>navigate(`/admin/persons/${p.id}/edit`)} title="Tahrirlash"
-                            style={{ width:28,height:28,borderRadius:8,border:'none',background:'#fffbeb',color:'#d97706',cursor:'pointer',fontSize:13 }}>✏️</button>
+                            style={{ width:28,height:28,borderRadius:8,border:'none',background:'#fffbeb',color:'#d97706',cursor:'pointer',fontSize:'calc(13px * var(--fs, 1))' }}>✏️</button>
                           <button onClick={()=>setDeletePerson(p)} title="O'chirish"
-                            style={{ width:28,height:28,borderRadius:8,border:'none',background:'#fef2f2',color:'#dc2626',cursor:'pointer',fontSize:13 }}>🗑️</button>
+                            style={{ width:28,height:28,borderRadius:8,border:'none',background:'#fef2f2',color:'#dc2626',cursor:'pointer',fontSize:'calc(13px * var(--fs, 1))' }}>🗑️</button>
                         </div>
                       </td>
                     </tr>
@@ -302,30 +302,30 @@ export default function AdminPersons() {
                   borderBottom: i<sorted.length-1 ? `1px solid ${border}` : 'none',
                 }}>
                   {/* Raqam */}
-                  <span style={{ fontSize:11,fontWeight:700,color:textMuted,width:18,flexShrink:0,textAlign:'center' }}>{i+1}</span>
+                  <span style={{ fontSize:'calc(11px * var(--fs, 1))',fontWeight:700,color:textMuted,width:18,flexShrink:0,textAlign:'center' }}>{i+1}</span>
 
                   {/* Avatar */}
                   <div style={{
                     width:42,height:42,borderRadius:12,overflow:'hidden',flexShrink:0,
                     background:p.gender==='male'?'linear-gradient(135deg,#3b82f6,#6366f1)':'linear-gradient(135deg,#ec4899,#db2777)',
-                    display:'flex',alignItems:'center',justifyContent:'center',color:'white',fontSize:18,
+                    display:'flex',alignItems:'center',justifyContent:'center',color:'white',fontSize:'calc(18px * var(--fs, 1))',
                   }}>
                     {(p.photo_url||p.photo)?<img src={p.photo_url||p.photo} style={{width:'100%',height:'100%',objectFit:'cover'}} alt=""/>:(p.gender==='male'?'👨':'👩')}
                   </div>
 
                   {/* Info */}
                   <div style={{ flex:1,minWidth:0 }}>
-                    <div style={{ fontWeight:800,fontSize:13,color:textPrimary,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap' }}>{p.full_name}</div>
+                    <div style={{ fontWeight:800,fontSize:'calc(13px * var(--fs, 1))',color:textPrimary,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap' }}>{p.full_name}</div>
                     <div style={{ display:'flex',alignItems:'center',gap:5,marginTop:3,flexWrap:'wrap' }}>
-                      <span className={`badge ${p.gender==='male'?'badge-male':'badge-female'}`} style={{fontSize:10}}>
+                      <span className={`badge ${p.gender==='male'?'badge-male':'badge-female'}`} style={{fontSize:'calc(10px * var(--fs, 1))'}}>
                         {p.gender==='male'?'👨 Erkak':'👩 Ayol'}
                       </span>
                       {(p.death_date||p.deceased||p.is_deceased)
-                        ?<span className="badge badge-dead" style={{fontSize:10}}>🌿 Vafot</span>
-                        :<span className="badge badge-alive" style={{fontSize:10}}>💚 Tirik</span>
+                        ?<span className="badge badge-dead" style={{fontSize:'calc(10px * var(--fs, 1))'}}>🌿 Vafot</span>
+                        :<span className="badge badge-alive" style={{fontSize:'calc(10px * var(--fs, 1))'}}>💚 Tirik</span>
                       }
                       {p.age!=null && (
-                        <span style={{fontSize:10,color:textMuted,fontWeight:600}}>{p.age} yosh</span>
+                        <span style={{fontSize:'calc(10px * var(--fs, 1))',color:textMuted,fontWeight:600}}>{p.age} yosh</span>
                       )}
                     </div>
                   </div>
@@ -333,11 +333,11 @@ export default function AdminPersons() {
                   {/* Amallar */}
                   <div style={{ display:'flex',gap:5,flexShrink:0 }}>
                     <button onClick={()=>navigate(`/admin/persons/${p.id}`)}
-                      style={{width:32,height:32,borderRadius:10,border:'none',background:'#eff6ff',color:'#2563eb',cursor:'pointer',fontSize:15}}>👁</button>
+                      style={{width:32,height:32,borderRadius:10,border:'none',background:'#eff6ff',color:'#2563eb',cursor:'pointer',fontSize:'calc(15px * var(--fs, 1))'}}>👁</button>
                     <button onClick={()=>navigate(`/admin/persons/${p.id}/edit`)}
-                      style={{width:32,height:32,borderRadius:10,border:'none',background:'#fffbeb',color:'#d97706',cursor:'pointer',fontSize:15}}>✏️</button>
+                      style={{width:32,height:32,borderRadius:10,border:'none',background:'#fffbeb',color:'#d97706',cursor:'pointer',fontSize:'calc(15px * var(--fs, 1))'}}>✏️</button>
                     <button onClick={()=>setDeletePerson(p)}
-                      style={{width:32,height:32,borderRadius:10,border:'none',background:'#fef2f2',color:'#dc2626',cursor:'pointer',fontSize:15}}>🗑️</button>
+                      style={{width:32,height:32,borderRadius:10,border:'none',background:'#fef2f2',color:'#dc2626',cursor:'pointer',fontSize:'calc(15px * var(--fs, 1))'}}>🗑️</button>
                   </div>
                 </div>
               ))}

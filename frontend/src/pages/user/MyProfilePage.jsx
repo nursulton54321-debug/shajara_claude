@@ -20,11 +20,11 @@ export default function MyProfilePage() {
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
         minHeight: '60vh', gap: 20, padding: 24,
       }}>
-        <div style={{ fontSize: 64 }}>🔒</div>
-        <div style={{ fontSize: 20, fontWeight: 800, color: isDark ? '#f1f5f9' : '#1e293b' }}>
+        <div style={{ fontSize: 'calc(64px * var(--fs, 1))' }}>🔒</div>
+        <div style={{ fontSize: 'calc(20px * var(--fs, 1))', fontWeight: 800, color: isDark ? '#f1f5f9' : '#1e293b' }}>
           Kirish talab etiladi
         </div>
-        <div style={{ fontSize: 14, color: isDark ? '#94a3b8' : '#64748b', textAlign: 'center', maxWidth: 320 }}>
+        <div style={{ fontSize: 'calc(14px * var(--fs, 1))', color: isDark ? '#94a3b8' : '#64748b', textAlign: 'center', maxWidth: 320 }}>
           Profilingizni ko'rish uchun akkauntga kiring yoki ro'yxatdan o'ting
         </div>
         <button
@@ -32,7 +32,7 @@ export default function MyProfilePage() {
           style={{
             padding: '12px 32px', borderRadius: 14, border: 'none', cursor: 'pointer',
             background: 'linear-gradient(135deg,#6366f1,#7c3aed)', color: 'white',
-            fontSize: 15, fontWeight: 700, boxShadow: '0 4px 16px rgba(99,102,241,0.4)',
+            fontSize: 'calc(15px * var(--fs, 1))', fontWeight: 700, boxShadow: '0 4px 16px rgba(99,102,241,0.4)',
           }}>
           🔑 Kirish / Ro'yxatdan o'tish
         </button>
@@ -57,7 +57,7 @@ export default function MyProfilePage() {
     boxShadow: isDark ? '0 4px 24px rgba(0,0,0,0.3)' : '0 4px 24px rgba(0,0,0,0.06)',
   }
   const inputStyle = {
-    width: '100%', padding: '10px 13px', fontSize: 14,
+    width: '100%', padding: '10px 13px', fontSize: 'calc(14px * var(--fs, 1))',
     borderRadius: 11, outline: 'none',
     background: isDark ? '#0f172a' : '#f8fafc',
     border: `1.5px solid ${isDark ? '#334155' : '#e2e8f0'}`,
@@ -65,7 +65,7 @@ export default function MyProfilePage() {
     boxSizing: 'border-box',
   }
   const labelStyle = {
-    fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)',
+    fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 700, color: 'var(--text-secondary)',
     display: 'block', marginBottom: 5,
   }
 
@@ -109,19 +109,19 @@ export default function MyProfilePage() {
           width:60, height:60, borderRadius:'50%', flexShrink:0,
           background:'linear-gradient(135deg,#6366f1,#7c3aed)',
           display:'flex', alignItems:'center', justifyContent:'center',
-          fontSize:26, color:'white', fontWeight:800,
+          fontSize:'calc(26px * var(--fs, 1))', color:'white', fontWeight:800,
           boxShadow:'0 4px 16px rgba(99,102,241,0.4)',
         }}>
           {user?.first_name?.[0]?.toUpperCase() || user?.username?.[0]?.toUpperCase() || 'U'}
         </div>
         <div>
-          <div style={{ fontSize:20, fontWeight:900, letterSpacing:'-0.3px' }}>
+          <div style={{ fontSize:'calc(20px * var(--fs, 1))', fontWeight:900, letterSpacing:'-0.3px' }}>
             {user?.first_name || ''} {user?.last_name || ''}
           </div>
-          <div style={{ fontSize:13, color:'var(--text-secondary)', marginTop:2 }}>
+          <div style={{ fontSize:'calc(13px * var(--fs, 1))', color:'var(--text-secondary)', marginTop:2 }}>
             @{user?.username}
             {user?.is_staff && (
-              <span style={{ marginLeft:8, fontSize:10, fontWeight:800, color:'#6366f1',
+              <span style={{ marginLeft:8, fontSize:'calc(10px * var(--fs, 1))', fontWeight:800, color:'#6366f1',
                 background: isDark?'#1e1b4b':'#eef2ff', padding:'2px 8px', borderRadius:20 }}>
                 Admin
               </span>
@@ -132,11 +132,11 @@ export default function MyProfilePage() {
 
       {/* ── Asosiy ma'lumotlar ── */}
       <div style={{ ...card, padding:20, marginBottom:16 }}>
-        <div style={{ fontSize:14, fontWeight:800, marginBottom:16, display:'flex', alignItems:'center', gap:8 }}>
+        <div style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:800, marginBottom:16, display:'flex', alignItems:'center', gap:8 }}>
           <span style={{
             width:28, height:28, borderRadius:8,
             background:'linear-gradient(135deg,#3b82f6,#6366f1)',
-            display:'flex', alignItems:'center', justifyContent:'center', fontSize:13,
+            display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(13px * var(--fs, 1))',
           }}>👤</span>
           Shaxsiy ma'lumotlar
         </div>
@@ -183,7 +183,7 @@ export default function MyProfilePage() {
           style={{
             marginTop:16, width:'100%', padding:'11px', borderRadius:12, border:'none',
             background: saving ? '#a5b4fc' : 'linear-gradient(135deg,#4f46e5,#7c3aed)',
-            color:'white', fontWeight:800, fontSize:14, cursor: saving ? 'default' : 'pointer',
+            color:'white', fontWeight:800, fontSize:'calc(14px * var(--fs, 1))', cursor: saving ? 'default' : 'pointer',
             boxShadow:'0 4px 14px rgba(99,102,241,0.35)',
           }}>
           {saving ? '⏳ Saqlanmoqda...' : '💾 Saqlash'}
@@ -192,11 +192,11 @@ export default function MyProfilePage() {
 
       {/* ── Parol almashtirish ── */}
       <div style={{ ...card, padding:20 }}>
-        <div style={{ fontSize:14, fontWeight:800, marginBottom:16, display:'flex', alignItems:'center', gap:8 }}>
+        <div style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:800, marginBottom:16, display:'flex', alignItems:'center', gap:8 }}>
           <span style={{
             width:28, height:28, borderRadius:8,
             background:'linear-gradient(135deg,#ef4444,#dc2626)',
-            display:'flex', alignItems:'center', justifyContent:'center', fontSize:13,
+            display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(13px * var(--fs, 1))',
           }}>🔒</span>
           Parolni almashtirish
         </div>
@@ -235,7 +235,7 @@ export default function MyProfilePage() {
             placeholder="Parolni qayta kiriting"
           />
           {pw.password2 && pw.password !== pw.password2 && (
-            <div style={{ fontSize:11, color:'#ef4444', marginTop:4 }}>
+            <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:'#ef4444', marginTop:4 }}>
               ⚠️ Parollar mos emas
             </div>
           )}
@@ -246,7 +246,7 @@ export default function MyProfilePage() {
           style={{
             marginTop:16, width:'100%', padding:'11px', borderRadius:12, border:'none',
             background: pwSaving ? '#fca5a5' : 'linear-gradient(135deg,#ef4444,#dc2626)',
-            color:'white', fontWeight:800, fontSize:14, cursor: pwSaving ? 'default' : 'pointer',
+            color:'white', fontWeight:800, fontSize:'calc(14px * var(--fs, 1))', cursor: pwSaving ? 'default' : 'pointer',
             boxShadow:'0 4px 14px rgba(239,68,68,0.35)',
           }}>
           {pwSaving ? '⏳ Yangilanmoqda...' : '🔒 Parolni yangilash'}

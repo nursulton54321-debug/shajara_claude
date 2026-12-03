@@ -48,21 +48,21 @@ export default function RegisterPage() {
           ? '0 24px 80px rgba(0,0,0,0.5)' : '0 24px 60px rgba(79,70,229,0.12)' }}>
 
         <div style={{ textAlign:'center', marginBottom:24 }}>
-          <div style={{ fontSize:44, marginBottom:8 }}>🌳</div>
-          <h1 style={{ fontSize:20, fontWeight:900, color:text1 }}>Ro'yxatdan o'tish</h1>
+          <div style={{ fontSize:'calc(44px * var(--fs, 1))', marginBottom:8 }}>🌳</div>
+          <h1 style={{ fontSize:'calc(20px * var(--fs, 1))', fontWeight:900, color:text1 }}>Ro'yxatdan o'tish</h1>
         </div>
 
         <form onSubmit={handleSubmit} style={{ display:'flex', flexDirection:'column', gap:14 }}>
           {fields.map(({ key, label, placeholder, type='text' }) => (
             <div key={key}>
-              <label style={{ display:'block', fontSize:12, fontWeight:700,
+              <label style={{ display:'block', fontSize:'calc(12px * var(--fs, 1))', fontWeight:700,
                 color:text2, marginBottom:5 }}>{label}</label>
               <input type={type} value={form[key]}
                 onChange={e => setForm({...form, [key]: e.target.value})}
                 placeholder={placeholder}
                 required={key==='username'||key==='password'}
                 style={{ width:'100%', background:inputBg, border:`1.5px solid ${inputBr}`,
-                  borderRadius:11, padding:'10px 14px', fontSize:13, color:text1,
+                  borderRadius:11, padding:'10px 14px', fontSize:'calc(13px * var(--fs, 1))', color:text1,
                   outline:'none', boxSizing:'border-box', transition:'border-color 0.2s' }}
                 onFocus={e => e.target.style.borderColor='#6366f1'}
                 onBlur={e => e.target.style.borderColor=inputBr}
@@ -72,14 +72,14 @@ export default function RegisterPage() {
           <button type="submit" disabled={loading}
             style={{ background:'linear-gradient(135deg,#4f46e5,#7c3aed)',
               color:'white', border:'none', borderRadius:12,
-              padding:'12px', fontSize:14, fontWeight:800, cursor:'pointer',
+              padding:'12px', fontSize:'calc(14px * var(--fs, 1))', fontWeight:800, cursor:'pointer',
               opacity: loading ? 0.7 : 1, marginTop:4,
               boxShadow:'0 6px 20px rgba(79,70,229,0.4)' }}>
             {loading ? '⏳ Yuborilmoqda...' : "✅ Ro'yxatdan o'tish"}
           </button>
         </form>
 
-        <p style={{ textAlign:'center', fontSize:13, color:text2, marginTop:16 }}>
+        <p style={{ textAlign:'center', fontSize:'calc(13px * var(--fs, 1))', color:text2, marginTop:16 }}>
           Hisobingiz bormi?{' '}
           <Link to="/login" style={{ color:'#6366f1', fontWeight:700, textDecoration:'none' }}>Kirish</Link>
         </p>

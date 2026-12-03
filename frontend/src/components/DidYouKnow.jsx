@@ -43,7 +43,7 @@ export default function DidYouKnow({ className = '' }) {
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
         {/* Icon */}
         <div style={{
-          fontSize: 28, flexShrink: 0, lineHeight: 1,
+          fontSize: 'calc(28px * var(--fs, 1))', flexShrink: 0, lineHeight: 1,
           opacity: flipped ? 0 : 1,
           transform: flipped ? 'scale(0.8) rotate(-10deg)' : 'scale(1) rotate(0)',
           transition: 'all 0.2s',
@@ -53,14 +53,14 @@ export default function DidYouKnow({ className = '' }) {
 
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{
-            fontSize: 10, fontWeight: 800, letterSpacing: '0.1em',
+            fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 800, letterSpacing: '0.1em',
             textTransform: 'uppercase', marginBottom: 5,
             color: isDark ? '#818cf8' : '#3b82f6',
           }}>
             💡 Siz bilarmidingiz?
           </div>
           <p style={{
-            fontSize: 13, fontWeight: 500, lineHeight: 1.55,
+            fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 500, lineHeight: 1.55,
             color: isDark ? '#e2e8f0' : '#1e293b',
             margin: 0,
             opacity: flipped ? 0 : 1,
@@ -75,7 +75,7 @@ export default function DidYouKnow({ className = '' }) {
             <button
               onClick={() => navigate(`/persons/${fact.person_id}`)}
               style={{
-                marginTop: 8, fontSize: 11, fontWeight: 700,
+                marginTop: 8, fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 700,
                 color: isDark ? '#818cf8' : '#4f46e5',
                 background: 'none', border: 'none', cursor: 'pointer', padding: 0,
                 display: 'flex', alignItems: 'center', gap: 3,
@@ -95,7 +95,7 @@ export default function DidYouKnow({ className = '' }) {
             background: isDark ? '#312e81' : '#dbeafe',
             border: 'none', cursor: loading ? 'default' : 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 14, transition: 'all 0.2s',
+            fontSize: 'calc(14px * var(--fs, 1))', transition: 'all 0.2s',
             opacity: loading ? 0.5 : 1,
             transform: loading ? 'rotate(360deg)' : 'none',
           }}>

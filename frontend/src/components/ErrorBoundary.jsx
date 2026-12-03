@@ -16,9 +16,9 @@ export default class ErrorBoundary extends Component {
         background: '#0f172a', color: '#f1f5f9',
         fontFamily: 'system-ui, sans-serif',
       }}>
-        <div style={{ fontSize: 48 }}>⚠️</div>
-        <h2 style={{ fontSize: 20, fontWeight: 700 }}>Kutilmagan xato yuz berdi</h2>
-        <p style={{ color: '#94a3b8', fontSize: 14 }}>
+        <div style={{ fontSize: 'calc(48px * var(--fs, 1))' }}>⚠️</div>
+        <h2 style={{ fontSize: 'calc(20px * var(--fs, 1))', fontWeight: 700 }}>Kutilmagan xato yuz berdi</h2>
+        <p style={{ color: '#94a3b8', fontSize: 'calc(14px * var(--fs, 1))' }}>
           {this.state.error?.message || 'Noma\'lum xato'}
         </p>
         <button
@@ -26,7 +26,7 @@ export default class ErrorBoundary extends Component {
           style={{
             padding: '10px 24px', borderRadius: 10, border: 'none',
             background: 'linear-gradient(135deg,#3b82f6,#6366f1)',
-            color: 'white', fontWeight: 700, cursor: 'pointer', fontSize: 14,
+            color: 'white', fontWeight: 700, cursor: 'pointer', fontSize: 'calc(14px * var(--fs, 1))',
           }}
         >
           Sahifani yangilash

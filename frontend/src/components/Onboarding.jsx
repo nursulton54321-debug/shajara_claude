@@ -79,7 +79,7 @@ export default function Onboarding({ onDone }) {
 
         {/* Icon */}
         <div style={{
-          fontSize: 56, textAlign: 'center', marginBottom: 20,
+          fontSize: 'calc(56px * var(--fs, 1))', textAlign: 'center', marginBottom: 20,
           animation: 'obPop 0.4s cubic-bezier(.16,1,.3,1) both',
         }}>
           <style>{`
@@ -94,13 +94,13 @@ export default function Onboarding({ onDone }) {
         {/* Text */}
         <div style={{ textAlign: 'center', marginBottom: 28 }}>
           <div style={{
-            fontSize: 20, fontWeight: 900, color: isDark ? '#f1f5f9' : '#0f172a',
+            fontSize: 'calc(20px * var(--fs, 1))', fontWeight: 900, color: isDark ? '#f1f5f9' : '#0f172a',
             marginBottom: 12, lineHeight: 1.3,
           }}>
             {current.title}
           </div>
           <div style={{
-            fontSize: 14, color: isDark ? '#94a3b8' : '#64748b',
+            fontSize: 'calc(14px * var(--fs, 1))', color: isDark ? '#94a3b8' : '#64748b',
             lineHeight: 1.7,
           }}>
             {current.text}
@@ -114,7 +114,7 @@ export default function Onboarding({ onDone }) {
               onClick={() => setStep(s => s - 1)}
               style={{
                 flex: 1, padding: '11px', borderRadius: 14, border: isDark ? '1.5px solid #334155' : '1.5px solid #e2e8f0',
-                background: 'transparent', cursor: 'pointer', fontSize: 14, fontWeight: 700,
+                background: 'transparent', cursor: 'pointer', fontSize: 'calc(14px * var(--fs, 1))', fontWeight: 700,
                 color: isDark ? '#94a3b8' : '#64748b',
               }}>
               ← Orqaga
@@ -126,7 +126,7 @@ export default function Onboarding({ onDone }) {
               style={{
                 flex: 2, padding: '11px', borderRadius: 14, border: 'none',
                 background: `linear-gradient(135deg,${current.accent},${current.accent}cc)`,
-                color: 'white', fontWeight: 800, fontSize: 14, cursor: 'pointer',
+                color: 'white', fontWeight: 800, fontSize: 'calc(14px * var(--fs, 1))', cursor: 'pointer',
                 boxShadow: `0 4px 16px ${current.accent}44`,
               }}>
               Keyingisi →
@@ -137,7 +137,7 @@ export default function Onboarding({ onDone }) {
               style={{
                 flex: 2, padding: '11px', borderRadius: 14, border: 'none',
                 background: 'linear-gradient(135deg,#6366f1,#7c3aed)',
-                color: 'white', fontWeight: 800, fontSize: 14, cursor: 'pointer',
+                color: 'white', fontWeight: 800, fontSize: 'calc(14px * var(--fs, 1))', cursor: 'pointer',
                 boxShadow: '0 4px 16px rgba(99,102,241,0.45)',
               }}>
               🚀 Boshlash
@@ -150,7 +150,7 @@ export default function Onboarding({ onDone }) {
           onClick={() => finish(false)}
           style={{
             width: '100%', marginTop: 14, padding: '7px', border: 'none',
-            background: 'transparent', cursor: 'pointer', fontSize: 12,
+            background: 'transparent', cursor: 'pointer', fontSize: 'calc(12px * var(--fs, 1))',
             color: isDark ? '#475569' : '#94a3b8',
           }}>
           O'tkazib yuborish

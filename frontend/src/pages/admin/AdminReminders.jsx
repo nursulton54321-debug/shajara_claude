@@ -57,15 +57,15 @@ function ReminderModal({ onClose, onSave, persons, initial, isDark }) {
         <div style={{ background:'linear-gradient(135deg,#4f46e5,#7c3aed)',
           padding:'16px 20px', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
           <div>
-            <div style={{ color:'white', fontWeight:800, fontSize:15 }}>
+            <div style={{ color:'white', fontWeight:800, fontSize:'calc(15px * var(--fs, 1))' }}>
               {initial ? '✏️ Eslatmani tahrirlash' : '➕ Yangi eslatma'}
             </div>
-            <div style={{ color:'rgba(255,255,255,0.65)', fontSize:11, marginTop:2 }}>
+            <div style={{ color:'rgba(255,255,255,0.65)', fontSize:'calc(11px * var(--fs, 1))', marginTop:2 }}>
               Muhim sanani belgilang
             </div>
           </div>
           <button onClick={onClose} style={{ width:32, height:32, borderRadius:'50%', border:'none',
-            background:'rgba(255,255,255,0.15)', color:'white', cursor:'pointer', fontSize:16,
+            background:'rgba(255,255,255,0.15)', color:'white', cursor:'pointer', fontSize:'calc(16px * var(--fs, 1))',
             display:'flex', alignItems:'center', justifyContent:'center' }}>✕</button>
         </div>
 
@@ -74,11 +74,11 @@ function ReminderModal({ onClose, onSave, persons, initial, isDark }) {
 
           {/* Person */}
           <div>
-            <label style={{ fontSize:10, fontWeight:700, color:txt2, textTransform:'uppercase',
+            <label style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:700, color:txt2, textTransform:'uppercase',
               letterSpacing:'0.08em', display:'block', marginBottom:5 }}>👤 Shaxs</label>
             <select value={form.person} onChange={e => set('person', e.target.value)}
               style={{ width:'100%', padding:'9px 12px', borderRadius:10, border:`1.5px solid ${brd}`,
-                background:inputBg, color:txt1, fontSize:13, outline:'none' }}>
+                background:inputBg, color:txt1, fontSize:'calc(13px * var(--fs, 1))', outline:'none' }}>
               <option value="">-- Shaxsni tanlang --</option>
               {persons.map(p => <option key={p.id} value={p.id}>{p.full_name}</option>)}
             </select>
@@ -86,32 +86,32 @@ function ReminderModal({ onClose, onSave, persons, initial, isDark }) {
 
           {/* Type */}
           <div>
-            <label style={{ fontSize:10, fontWeight:700, color:txt2, textTransform:'uppercase',
+            <label style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:700, color:txt2, textTransform:'uppercase',
               letterSpacing:'0.08em', display:'block', marginBottom:5 }}>🏷️ Eslatma turi</label>
             <select value={form.type} onChange={e => set('type', e.target.value)}
               style={{ width:'100%', padding:'9px 12px', borderRadius:10, border:`1.5px solid ${brd}`,
-                background:inputBg, color:txt1, fontSize:13, outline:'none' }}>
+                background:inputBg, color:txt1, fontSize:'calc(13px * var(--fs, 1))', outline:'none' }}>
               {TYPE_OPTIONS.map(t => <option key={t.value} value={t.value}>{t.icon} {t.label}</option>)}
             </select>
           </div>
 
           {/* Date */}
           <div>
-            <label style={{ fontSize:10, fontWeight:700, color:txt2, textTransform:'uppercase',
+            <label style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:700, color:txt2, textTransform:'uppercase',
               letterSpacing:'0.08em', display:'block', marginBottom:5 }}>📅 Sana</label>
             <input type="date" value={form.date} onChange={e => set('date', e.target.value)}
               style={{ width:'100%', padding:'9px 12px', borderRadius:10, border:`1.5px solid ${brd}`,
-                background:inputBg, color:txt1, fontSize:13, outline:'none', boxSizing:'border-box' }} />
+                background:inputBg, color:txt1, fontSize:'calc(13px * var(--fs, 1))', outline:'none', boxSizing:'border-box' }} />
           </div>
 
           {/* Note */}
           <div>
-            <label style={{ fontSize:10, fontWeight:700, color:txt2, textTransform:'uppercase',
+            <label style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:700, color:txt2, textTransform:'uppercase',
               letterSpacing:'0.08em', display:'block', marginBottom:5 }}>📝 Izoh (ixtiyoriy)</label>
             <textarea value={form.note} onChange={e => set('note', e.target.value)} rows={2}
               placeholder="Qo'shimcha ma'lumot..."
               style={{ width:'100%', padding:'9px 12px', borderRadius:10, border:`1.5px solid ${brd}`,
-                background:inputBg, color:txt1, fontSize:13, outline:'none', resize:'none',
+                background:inputBg, color:txt1, fontSize:'calc(13px * var(--fs, 1))', outline:'none', resize:'none',
                 fontFamily:'inherit', boxSizing:'border-box' }} />
           </div>
 
@@ -126,7 +126,7 @@ function ReminderModal({ onClose, onSave, persons, initial, isDark }) {
                 width:18, height:18, borderRadius:'50%', background:'white',
                 transition:'left 0.2s', boxShadow:'0 1px 4px rgba(0,0,0,0.2)' }} />
             </div>
-            <span style={{ fontSize:13, fontWeight:700, color:txt1 }}>
+            <span style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:700, color:txt1 }}>
               {form.is_active ? '✅ Aktiv' : '❌ Nofaol'}
             </span>
           </label>
@@ -135,13 +135,13 @@ function ReminderModal({ onClose, onSave, persons, initial, isDark }) {
           <div style={{ display:'flex', gap:8, marginTop:4 }}>
             <button type="button" onClick={onClose} style={{
               flex:1, padding:'10px', borderRadius:12, border:`1.5px solid ${brd}`,
-              background:'transparent', color:txt2, fontWeight:700, cursor:'pointer', fontSize:13 }}>
+              background:'transparent', color:txt2, fontWeight:700, cursor:'pointer', fontSize:'calc(13px * var(--fs, 1))' }}>
               Bekor qilish
             </button>
             <button type="submit" style={{
               flex:2, padding:'10px', borderRadius:12, border:'none',
               background:'linear-gradient(135deg,#4f46e5,#7c3aed)', color:'white',
-              fontWeight:800, cursor:'pointer', fontSize:13,
+              fontWeight:800, cursor:'pointer', fontSize:'calc(13px * var(--fs, 1))',
               boxShadow:'0 4px 14px rgba(79,70,229,0.4)' }}>
               {initial ? '💾 Saqlash' : '➕ Qo\'shish'}
             </button>
@@ -177,17 +177,17 @@ function ReminderCard({ r, i, isDark, onEdit, onDelete }) {
             background: r.person_gender==='male'
               ? 'linear-gradient(135deg,#3b82f6,#6366f1)'
               : 'linear-gradient(135deg,#ec4899,#db2777)',
-            color:'white', fontSize:16, fontWeight:800 }}>
+            color:'white', fontSize:'calc(16px * var(--fs, 1))', fontWeight:800 }}>
             {r.person_photo
               ? <img src={r.person_photo} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
               : r.person_name?.[0]}
           </div>
           <div style={{ flex:1, minWidth:0 }}>
-            <div style={{ fontSize:14, fontWeight:800, color:txt1, whiteSpace:'nowrap',
+            <div style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:800, color:txt1, whiteSpace:'nowrap',
               overflow:'hidden', textOverflow:'ellipsis' }}>{r.person_name}</div>
-            <div style={{ fontSize:11, color:txt2, marginTop:1 }}>#{i+1}</div>
+            <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:txt2, marginTop:1 }}>#{i+1}</div>
           </div>
-          <span style={{ padding:'4px 10px', borderRadius:20, fontSize:11, fontWeight:700,
+          <span style={{ padding:'4px 10px', borderRadius:20, fontSize:'calc(11px * var(--fs, 1))', fontWeight:700,
             background: r.is_active ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.1)',
             color: r.is_active ? '#10b981' : '#ef4444' }}>
             {r.is_active ? '✅ Aktiv' : '❌ Nofaol'}
@@ -198,30 +198,30 @@ function ReminderCard({ r, i, isDark, onEdit, onDelete }) {
         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, marginBottom:10 }}>
           <div style={{ padding:'8px 10px', borderRadius:10,
             background: isDark ? '#0f172a' : '#f8fafc', border:`1px solid ${brd}` }}>
-            <div style={{ fontSize:9, color:txt2, fontWeight:700, textTransform:'uppercase',
+            <div style={{ fontSize:'calc(9px * var(--fs, 1))', color:txt2, fontWeight:700, textTransform:'uppercase',
               letterSpacing:'0.05em', marginBottom:3 }}>Turi</div>
-            <div style={{ fontSize:13, fontWeight:800, color: typeOpt?.color || txt1 }}>
+            <div style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:800, color: typeOpt?.color || txt1 }}>
               {typeOpt?.icon} {r.type_display}
             </div>
           </div>
           <div style={{ padding:'8px 10px', borderRadius:10,
             background: isDark ? '#0f172a' : '#f8fafc', border:`1px solid ${brd}` }}>
-            <div style={{ fontSize:9, color:txt2, fontWeight:700, textTransform:'uppercase',
+            <div style={{ fontSize:'calc(9px * var(--fs, 1))', color:txt2, fontWeight:700, textTransform:'uppercase',
               letterSpacing:'0.05em', marginBottom:3 }}>Sana</div>
-            <div style={{ fontSize:12, fontWeight:800, color:txt1 }}>{fmtDate(r.date)}</div>
+            <div style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:800, color:txt1 }}>{fmtDate(r.date)}</div>
           </div>
         </div>
 
         {/* Days badge + note */}
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8 }}>
           {r.days_until != null && (
-            <span style={{ padding:'4px 10px', borderRadius:20, fontSize:11, fontWeight:700,
+            <span style={{ padding:'4px 10px', borderRadius:20, fontSize:'calc(11px * var(--fs, 1))', fontWeight:700,
               background: dc.bg, color: dc.color }}>
               📅 {dc.text}
             </span>
           )}
           {r.note && (
-            <span style={{ fontSize:11, color:txt2, flex:1,
+            <span style={{ fontSize:'calc(11px * var(--fs, 1))', color:txt2, flex:1,
               overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
               {r.note}
             </span>
@@ -229,10 +229,10 @@ function ReminderCard({ r, i, isDark, onEdit, onDelete }) {
           <div style={{ display:'flex', gap:6, flexShrink:0 }}>
             <button onClick={() => onEdit(r)} style={{ width:32, height:32, borderRadius:10, border:'none',
               background:'rgba(245,158,11,0.12)', color:'#d97706', cursor:'pointer',
-              display:'flex', alignItems:'center', justifyContent:'center', fontSize:14 }}>✏️</button>
+              display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(14px * var(--fs, 1))' }}>✏️</button>
             <button onClick={() => onDelete(r.id)} style={{ width:32, height:32, borderRadius:10, border:'none',
               background:'rgba(239,68,68,0.1)', color:'#ef4444', cursor:'pointer',
-              display:'flex', alignItems:'center', justifyContent:'center', fontSize:14 }}>🗑️</button>
+              display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(14px * var(--fs, 1))' }}>🗑️</button>
           </div>
         </div>
       </div>
@@ -340,12 +340,12 @@ export default function AdminReminders() {
           .rem-wrap     { padding: 10px !important; gap: 10px !important; padding-bottom: 100px !important; }
           .rem-header   { flex-direction: column !important; align-items: flex-start !important; gap: 10px !important; }
           .rem-header-btns { width: 100% !important; }
-          .rem-header-btns button { flex: 1 !important; font-size: 11px !important; padding: 9px 6px !important; }
+          .rem-header-btns button { flex: 1 !important; font-size: calc(11px * var(--fs, 1)) !important; padding: 9px 6px !important; }
           .rem-stat-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
           .rem-stat-card { padding: 12px !important; border-radius: 14px !important; }
-          .rem-stat-icon { width: 30px !important; height: 30px !important; font-size: 14px !important; border-radius: 9px !important; }
-          .rem-stat-val  { font-size: 24px !important; }
-          .rem-stat-lbl  { font-size: 9px !important; }
+          .rem-stat-icon { width: 30px !important; height: 30px !important; font-size: calc(14px * var(--fs, 1)) !important; border-radius: 9px !important; }
+          .rem-stat-val  { font-size: calc(24px * var(--fs, 1)) !important; }
+          .rem-stat-lbl  { font-size: calc(9px * var(--fs, 1)) !important; }
           .rem-filter-grid { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
           .rem-filter-actions { grid-column: 1 / -1 !important; }
           .rem-table-wrap { display: none !important; }
@@ -362,27 +362,27 @@ export default function AdminReminders() {
             <div style={{ display:'flex', alignItems:'center', gap:10 }}>
               <div style={{ width:40, height:40, borderRadius:12, flexShrink:0,
                 background:'linear-gradient(135deg,#f59e0b,#d97706)',
-                display:'flex', alignItems:'center', justifyContent:'center', fontSize:20,
+                display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(20px * var(--fs, 1))',
                 boxShadow:'0 4px 14px rgba(245,158,11,0.4)' }}>🔔</div>
               <div>
-                <h1 style={{ fontSize:18, fontWeight:900, color:txt1, margin:0, lineHeight:1.2 }}>
+                <h1 style={{ fontSize:'calc(18px * var(--fs, 1))', fontWeight:900, color:txt1, margin:0, lineHeight:1.2 }}>
                   Eslatmalar boshqaruvi
                 </h1>
-                <p style={{ fontSize:11, color:txt2, margin:0, marginTop:2 }}>Muhim sanalar va eslatmalar</p>
+                <p style={{ fontSize:'calc(11px * var(--fs, 1))', color:txt2, margin:0, marginTop:2 }}>Muhim sanalar va eslatmalar</p>
               </div>
             </div>
           </div>
           <div className="rem-header-btns" style={{ display:'flex', gap:8 }}>
             <button onClick={() => { setEditing(null); setShowModal(true) }} style={{
               padding:'10px 16px', borderRadius:12, border:'none', cursor:'pointer', fontWeight:800,
-              fontSize:12, display:'flex', alignItems:'center', gap:6,
+              fontSize:'calc(12px * var(--fs, 1))', display:'flex', alignItems:'center', gap:6,
               background:'linear-gradient(135deg,#059669,#10b981)', color:'white',
               boxShadow:'0 4px 14px rgba(16,185,129,0.4)' }}>
               ➕ Yangi eslatma
             </button>
             <button onClick={handleAuto} style={{
               padding:'10px 16px', borderRadius:12, border:'none', cursor:'pointer', fontWeight:800,
-              fontSize:12, display:'flex', alignItems:'center', gap:6,
+              fontSize:'calc(12px * var(--fs, 1))', display:'flex', alignItems:'center', gap:6,
               background:'linear-gradient(135deg,#4f46e5,#6366f1)', color:'white',
               boxShadow:'0 4px 14px rgba(79,70,229,0.4)' }}>
               🔄 Avtomatik yaratish
@@ -402,12 +402,12 @@ export default function AdminReminders() {
                 borderRadius:'50%', background:'rgba(255,255,255,0.1)', pointerEvents:'none' }} />
               <div className="rem-stat-icon" style={{ width:40, height:40, borderRadius:12, flexShrink:0,
                 background:'rgba(255,255,255,0.2)', backdropFilter:'blur(4px)',
-                display:'flex', alignItems:'center', justifyContent:'center', fontSize:18 }}>{icon}</div>
+                display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(18px * var(--fs, 1))' }}>{icon}</div>
               <div>
-                <div className="rem-stat-val" style={{ fontSize:28, fontWeight:900, color:'white', lineHeight:1 }}>
+                <div className="rem-stat-val" style={{ fontSize:'calc(28px * var(--fs, 1))', fontWeight:900, color:'white', lineHeight:1 }}>
                   {value ?? '—'}
                 </div>
-                <div className="rem-stat-lbl" style={{ fontSize:10, color:'rgba(255,255,255,0.75)',
+                <div className="rem-stat-lbl" style={{ fontSize:'calc(10px * var(--fs, 1))', color:'rgba(255,255,255,0.75)',
                   fontWeight:700, marginTop:2 }}>{label}</div>
               </div>
             </div>
@@ -421,14 +421,14 @@ export default function AdminReminders() {
             style={{ width:'100%', padding:'12px 16px', background:'transparent', border:'none',
               cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
             <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-              <span style={{ fontSize:16 }}>🔽</span>
-              <span style={{ fontSize:13, fontWeight:800, color:txt1 }}>Filtrlar</span>
+              <span style={{ fontSize:'calc(16px * var(--fs, 1))' }}>🔽</span>
+              <span style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:800, color:txt1 }}>Filtrlar</span>
               {(filterType || filterMonth || filterYear) && (
-                <span style={{ padding:'2px 8px', borderRadius:20, fontSize:10, fontWeight:700,
+                <span style={{ padding:'2px 8px', borderRadius:20, fontSize:'calc(10px * var(--fs, 1))', fontWeight:700,
                   background:'rgba(99,102,241,0.12)', color:'#6366f1' }}>Faol</span>
               )}
             </div>
-            <span style={{ color:txt2, fontSize:18, transform: showFilters ? 'rotate(180deg)' : 'none',
+            <span style={{ color:txt2, fontSize:'calc(18px * var(--fs, 1))', transform: showFilters ? 'rotate(180deg)' : 'none',
               transition:'transform 0.2s' }}>⌄</span>
           </button>
 
@@ -446,11 +446,11 @@ export default function AdminReminders() {
                     options:[['nearest',"Eng yaqin sana"],['date_asc',"Sana (o'sish)"],['date_desc',"Sana (kamayish)"],['name',"Ism bo'yicha"]] },
                 ].map(({ label, value, setter, options }) => (
                   <div key={label}>
-                    <label style={{ fontSize:10, color:txt2, fontWeight:700, display:'block', marginBottom:4 }}>{label}</label>
+                    <label style={{ fontSize:'calc(10px * var(--fs, 1))', color:txt2, fontWeight:700, display:'block', marginBottom:4 }}>{label}</label>
                     <select value={value} onChange={e => setter(e.target.value)}
                       style={{ width:'100%', padding:'8px 10px', borderRadius:10,
                         border:`1.5px solid ${brd}`, background:inputBg, color:txt1,
-                        fontSize:12, outline:'none' }}>
+                        fontSize:'calc(12px * var(--fs, 1))', outline:'none' }}>
                       {options.map(([v,l]) => <option key={v} value={v}>{l}</option>)}
                     </select>
                   </div>
@@ -459,13 +459,13 @@ export default function AdminReminders() {
                 <div className="rem-filter-actions" style={{ display:'flex', gap:8, alignItems:'flex-end' }}>
                   <button onClick={load} style={{ flex:1, padding:'9px', borderRadius:10, border:'none',
                     background:'linear-gradient(135deg,#4f46e5,#6366f1)', color:'white',
-                    fontWeight:800, fontSize:12, cursor:'pointer',
+                    fontWeight:800, fontSize:'calc(12px * var(--fs, 1))', cursor:'pointer',
                     display:'flex', alignItems:'center', justifyContent:'center', gap:5 }}>
                     🔍 Filtrlash
                   </button>
                   <button onClick={resetFilters} style={{ padding:'9px 13px', borderRadius:10,
                     border:`1.5px solid ${brd}`, background:'transparent', color:txt2,
-                    fontWeight:700, fontSize:12, cursor:'pointer' }}>
+                    fontWeight:700, fontSize:'calc(12px * var(--fs, 1))', cursor:'pointer' }}>
                     🔄
                   </button>
                 </div>
@@ -477,10 +477,10 @@ export default function AdminReminders() {
         {/* ── List header ── */}
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
           <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-            <span style={{ fontSize:16 }}>📋</span>
-            <span style={{ fontSize:14, fontWeight:800, color:txt1 }}>Eslatmalar ro'yxati</span>
+            <span style={{ fontSize:'calc(16px * var(--fs, 1))' }}>📋</span>
+            <span style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:800, color:txt1 }}>Eslatmalar ro'yxati</span>
           </div>
-          <span style={{ padding:'3px 10px', borderRadius:20, fontSize:11, fontWeight:700,
+          <span style={{ padding:'3px 10px', borderRadius:20, fontSize:'calc(11px * var(--fs, 1))', fontWeight:700,
             background: isDark ? '#334155' : '#f1f5f9', color:txt2 }}>
             Jami: {reminders.length} ta
           </span>
@@ -489,15 +489,15 @@ export default function AdminReminders() {
         {/* ── Content ── */}
         {loading ? (
           <div style={{ textAlign:'center', padding:40 }}>
-            <div style={{ fontSize:40, animation:'bounce 1s ease infinite', marginBottom:8 }}>🔔</div>
-            <div style={{ fontSize:13, color:txt2 }}>Yuklanmoqda...</div>
+            <div style={{ fontSize:'calc(40px * var(--fs, 1))', animation:'bounce 1s ease infinite', marginBottom:8 }}>🔔</div>
+            <div style={{ fontSize:'calc(13px * var(--fs, 1))', color:txt2 }}>Yuklanmoqda...</div>
           </div>
         ) : reminders.length === 0 ? (
           <div style={{ textAlign:'center', padding:48, background:cardBg, borderRadius:20,
             border:`1px solid ${brd}` }}>
-            <div style={{ fontSize:48, marginBottom:12 }}>📭</div>
-            <div style={{ fontSize:15, fontWeight:800, color:txt1, marginBottom:4 }}>Eslatmalar yo'q</div>
-            <div style={{ fontSize:12, color:txt2 }}>Yangi eslatma qo'shing yoki filtrlarni o'zgartiring</div>
+            <div style={{ fontSize:'calc(48px * var(--fs, 1))', marginBottom:12 }}>📭</div>
+            <div style={{ fontSize:'calc(15px * var(--fs, 1))', fontWeight:800, color:txt1, marginBottom:4 }}>Eslatmalar yo'q</div>
+            <div style={{ fontSize:'calc(12px * var(--fs, 1))', color:txt2 }}>Yangi eslatma qo'shing yoki filtrlarni o'zgartiring</div>
           </div>
         ) : (
           <>
@@ -510,7 +510,7 @@ export default function AdminReminders() {
                   <tr style={{ background: isDark ? '#0f172a' : '#f8fafc',
                     borderBottom:`1px solid ${brd}` }}>
                     {['№','Rasm','Shaxs','Eslatma turi','Sana','Izoh','Holati','Amallar'].map(h => (
-                      <th key={h} style={{ padding:'10px 12px', textAlign:'left', fontSize:10,
+                      <th key={h} style={{ padding:'10px 12px', textAlign:'left', fontSize:'calc(10px * var(--fs, 1))',
                         fontWeight:800, color:txt2, textTransform:'uppercase', letterSpacing:'0.06em',
                         whiteSpace:'nowrap' }}>{h}</th>
                     ))}
@@ -526,14 +526,14 @@ export default function AdminReminders() {
                         onMouseEnter={e => e.currentTarget.style.background = isDark ? '#334155' : '#f8fafc'}
                         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
                         <td style={{ padding:'10px 12px' }}>
-                          <span style={{ width:24, height:24, borderRadius:'50%', fontSize:11,
+                          <span style={{ width:24, height:24, borderRadius:'50%', fontSize:'calc(11px * var(--fs, 1))',
                             fontWeight:800, color:txt2, background: isDark?'#334155':'#f1f5f9',
                             display:'flex', alignItems:'center', justifyContent:'center' }}>{i+1}</span>
                         </td>
                         <td style={{ padding:'10px 8px' }}>
                           <div style={{ width:36, height:36, borderRadius:10, overflow:'hidden',
                             display:'flex', alignItems:'center', justifyContent:'center',
-                            color:'white', fontSize:14, fontWeight:800,
+                            color:'white', fontSize:'calc(14px * var(--fs, 1))', fontWeight:800,
                             background: r.person_gender==='male'
                               ? 'linear-gradient(135deg,#3b82f6,#6366f1)'
                               : 'linear-gradient(135deg,#ec4899,#db2777)' }}>
@@ -543,31 +543,31 @@ export default function AdminReminders() {
                           </div>
                         </td>
                         <td style={{ padding:'10px 12px' }}>
-                          <span style={{ fontSize:13, fontWeight:700, color:txt1 }}>{r.person_name}</span>
+                          <span style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:700, color:txt1 }}>{r.person_name}</span>
                         </td>
                         <td style={{ padding:'10px 12px' }}>
-                          <span style={{ padding:'4px 10px', borderRadius:20, fontSize:11, fontWeight:700,
+                          <span style={{ padding:'4px 10px', borderRadius:20, fontSize:'calc(11px * var(--fs, 1))', fontWeight:700,
                             background: (typeOpt?.color || '#6366f1') + '18',
                             color: typeOpt?.color || '#6366f1' }}>
                             {typeOpt?.icon} {r.type_display}
                           </span>
                         </td>
                         <td style={{ padding:'10px 12px' }}>
-                          <div style={{ fontSize:12, fontWeight:700, color:txt1 }}>{fmtDate(r.date)}</div>
+                          <div style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, color:txt1 }}>{fmtDate(r.date)}</div>
                           {r.days_until != null && (
-                            <div style={{ marginTop:3, padding:'2px 7px', borderRadius:10, fontSize:10,
+                            <div style={{ marginTop:3, padding:'2px 7px', borderRadius:10, fontSize:'calc(10px * var(--fs, 1))',
                               fontWeight:700, display:'inline-block',
                               background:dc.bg, color:dc.color }}>📅 {dc.text}</div>
                           )}
                         </td>
                         <td style={{ padding:'10px 12px' }}>
-                          <span style={{ fontSize:11, color:txt2, maxWidth:140,
+                          <span style={{ fontSize:'calc(11px * var(--fs, 1))', color:txt2, maxWidth:140,
                             overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', display:'block' }}>
                             {r.note || '—'}
                           </span>
                         </td>
                         <td style={{ padding:'10px 12px' }}>
-                          <span style={{ padding:'4px 10px', borderRadius:20, fontSize:11, fontWeight:700,
+                          <span style={{ padding:'4px 10px', borderRadius:20, fontSize:'calc(11px * var(--fs, 1))', fontWeight:700,
                             background: r.is_active ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.1)',
                             color: r.is_active ? '#10b981' : '#ef4444' }}>
                             {r.is_active ? '✅ Aktiv' : '❌ Nofaol'}
@@ -578,12 +578,12 @@ export default function AdminReminders() {
                             <button onClick={() => { setEditing(r); setShowModal(true) }}
                               style={{ width:30, height:30, borderRadius:8, border:'none',
                                 background:'rgba(245,158,11,0.1)', color:'#d97706',
-                                cursor:'pointer', fontSize:13,
+                                cursor:'pointer', fontSize:'calc(13px * var(--fs, 1))',
                                 display:'flex', alignItems:'center', justifyContent:'center' }}>✏️</button>
                             <button onClick={() => handleDelete(r.id)}
                               style={{ width:30, height:30, borderRadius:8, border:'none',
                                 background:'rgba(239,68,68,0.1)', color:'#ef4444',
-                                cursor:'pointer', fontSize:13,
+                                cursor:'pointer', fontSize:'calc(13px * var(--fs, 1))',
                                 display:'flex', alignItems:'center', justifyContent:'center' }}>🗑️</button>
                           </div>
                         </td>

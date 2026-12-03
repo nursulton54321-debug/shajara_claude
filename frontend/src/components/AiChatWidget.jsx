@@ -350,7 +350,7 @@ export default function AiChatWidget() {
           width: 38, height: 38, borderRadius: '50%',
           border: `1.5px dashed ${isDark ? '#334155' : '#e2e8f0'}`,
           background: isDark ? '#1e293b' : '#f8fafc',
-          cursor: 'pointer', fontSize: 16,
+          cursor: 'pointer', fontSize: 'calc(16px * var(--fs, 1))',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           color: muted, transition: 'all 0.2s',
           opacity: 0.5,
@@ -393,7 +393,7 @@ export default function AiChatWidget() {
               width: 20, height: 20, borderRadius: '50%', border: 'none',
               background: 'transparent',
               color: isDark ? '#64748b' : '#9ca3af',
-              fontSize: 13, cursor: 'pointer', fontWeight: 700,
+              fontSize: 'calc(13px * var(--fs, 1))', cursor: 'pointer', fontWeight: 700,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               lineHeight: 1, padding: 0,
               transition: 'color 0.15s',
@@ -408,10 +408,10 @@ export default function AiChatWidget() {
                 width: 26, height: 26, borderRadius: 8, flexShrink: 0,
                 background: isDark ? 'rgba(99,102,241,0.15)' : '#f0f0ff',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 14, marginTop: 1,
+                fontSize: 'calc(14px * var(--fs, 1))', marginTop: 1,
               }}>💬</div>
               <p style={{
-                fontSize: 13.5, fontWeight: 500, lineHeight: 1.55,
+                fontSize: 'calc(13.5px * var(--fs, 1))', fontWeight: 500, lineHeight: 1.55,
                 color: isDark ? '#e2e8f0' : '#1f2937',
                 margin: 0, whiteSpace: 'pre-line', paddingRight: 16,
               }}>
@@ -503,7 +503,7 @@ export default function AiChatWidget() {
               position: 'absolute', top: 2, right: 2,
               width: 12, height: 12, borderRadius: '50%',
               background: '#f97316', border: '2px solid white',
-              fontSize: 7, color: 'white', fontWeight: 900,
+              fontSize: 'calc(7px * var(--fs, 1))', color: 'white', fontWeight: 900,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}>{messages.length > 9 ? '9+' : messages.length}</span>
           )}
@@ -537,12 +537,12 @@ export default function AiChatWidget() {
             <div style={{
               width: 36, height: 36, borderRadius: 12, flexShrink: 0,
               background: 'rgba(255,255,255,0.2)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(18px * var(--fs, 1))',
               boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
             }}>🤖</div>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 14, fontWeight: 800, color: 'white' }}>Shajara AI</div>
-              <div style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.75)', display: 'flex', alignItems: 'center', gap: 5 }}>
+              <div style={{ fontSize: 'calc(14px * var(--fs, 1))', fontWeight: 800, color: 'white' }}>Shajara AI</div>
+              <div style={{ fontSize: 'calc(10.5px * var(--fs, 1))', color: 'rgba(255,255,255,0.75)', display: 'flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#4ade80', display: 'inline-block' }} />
                 Gemini · {currentPage}
               </div>
@@ -555,7 +555,7 @@ export default function AiChatWidget() {
               style={{
                 width: 30, height: 30, borderRadius: 9, border: 'none', cursor: 'pointer',
                 background: showSettings ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.15)',
-                color: 'white', fontSize: 14,
+                color: 'white', fontSize: 'calc(14px * var(--fs, 1))',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>⚙️</button>
 
@@ -565,7 +565,7 @@ export default function AiChatWidget() {
               title="Yopish"
               style={{
                 width: 30, height: 30, borderRadius: 9, border: 'none', cursor: 'pointer',
-                background: 'rgba(255,255,255,0.15)', color: 'white', fontSize: 16,
+                background: 'rgba(255,255,255,0.15)', color: 'white', fontSize: 'calc(16px * var(--fs, 1))',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>−</button>
           </div>
@@ -577,7 +577,7 @@ export default function AiChatWidget() {
               background: isDark ? '#1e1b4b' : '#f5f3ff',
               display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0,
             }}>
-              <div style={{ fontSize: 11, fontWeight: 800, color: '#6366f1', letterSpacing: '0.06em' }}>
+              <div style={{ fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 800, color: '#6366f1', letterSpacing: '0.06em' }}>
                 ⚙️ AI SOZLAMALAR
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
@@ -586,7 +586,7 @@ export default function AiChatWidget() {
                   style={{
                     flex: 1, padding: '6px 10px', borderRadius: 9, border: '1.5px solid #e2e8f0',
                     background: isDark ? '#1e293b' : 'white', cursor: 'pointer',
-                    fontSize: 11.5, fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b',
+                    fontSize: 'calc(11.5px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b',
                   }}>
                   🗑️ Tarixni tozalash
                 </button>
@@ -595,12 +595,12 @@ export default function AiChatWidget() {
                   style={{
                     flex: 1, padding: '6px 10px', borderRadius: 9, border: '1.5px solid #fca5a5',
                     background: isDark ? '#450a0a' : '#fee2e2', cursor: 'pointer',
-                    fontSize: 11.5, fontWeight: 700, color: '#ef4444',
+                    fontSize: 'calc(11.5px * var(--fs, 1))', fontWeight: 700, color: '#ef4444',
                   }}>
                   ⛔ AI o'chirish
                 </button>
               </div>
-              <div style={{ fontSize: 10, color: muted }}>
+              <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: muted }}>
                 AI o'chirilganda barcha sahifalarda ko'rinmaydi.
               </div>
             </div>
@@ -613,11 +613,11 @@ export default function AiChatWidget() {
           }}>
             {messages.length === 0 && !loading && (
               <div style={{ textAlign: 'center', padding: '30px 10px' }}>
-                <div style={{ fontSize: 36, marginBottom: 8 }}>🤖</div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: text, marginBottom: 4 }}>
+                <div style={{ fontSize: 'calc(36px * var(--fs, 1))', marginBottom: 8 }}>🤖</div>
+                <div style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 700, color: text, marginBottom: 4 }}>
                   Salom! Men Shajara AI yordamchisiman
                 </div>
-                <div style={{ fontSize: 12, color: muted }}>Savollaringizni bering</div>
+                <div style={{ fontSize: 'calc(12px * var(--fs, 1))', color: muted }}>Savollaringizni bering</div>
               </div>
             )}
 
@@ -634,7 +634,7 @@ export default function AiChatWidget() {
                       width: 26, height: 26, borderRadius: 8, flexShrink: 0,
                       background: 'linear-gradient(135deg,#6366f1,#7c3aed)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 13, boxShadow: '0 2px 6px rgba(99,102,241,0.35)',
+                      fontSize: 'calc(13px * var(--fs, 1))', boxShadow: '0 2px 6px rgba(99,102,241,0.35)',
                     }}>🤖</div>
                   )}
 
@@ -646,7 +646,7 @@ export default function AiChatWidget() {
                     color: isUser ? 'white' : text,
                     borderRadius: isUser ? '16px 4px 16px 16px' : '4px 16px 16px 16px',
                     padding: '9px 13px',
-                    fontSize: 13, lineHeight: 1.55,
+                    fontSize: 'calc(13px * var(--fs, 1))', lineHeight: 1.55,
                     boxShadow: isUser
                       ? '0 3px 10px rgba(99,102,241,0.35)'
                       : '0 1px 4px rgba(0,0,0,0.06)',
@@ -669,7 +669,7 @@ export default function AiChatWidget() {
 
                     {/* Time */}
                     <div style={{
-                      fontSize: 9, marginTop: 4, textAlign: 'right',
+                      fontSize: 'calc(9px * var(--fs, 1))', marginTop: 4, textAlign: 'right',
                       color: isUser ? 'rgba(255,255,255,0.65)' : muted,
                     }}>
                       {fmtTime(m.ts)}
@@ -688,7 +688,7 @@ export default function AiChatWidget() {
                       padding: '5px 11px', borderRadius: 20,
                       border: `1.5px solid ${isDark ? '#334155' : '#e2e8f0'}`,
                       background: 'transparent', cursor: 'pointer',
-                      fontSize: 11.5, color: isDark ? '#a5b4fc' : '#6366f1', fontWeight: 600,
+                      fontSize: 'calc(11.5px * var(--fs, 1))', color: isDark ? '#a5b4fc' : '#6366f1', fontWeight: 600,
                       transition: 'all 0.15s',
                     }}
                     onMouseEnter={e => { e.currentTarget.style.background = isDark ? '#1e1b4b' : '#eef2ff' }}
@@ -722,7 +722,7 @@ export default function AiChatWidget() {
                     ? 'linear-gradient(135deg,#6366f1,#7c3aed)'
                     : (isDark ? '#334155' : '#f1f5f9'),
                   color: location.pathname === path ? 'white' : muted,
-                  fontSize: 10.5, fontWeight: 600, cursor: 'pointer',
+                  fontSize: 'calc(10.5px * var(--fs, 1))', fontWeight: 600, cursor: 'pointer',
                   flexShrink: 0, transition: 'all 0.15s',
                 }}>
                 {label}
@@ -749,7 +749,7 @@ export default function AiChatWidget() {
                 flex: 1, padding: '9px 12px', borderRadius: 14,
                 border: `1.5px solid ${input ? '#6366f1' : border}`,
                 background: isDark ? '#0f172a' : '#f8fafc',
-                color: text, fontSize: 13, outline: 'none',
+                color: text, fontSize: 'calc(13px * var(--fs, 1))', outline: 'none',
                 resize: 'none', fontFamily: 'inherit', lineHeight: 1.4,
                 maxHeight: 90, overflowY: 'auto',
                 transition: 'border-color 0.15s',
@@ -769,7 +769,7 @@ export default function AiChatWidget() {
                   ? (isDark ? '#334155' : '#e2e8f0')
                   : 'linear-gradient(135deg,#6366f1,#7c3aed)',
                 color: !input.trim() || loading ? muted : 'white',
-                fontSize: 16, flexShrink: 0,
+                fontSize: 'calc(16px * var(--fs, 1))', flexShrink: 0,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 boxShadow: !input.trim() || loading ? 'none' : '0 3px 10px rgba(99,102,241,0.4)',
                 transition: 'all 0.15s',

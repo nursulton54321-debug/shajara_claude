@@ -56,28 +56,28 @@ function StatPanel({ accent, title, count, pct, sub1label, sub1val, sub2label, s
     }}>
       {/* Row 1: title + count + pct */}
       <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:5 }}>
-        <span style={{ fontSize:9, fontWeight:700, textTransform:'uppercase',
+        <span style={{ fontSize:'calc(9px * var(--fs, 1))', fontWeight:700, textTransform:'uppercase',
           letterSpacing:'0.05em', color: isDark?'#94a3b8':'#64748b', whiteSpace:'nowrap' }}>
           {title}
         </span>
         <span style={{
-          fontSize:22, fontWeight:900, lineHeight:1,
+          fontSize:'calc(22px * var(--fs, 1))', fontWeight:900, lineHeight:1,
           background:`linear-gradient(135deg,${accent},${accent}aa)`,
           WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent',
           letterSpacing:'-0.5px',
         }}>{count}</span>
-        <span style={{ fontSize:9, color: isDark?'#64748b':'#94a3b8' }}>nafar</span>
-        <span style={{ marginLeft:'auto', fontSize:18, fontWeight:900, color:accent }}>{pct}%</span>
+        <span style={{ fontSize:'calc(9px * var(--fs, 1))', color: isDark?'#64748b':'#94a3b8' }}>nafar</span>
+        <span style={{ marginLeft:'auto', fontSize:'calc(18px * var(--fs, 1))', fontWeight:900, color:accent }}>{pct}%</span>
       </div>
       {/* Row 2: erkak / ayol / extra */}
       <div style={{ display:'flex', alignItems:'center', gap:8,
         borderTop:`1px solid ${divider}`, paddingTop:5 }}>
-        <span style={{ fontSize:9, color: isDark?'#64748b':'#94a3b8' }}>{sub1label}</span>
-        <span style={{ fontSize:14, fontWeight:900, color:accent }}>{sub1val}</span>
-        <span style={{ fontSize:9, color: isDark?'#64748b':'#94a3b8', marginLeft:4 }}>{sub2label}</span>
-        <span style={{ fontSize:14, fontWeight:900, color:accent }}>{sub2val}</span>
+        <span style={{ fontSize:'calc(9px * var(--fs, 1))', color: isDark?'#64748b':'#94a3b8' }}>{sub1label}</span>
+        <span style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:900, color:accent }}>{sub1val}</span>
+        <span style={{ fontSize:'calc(9px * var(--fs, 1))', color: isDark?'#64748b':'#94a3b8', marginLeft:4 }}>{sub2label}</span>
+        <span style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:900, color:accent }}>{sub2val}</span>
         {extra && (
-          <span style={{ marginLeft:'auto', fontSize:9, color:accent, fontWeight:700,
+          <span style={{ marginLeft:'auto', fontSize:'calc(9px * var(--fs, 1))', color:accent, fontWeight:700,
             background:`${accent}18`, borderRadius:5, padding:'2px 5px', whiteSpace:'nowrap' }}>
             {extra}
           </span>
@@ -92,39 +92,39 @@ function StatPanel({ accent, title, count, pct, sub1label, sub1val, sub2label, s
       minWidth: 158, boxShadow: `0 8px 32px ${accent}44`,
       backdropFilter: 'blur(18px)', textAlign: 'center',
     }}>
-      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em',
+      <div style={{ fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 700, letterSpacing: '0.08em',
         textTransform: 'uppercase', color: isDark ? '#94a3b8' : '#64748b', marginBottom: 8 }}>
         {title}
       </div>
       <div style={{
-        fontSize: 52, fontWeight: 900, lineHeight: 1,
+        fontSize: 'calc(52px * var(--fs, 1))', fontWeight: 900, lineHeight: 1,
         background: `linear-gradient(135deg,${accent},${accent}aa)`,
         WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
         letterSpacing: '-2px',
       }}>
         {count}
       </div>
-      <div style={{ fontSize: 11, color: isDark ? '#64748b' : '#94a3b8', marginTop: 4, fontWeight: 600 }}>nafar</div>
+      <div style={{ fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', marginTop: 4, fontWeight: 600 }}>nafar</div>
       <div style={{ margin: '10px 0 8px', padding: '8px 0', borderTop: `1px solid ${divider}`,
-        fontSize: 26, fontWeight: 900, color: accent }}>
+        fontSize: 'calc(26px * var(--fs, 1))', fontWeight: 900, color: accent }}>
         {pct}%
       </div>
-      <div style={{ fontSize: 10, color: isDark ? '#64748b' : '#94a3b8', fontWeight: 600, marginBottom: 10 }}>
+      <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', fontWeight: 600, marginBottom: 10 }}>
         jami oiladan
       </div>
       <div style={{ borderTop: `1px solid ${divider}`, paddingTop: 10, display: 'flex', justifyContent: 'space-around' }}>
         <div>
-          <div style={{ fontSize: 10, color: isDark ? '#64748b' : '#94a3b8', marginBottom: 3 }}>{sub1label}</div>
-          <div style={{ fontSize: 20, fontWeight: 900, color: accent }}>{sub1val}</div>
+          <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', marginBottom: 3 }}>{sub1label}</div>
+          <div style={{ fontSize: 'calc(20px * var(--fs, 1))', fontWeight: 900, color: accent }}>{sub1val}</div>
         </div>
         <div style={{ width: 1, background: divider }} />
         <div>
-          <div style={{ fontSize: 10, color: isDark ? '#64748b' : '#94a3b8', marginBottom: 3 }}>{sub2label}</div>
-          <div style={{ fontSize: 20, fontWeight: 900, color: accent }}>{sub2val}</div>
+          <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', marginBottom: 3 }}>{sub2label}</div>
+          <div style={{ fontSize: 'calc(20px * var(--fs, 1))', fontWeight: 900, color: accent }}>{sub2val}</div>
         </div>
       </div>
       {extra && (
-        <div style={{ marginTop: 10, fontSize: 11, color: accent, fontWeight: 700,
+        <div style={{ marginTop: 10, fontSize: 'calc(11px * var(--fs, 1))', color: accent, fontWeight: 700,
           background: `${accent}18`, borderRadius: 8, padding: '4px 8px' }}>
           {extra}
         </div>
@@ -211,7 +211,7 @@ function PersonNode({ data }) {
                 width: 64, height: 64, borderRadius: 14, overflow: 'hidden', flexShrink: 0,
                 border: `2px solid ${accent}`,
                 background: `linear-gradient(135deg,${gFrom},${gTo})`,
-                display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(32px * var(--fs, 1))',
                 boxShadow: `0 4px 14px ${accent}38`,
               }}>
                 {data.photo_url
@@ -220,7 +220,7 @@ function PersonNode({ data }) {
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{
-                  fontWeight: 800, fontSize: 13.5,
+                  fontWeight: 800, fontSize: 'calc(13.5px * var(--fs, 1))',
                   color: isDark ? '#f1f5f9' : '#0f172a',
                   lineHeight: 1.25, marginBottom: 5, wordBreak: 'break-word',
                 }}>
@@ -230,19 +230,19 @@ function PersonNode({ data }) {
                   <div style={{
                     display: 'inline-flex', alignItems: 'center',
                     background: `${accent}22`, borderRadius: 8, padding: '2px 9px',
-                    fontSize: 12.5, fontWeight: 800, color: accent2,
+                    fontSize: 'calc(12.5px * var(--fs, 1))', fontWeight: 800, color: accent2,
                   }}>{ageNow} yosh</div>
                 )}
                 {dead && ageAtDeath != null && (
                   <div style={{
                     display: 'inline-flex', alignItems: 'center', gap: 4,
                     background: 'rgba(100,116,139,0.15)', borderRadius: 8, padding: '2px 9px',
-                    fontSize: 11.5, fontWeight: 700, color: '#94a3b8',
+                    fontSize: 'calc(11.5px * var(--fs, 1))', fontWeight: 700, color: '#94a3b8',
                   }}>🌿 {ageAtDeath} yoshida vafot etdi</div>
                 )}
                 {/* Gender badge */}
                 <div style={{
-                  marginTop: 5, fontSize: 10, fontWeight: 600,
+                  marginTop: 5, fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 600,
                   color: isDark ? '#64748b' : '#94a3b8',
                 }}>
                   {male ? '♂ Erkak' : '♀ Ayol'}
@@ -259,19 +259,19 @@ function PersonNode({ data }) {
             }}>
               {data.birth_date && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: 13, width: 18, textAlign: 'center', flexShrink: 0 }}>🐣</span>
+                  <span style={{ fontSize: 'calc(13px * var(--fs, 1))', width: 18, textAlign: 'center', flexShrink: 0 }}>🐣</span>
                   <div>
-                    <div style={{ fontSize: 9.5, color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Tug'ilgan sana</div>
-                    <div style={{ fontSize: 11.5, color: isDark ? '#cbd5e1' : '#334155', fontWeight: 600 }}>{fmtDate(data.birth_date)}</div>
+                    <div style={{ fontSize: 'calc(9.5px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Tug'ilgan sana</div>
+                    <div style={{ fontSize: 'calc(11.5px * var(--fs, 1))', color: isDark ? '#cbd5e1' : '#334155', fontWeight: 600 }}>{fmtDate(data.birth_date)}</div>
                   </div>
                 </div>
               )}
               {dead && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: 13, width: 18, textAlign: 'center', flexShrink: 0 }}>🌿</span>
+                  <span style={{ fontSize: 'calc(13px * var(--fs, 1))', width: 18, textAlign: 'center', flexShrink: 0 }}>🌿</span>
                   <div>
-                    <div style={{ fontSize: 9.5, color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Vafot etgan</div>
-                    <div style={{ fontSize: 11.5, color: isDark ? '#cbd5e1' : '#334155', fontWeight: 600 }}>
+                    <div style={{ fontSize: 'calc(9.5px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Vafot etgan</div>
+                    <div style={{ fontSize: 'calc(11.5px * var(--fs, 1))', color: isDark ? '#cbd5e1' : '#334155', fontWeight: 600 }}>
                       {data.death_date ? fmtDate(data.death_date) : 'Sana noma\'lum'}
                     </div>
                   </div>
@@ -279,28 +279,28 @@ function PersonNode({ data }) {
               )}
               {!dead && ageNow != null && data.birth_date && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: 13, width: 18, textAlign: 'center', flexShrink: 0 }}>🎂</span>
+                  <span style={{ fontSize: 'calc(13px * var(--fs, 1))', width: 18, textAlign: 'center', flexShrink: 0 }}>🎂</span>
                   <div>
-                    <div style={{ fontSize: 9.5, color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Yoshi</div>
-                    <div style={{ fontSize: 11.5, color: isDark ? '#cbd5e1' : '#334155', fontWeight: 600 }}>{ageNow} yosh</div>
+                    <div style={{ fontSize: 'calc(9.5px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Yoshi</div>
+                    <div style={{ fontSize: 'calc(11.5px * var(--fs, 1))', color: isDark ? '#cbd5e1' : '#334155', fontWeight: 600 }}>{ageNow} yosh</div>
                   </div>
                 </div>
               )}
               {data.birth_place && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: 13, width: 18, textAlign: 'center', flexShrink: 0 }}>📍</span>
+                  <span style={{ fontSize: 'calc(13px * var(--fs, 1))', width: 18, textAlign: 'center', flexShrink: 0 }}>📍</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 9.5, color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Tug'ilgan joy</div>
-                    <div style={{ fontSize: 11.5, color: isDark ? '#cbd5e1' : '#334155', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{data.birth_place}</div>
+                    <div style={{ fontSize: 'calc(9.5px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Tug'ilgan joy</div>
+                    <div style={{ fontSize: 'calc(11.5px * var(--fs, 1))', color: isDark ? '#cbd5e1' : '#334155', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{data.birth_place}</div>
                   </div>
                 </div>
               )}
               {data.notes && (
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                  <span style={{ fontSize: 13, width: 18, textAlign: 'center', flexShrink: 0 }}>📝</span>
+                  <span style={{ fontSize: 'calc(13px * var(--fs, 1))', width: 18, textAlign: 'center', flexShrink: 0 }}>📝</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 9.5, color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Eslatma</div>
-                    <div style={{ fontSize: 11, color: isDark ? '#94a3b8' : '#64748b', lineHeight: 1.4,
+                    <div style={{ fontSize: 'calc(9.5px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Eslatma</div>
+                    <div style={{ fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#94a3b8' : '#64748b', lineHeight: 1.4,
                       overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
                     }}>{data.notes}</div>
                   </div>
@@ -317,7 +317,7 @@ function PersonNode({ data }) {
               ? (isDark ? 'rgba(71,85,105,0.15)' : 'rgba(241,245,249,0.9)')
               : (isDark ? `${accent}12` : `${accent}0e`),
           }}>
-            <span style={{ fontSize: 11, fontWeight: 700, color: dead ? '#94a3b8' : accent2, letterSpacing: '0.03em' }}>
+            <span style={{ fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 700, color: dead ? '#94a3b8' : accent2, letterSpacing: '0.03em' }}>
               👆 Batafsil ko'rish uchun bosing
             </span>
           </div>
@@ -333,7 +333,7 @@ function PersonNode({ data }) {
             position: 'absolute', bottom: -10, right: 8, zIndex: 40,
             display: 'flex', alignItems: 'center', gap: 4,
             padding: '3px 10px', borderRadius: 20, border: 'none', cursor: 'pointer',
-            fontSize: 10.5, fontWeight: 800,
+            fontSize: 'calc(10.5px * var(--fs, 1))', fontWeight: 800,
             background: data.isFocused
               ? 'linear-gradient(135deg,#f59e0b,#d97706)'
               : 'linear-gradient(135deg,#1e293b,#334155)',
@@ -353,7 +353,7 @@ function PersonNode({ data }) {
           position: 'absolute', top: -10, left: -10, zIndex: 30,
           width: 22, height: 22, borderRadius: '50%',
           background: 'linear-gradient(135deg,#f97316,#ea580c)',
-          color: 'white', fontSize: 9.5, fontWeight: 900,
+          color: 'white', fontSize: 'calc(9.5px * var(--fs, 1))', fontWeight: 900,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           border: '2px solid white', boxShadow: '0 2px 8px rgba(249,115,22,0.55)',
         }}>{data.child_number}</div>
@@ -418,7 +418,7 @@ function PersonNode({ data }) {
               ? (isDark ? '#1e293b' : '#f1f5f9')
               : `linear-gradient(135deg,${accent}22,${gFrom})`,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 20, flexShrink: 0,
+            fontSize: 'calc(20px * var(--fs, 1))', flexShrink: 0,
             boxShadow: showGray ? 'none' : `0 0 0 3px ${accent}22`,
           }}>
             {data.photo_url
@@ -429,7 +429,7 @@ function PersonNode({ data }) {
             <div style={{
               position: 'absolute', bottom: -2, right: 6,
               background: 'linear-gradient(135deg,#64748b,#475569)',
-              color: 'white', fontSize: 7, fontWeight: 900,
+              color: 'white', fontSize: 'calc(7px * var(--fs, 1))', fontWeight: 900,
               padding: '1px 4px', borderRadius: 5,
               border: '1.5px solid white', letterSpacing: '0.02em',
             }}>🌿</div>
@@ -440,7 +440,7 @@ function PersonNode({ data }) {
         <div style={{ flex: 1, minWidth: 0, paddingRight: 10, position: 'relative', zIndex: 1 }}>
           {/* Last name */}
           <div style={{
-            fontSize: 10, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase',
+            fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase',
             color: showGray ? (isDark ? '#64748b' : '#94a3b8') : accent2,
             lineHeight: 1, marginBottom: 2,
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -448,7 +448,7 @@ function PersonNode({ data }) {
           {/* First name */}
           {firstName && (
             <div style={{
-              fontSize: 12, fontWeight: 700,
+              fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 700,
               color: isDark ? '#e2e8f0' : '#1e293b',
               lineHeight: 1.2, marginBottom: 4,
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -457,7 +457,7 @@ function PersonNode({ data }) {
           {/* Age / death info */}
           {dead ? (
             <div style={{
-              fontSize: 10, color: isDark ? '#64748b' : '#94a3b8', fontWeight: 500,
+              fontSize: 'calc(10px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', fontWeight: 500,
               display: 'flex', alignItems: 'center', gap: 3,
             }}>
               {ageAtDeath != null ? `${ageAtDeath} yil yashadi` : '🌿 Vafot etgan'}
@@ -467,14 +467,14 @@ function PersonNode({ data }) {
               <div style={{
                 display: 'inline-flex', alignItems: 'center',
                 background: `${accent}18`, borderRadius: 6,
-                padding: '1.5px 7px', fontSize: 11, fontWeight: 800, color: accent2,
+                padding: '1.5px 7px', fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 800, color: accent2,
               }}>{ageNow} yosh</div>
             )
           )}
           {/* Date row */}
           {data.birth_date && (
             <div style={{
-              fontSize: 9, color: isDark ? '#475569' : '#94a3b8', marginTop: 3,
+              fontSize: 'calc(9px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8', marginTop: 3,
               letterSpacing: '0.01em',
             }}>
               {fmtDate(data.birth_date)}
@@ -506,7 +506,7 @@ function CoupleNode({ id, data }) {
       <div style={{
         width: CW, height: CW, borderRadius: '50%',
         background: 'linear-gradient(135deg,#f43f5e,#e11d48)',
-        color: 'white', fontSize: 14,
+        color: 'white', fontSize: 'calc(14px * var(--fs, 1))',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         boxShadow: '0 3px 12px rgba(244,63,94,0.55)',
         border: '2.5px solid white', userSelect: 'none',
@@ -555,7 +555,7 @@ function GenLabelNode({ data }) {
     <div style={{
       background: 'linear-gradient(135deg,#6366f1,#7c3aed)',
       color: 'white', padding: '5px 14px',
-      borderRadius: 20, fontSize: 10.5, fontWeight: 700,
+      borderRadius: 20, fontSize: 'calc(10.5px * var(--fs, 1))', fontWeight: 700,
       whiteSpace: 'nowrap', boxShadow: '0 4px 14px rgba(99,102,241,0.38)',
       letterSpacing: '0.05em', border: '1.5px solid rgba(255,255,255,0.3)',
       pointerEvents: 'none',
@@ -1341,27 +1341,27 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
           boxShadow:'0 20px 60px rgba(0,0,0,0.35)', overflow:'hidden',
         }}>
           <div style={{ padding:'20px 22px 16px', background:'linear-gradient(135deg,#6366f1,#7c3aed)', color:'white' }}>
-            <div style={{ fontSize:28, marginBottom:6 }}>🔐</div>
-            <div style={{ fontSize:16, fontWeight:900 }}>Kirish talab qilinadi</div>
-            <div style={{ fontSize:12, opacity:0.82, marginTop:3 }}>
+            <div style={{ fontSize:'calc(28px * var(--fs, 1))', marginBottom:6 }}>🔐</div>
+            <div style={{ fontSize:'calc(16px * var(--fs, 1))', fontWeight:900 }}>Kirish talab qilinadi</div>
+            <div style={{ fontSize:'calc(12px * var(--fs, 1))', opacity:0.82, marginTop:3 }}>
               Tahrirlash uchun tizimga kiring
             </div>
           </div>
           <div style={{ padding:'18px 22px 20px' }}>
-            <div style={{ fontSize:13, color: isDark ? '#94a3b8' : '#64748b', marginBottom:16, lineHeight:1.6 }}>
+            <div style={{ fontSize:'calc(13px * var(--fs, 1))', color: isDark ? '#94a3b8' : '#64748b', marginBottom:16, lineHeight:1.6 }}>
               Shaxs ma'lumotlarini tahrirlash uchun <strong>login va parol</strong> bilan tizimga kirishingiz kerak.
             </div>
             <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
               <button onClick={() => setShowAuthModal(true)}
                 style={{ padding:'11px', borderRadius:12, border:'none', cursor:'pointer',
                   background:'linear-gradient(135deg,#6366f1,#7c3aed)', color:'white',
-                  fontSize:14, fontWeight:800, boxShadow:'0 4px 14px rgba(99,102,241,0.35)' }}>
+                  fontSize:'calc(14px * var(--fs, 1))', fontWeight:800, boxShadow:'0 4px 14px rgba(99,102,241,0.35)' }}>
                 🔑 Tizimga kirish
               </button>
               <button onClick={() => setGuestWarn(false)}
                 style={{ padding:'10px', borderRadius:12, cursor:'pointer',
                   border: isDark ? '1.5px solid #334155' : '1.5px solid #e2e8f0',
-                  background:'transparent', fontSize:13, fontWeight:600,
+                  background:'transparent', fontSize:'calc(13px * var(--fs, 1))', fontWeight:600,
                   color: isDark ? '#94a3b8' : '#64748b' }}>
                 ← Orqaga
               </button>
@@ -1500,7 +1500,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
           <div style={{ display:'flex', justifyContent:'flex-end', padding:'14px 16px 0' }}>
             <button onClick={onClose} style={{
               width:30, height:30, borderRadius:'50%', background:'rgba(255,255,255,0.2)',
-              border:'none', cursor:'pointer', fontSize:14, color:'white',
+              border:'none', cursor:'pointer', fontSize:'calc(14px * var(--fs, 1))', color:'white',
               display:'flex', alignItems:'center', justifyContent:'center',
               transition:'background 0.15s', backdropFilter:'blur(4px)',
             }}
@@ -1517,11 +1517,11 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
               width:90, height:90, borderRadius:22, overflow:'hidden', flexShrink:0,
               border:'3.5px solid rgba(255,255,255,0.5)',
               background:'rgba(255,255,255,0.18)',
-              display:'flex', alignItems:'center', justifyContent:'center', fontSize:44,
+              display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(44px * var(--fs, 1))',
               boxShadow:'0 8px 24px rgba(0,0,0,0.25)',
             }}>
               {loading
-                ? <span style={{ fontSize:28, opacity:0.6 }}>⏳</span>
+                ? <span style={{ fontSize:'calc(28px * var(--fs, 1))', opacity:0.6 }}>⏳</span>
                 : detail?.photo_url
                   ? <img src={detail.photo_url} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
                   : <span>{male ? '👨' : '👩'}</span>}
@@ -1530,32 +1530,32 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
             {/* Name / badges */}
             <div style={{ flex:1, minWidth:0, paddingBottom:4, color:'white' }}>
               {loading ? (
-                <div style={{ opacity:0.5, fontSize:13 }}>Yuklanmoqda...</div>
+                <div style={{ opacity:0.5, fontSize:'calc(13px * var(--fs, 1))' }}>Yuklanmoqda...</div>
               ) : (
                 <>
-                  <div style={{ fontSize:18, fontWeight:900, lineHeight:1.2, marginBottom:6,
+                  <div style={{ fontSize:'calc(18px * var(--fs, 1))', fontWeight:900, lineHeight:1.2, marginBottom:6,
                     textShadow:'0 2px 8px rgba(0,0,0,0.2)' }}>
                     {detail.full_name}
                   </div>
                   <div style={{ display:'flex', flexWrap:'wrap', gap:5 }}>
-                    <span style={{ padding:'2px 10px', borderRadius:20, fontSize:10.5, fontWeight:700,
+                    <span style={{ padding:'2px 10px', borderRadius:20, fontSize:'calc(10.5px * var(--fs, 1))', fontWeight:700,
                       background:'rgba(255,255,255,0.22)', backdropFilter:'blur(4px)' }}>
                       {dead ? '🌿 Vafot etgan' : male ? '👨 Erkak' : '👩 Ayol'}
                     </span>
                     {!dead && detail.age != null && (
-                      <span style={{ padding:'2px 10px', borderRadius:20, fontSize:10.5, fontWeight:700,
+                      <span style={{ padding:'2px 10px', borderRadius:20, fontSize:'calc(10.5px * var(--fs, 1))', fontWeight:700,
                         background:'rgba(255,255,255,0.18)' }}>
                         🎂 {detail.age} yosh
                       </span>
                     )}
                     {dead && detail.birth_date && detail.death_date && (
-                      <span style={{ padding:'2px 10px', borderRadius:20, fontSize:10.5, fontWeight:700,
+                      <span style={{ padding:'2px 10px', borderRadius:20, fontSize:'calc(10.5px * var(--fs, 1))', fontWeight:700,
                         background:'rgba(255,255,255,0.18)' }}>
                         {calcAge(detail.birth_date, detail.death_date)} yosh yashadi
                       </span>
                     )}
                     {detail.child_number && (
-                      <span style={{ padding:'2px 10px', borderRadius:20, fontSize:10.5, fontWeight:700,
+                      <span style={{ padding:'2px 10px', borderRadius:20, fontSize:'calc(10.5px * var(--fs, 1))', fontWeight:700,
                         background:'rgba(255,165,0,0.4)' }}>
                         🔢 {detail.child_number}-farzand
                       </span>
@@ -1568,7 +1568,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
 
           {/* Dates row */}
           {!loading && detail?.birth_date && (
-            <div style={{ display:'flex', gap:16, padding:'10px 20px 8px', color:'rgba(255,255,255,0.85)', fontSize:11.5 }}>
+            <div style={{ display:'flex', gap:16, padding:'10px 20px 8px', color:'rgba(255,255,255,0.85)', fontSize:'calc(11.5px * var(--fs, 1))' }}>
               <span>📅 {fmtDate(detail.birth_date)}{dead && detail.death_date ? ` — ${fmtDate(detail.death_date)}` : ''}</span>
               {detail.phone && <span>📞 {detail.phone}</span>}
             </div>
@@ -1579,7 +1579,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
             <div style={{ display:'flex', padding:'0 8px', marginTop:4 }}>
               {[['info','📋 Ma\'lumot'],['timeline','📅 Tarix']].map(([key, lbl]) => (
                 <button key={key} onClick={() => setTab(key)} style={{
-                  padding:'9px 16px', fontSize:12, fontWeight:700, cursor:'pointer',
+                  padding:'9px 16px', fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, cursor:'pointer',
                   border:'none', background:'transparent', color: tab===key ? 'white' : 'rgba(255,255,255,0.55)',
                   borderBottom: tab===key ? '2.5px solid rgba(255,255,255,0.9)' : '2.5px solid transparent',
                   transition:'all 0.15s', marginBottom:-1,
@@ -1593,17 +1593,17 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
         <div style={{ flex:1, overflowY:'auto', padding:'12px 14px', background: isDark ? '#0f172a' : 'linear-gradient(160deg,#f0f4ff 0%,#fdf4ff 50%,#fff0f8 100%)' }}>
           {loading ? (
             <div style={{ textAlign:'center', padding:'40px 0', color:'#94a3b8' }}>
-              <div style={{ fontSize:40, marginBottom:8, animation:'pulse 1.5s infinite' }}>🌳</div>
-              <div style={{ fontSize:13 }}>Yuklanmoqda...</div>
+              <div style={{ fontSize:'calc(40px * var(--fs, 1))', marginBottom:8, animation:'pulse 1.5s infinite' }}>🌳</div>
+              <div style={{ fontSize:'calc(13px * var(--fs, 1))' }}>Yuklanmoqda...</div>
             </div>
           ) : loadErr ? (
             <div style={{ textAlign:'center', padding:'40px 0', color:'#ef4444' }}>
-              <div style={{ fontSize:40, marginBottom:8 }}>⚠️</div>
-              <div style={{ fontSize:13, fontWeight:700 }}>Ma'lumot yuklanmadi</div>
-              <div style={{ fontSize:11, color:'#94a3b8', marginTop:4 }}>Server bilan aloqada xato yuz berdi</div>
+              <div style={{ fontSize:'calc(40px * var(--fs, 1))', marginBottom:8 }}>⚠️</div>
+              <div style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:700 }}>Ma'lumot yuklanmadi</div>
+              <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:'#94a3b8', marginTop:4 }}>Server bilan aloqada xato yuz berdi</div>
               <button onClick={() => { setLoadErr(false); setLoading(true); getPerson(personId).then(r=>{setDetail(r.data);setLoading(false)}).catch(()=>setLoadErr(true)) }}
                 style={{ marginTop:12, padding:'6px 16px', borderRadius:10, border:'none', cursor:'pointer',
-                  background:'#fef2f2', color:'#dc2626', fontSize:11, fontWeight:700 }}>
+                  background:'#fef2f2', color:'#dc2626', fontSize:'calc(11px * var(--fs, 1))', fontWeight:700 }}>
                 🔄 Qayta urinish
               </button>
             </div>
@@ -1615,7 +1615,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                 <div style={{ background: isDark ? '#1e293b' : 'white', borderRadius:16, padding:'10px 12px',
                   border: isDark ? '1px solid #334155' : '1px solid rgba(99,102,241,0.12)',
                   boxShadow:'0 2px 12px rgba(99,102,241,0.06)' }}>
-                  <div style={{ fontSize:9.5, fontWeight:800, color:'#6366f1', letterSpacing:'0.08em',
+                  <div style={{ fontSize:'calc(9.5px * var(--fs, 1))', fontWeight:800, color:'#6366f1', letterSpacing:'0.08em',
                     marginBottom:8, display:'flex', alignItems:'center', gap:5 }}>
                     <span>👨‍👩‍👦</span> OTA-ONASI
                   </div>
@@ -1630,14 +1630,14 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                         onMouseLeave={e => (e.currentTarget.style.boxShadow='')}>
                         <div style={{ width:44, height:44, borderRadius:14, overflow:'hidden', flexShrink:0,
                           background:'#ddd6fe', border:'2px solid #a5b4fc',
-                          display:'flex', alignItems:'center', justifyContent:'center', fontSize:22 }}>
+                          display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(22px * var(--fs, 1))' }}>
                           {detail.father_photo
                             ? <img src={detail.father_photo} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
                             : '👨'}
                         </div>
                         <div style={{ textAlign:'center' }}>
-                          <div style={{ fontSize:8.5, fontWeight:700, color:'#6366f1', marginBottom:1 }}>OTASI</div>
-                          <div style={{ fontSize:10.5, fontWeight:700, color: isDark ? '#f1f5f9' : '#0f172a', lineHeight:1.2,
+                          <div style={{ fontSize:'calc(8.5px * var(--fs, 1))', fontWeight:700, color:'#6366f1', marginBottom:1 }}>OTASI</div>
+                          <div style={{ fontSize:'calc(10.5px * var(--fs, 1))', fontWeight:700, color: isDark ? '#f1f5f9' : '#0f172a', lineHeight:1.2,
                             maxWidth:110, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                             {detail.father_name}
                           </div>
@@ -1654,14 +1654,14 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                         onMouseLeave={e => (e.currentTarget.style.boxShadow='')}>
                         <div style={{ width:44, height:44, borderRadius:14, overflow:'hidden', flexShrink:0,
                           background:'#fbcfe8', border:'2px solid #f9a8d4',
-                          display:'flex', alignItems:'center', justifyContent:'center', fontSize:22 }}>
+                          display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(22px * var(--fs, 1))' }}>
                           {detail.mother_photo
                             ? <img src={detail.mother_photo} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
                             : '👩'}
                         </div>
                         <div style={{ textAlign:'center' }}>
-                          <div style={{ fontSize:8.5, fontWeight:700, color:'#ec4899', marginBottom:1 }}>ONASI</div>
-                          <div style={{ fontSize:10.5, fontWeight:700, color: isDark ? '#f1f5f9' : '#0f172a', lineHeight:1.2,
+                          <div style={{ fontSize:'calc(8.5px * var(--fs, 1))', fontWeight:700, color:'#ec4899', marginBottom:1 }}>ONASI</div>
+                          <div style={{ fontSize:'calc(10.5px * var(--fs, 1))', fontWeight:700, color: isDark ? '#f1f5f9' : '#0f172a', lineHeight:1.2,
                             maxWidth:110, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                             {detail.mother_name}
                           </div>
@@ -1677,7 +1677,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                 <div style={{ background: isDark ? '#1e293b' : 'white', borderRadius:16, padding:'10px 12px',
                   border: isDark ? '1px solid #334155' : '1px solid rgba(244,63,94,0.15)',
                   boxShadow:'0 2px 12px rgba(244,63,94,0.05)' }}>
-                  <div style={{ fontSize:9.5, fontWeight:800, color:'#f43f5e',
+                  <div style={{ fontSize:'calc(9.5px * var(--fs, 1))', fontWeight:800, color:'#f43f5e',
                     letterSpacing:'0.08em', marginBottom:8, display:'flex', alignItems:'center', gap:5 }}>
                     <span>💍</span>
                     {detail.families.length > 1 ? `OILALARI (${detail.families.length} TA)` : "TURMUSH O'RTOG'I"}
@@ -1703,27 +1703,27 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                           <div style={{ width:40, height:40, borderRadius:12, overflow:'hidden', flexShrink:0,
                             background: pGender==='male' ? '#ddd6fe' : '#fbcfe8',
                             border:`2px solid ${bdr}`,
-                            display:'flex', alignItems:'center', justifyContent:'center', fontSize:18 }}>
+                            display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(18px * var(--fs, 1))' }}>
                             {fam.partner_photo
                               ? <img src={fam.partner_photo} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
                               : <span>{pGender==='male' ? '👨' : '👩'}</span>}
                           </div>
                           <div style={{ flex:1, minWidth:0 }}>
                             <div style={{ display:'flex', alignItems:'center', gap:5 }}>
-                              <div style={{ fontSize:8.5, fontWeight:800, color:clr }}>
+                              <div style={{ fontSize:'calc(8.5px * var(--fs, 1))', fontWeight:800, color:clr }}>
                                 {detail.families.length > 1 ? `${fi+1}-NIKOH` : 'JUFT'}
                               </div>
                               {fam.is_divorced && (
-                                <span style={{ fontSize:8, background:'#fee2e2', color:'#dc2626',
+                                <span style={{ fontSize:'calc(8px * var(--fs, 1))', background:'#fee2e2', color:'#dc2626',
                                   padding:'1px 5px', borderRadius:5, fontWeight:700 }}>Ajralgan</span>
                               )}
                             </div>
-                            <div style={{ fontSize:11.5, fontWeight:700, color: isDark ? '#f1f5f9' : '#0f172a', lineHeight:1.2,
+                            <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', fontWeight:700, color: isDark ? '#f1f5f9' : '#0f172a', lineHeight:1.2,
                               overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                               {fam.partner_name}
                             </div>
                             {fam.wedding_date && (
-                              <div style={{ fontSize:9, color: isDark ? '#64748b' : '#94a3b8', marginTop:1 }}>
+                              <div style={{ fontSize:'calc(9px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', marginTop:1 }}>
                                 💍 {globalFmtDate(fam.wedding_date)}
                                 {fam.divorce_date && ` — 💔 ${globalFmtDate(fam.divorce_date)}`}
                               </div>
@@ -1744,7 +1744,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                 <div style={{ background: isDark ? '#1e293b' : 'white', borderRadius:16, padding:'10px 12px',
                   border: isDark ? '1px solid #334155' : '1px solid rgba(245,158,11,0.15)',
                   boxShadow:'0 2px 12px rgba(245,158,11,0.05)' }}>
-                  <div style={{ fontSize:9.5, fontWeight:800, color:'#d97706', letterSpacing:'0.08em',
+                  <div style={{ fontSize:'calc(9.5px * var(--fs, 1))', fontWeight:800, color:'#d97706', letterSpacing:'0.08em',
                     marginBottom:8, display:'flex', alignItems:'center', gap:5 }}>
                     <span>👶</span> FARZANDLARI ({detail.children.length} TA)
                   </div>
@@ -1771,17 +1771,17 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                           minWidth:26, height:26, borderRadius:8, flexShrink:0,
                           background: c.gender==='male' ? 'linear-gradient(135deg,#6366f1,#8b5cf6)' : 'linear-gradient(135deg,#ec4899,#db2777)',
                           display:'flex', alignItems:'center', justifyContent:'center',
-                          color:'white', fontSize:10, fontWeight:900,
+                          color:'white', fontSize:'calc(10px * var(--fs, 1))', fontWeight:900,
                         }}>
                           {c.child_number || '—'}
                         </div>
                         <div style={{ flex:1, minWidth:0 }}>
-                          <div style={{ fontSize:11.5, fontWeight:700, color: isDark ? '#f1f5f9' : '#0f172a', lineHeight:1.2,
+                          <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', fontWeight:700, color: isDark ? '#f1f5f9' : '#0f172a', lineHeight:1.2,
                             overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                             {c.full_name}
                           </div>
                           {c.birth_date && (
-                            <div style={{ fontSize:9.5, color: isDark ? '#64748b' : '#94a3b8', marginTop:1 }}>
+                            <div style={{ fontSize:'calc(9.5px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', marginTop:1 }}>
                               {fmtDate(c.birth_date)}{c.death_date ? ` — ${fmtDate(c.death_date)}` : ''}
                             </div>
                           )}
@@ -1790,7 +1790,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                           width:32, height:32, borderRadius:10, overflow:'hidden', flexShrink:0,
                           background: c.gender==='male' ? '#ddd6fe' : '#fbcfe8',
                           border:`2px solid ${c.gender==='male' ? '#a5b4fc' : '#f9a8d4'}`,
-                          display:'flex', alignItems:'center', justifyContent:'center', fontSize:16,
+                          display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(16px * var(--fs, 1))',
                         }}>
                           {c.photo_url
                             ? <img src={c.photo_url} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
@@ -1808,9 +1808,9 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
               {/* Bo'sh holat */}
               {!detail.father_name && !detail.mother_name && !detail.families?.length && !detail.children?.length && (
                 <div style={{ textAlign:'center', padding:'24px 0', color:'#94a3b8' }}>
-                  <div style={{ fontSize:36, marginBottom:8 }}>🌱</div>
-                  <div style={{ fontSize:13, fontWeight:600 }}>Oila ma'lumotlari yo'q</div>
-                  <div style={{ fontSize:11, marginTop:4 }}>Tahrirlash orqali qo'shing</div>
+                  <div style={{ fontSize:'calc(36px * var(--fs, 1))', marginBottom:8 }}>🌱</div>
+                  <div style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:600 }}>Oila ma'lumotlari yo'q</div>
+                  <div style={{ fontSize:'calc(11px * var(--fs, 1))', marginTop:4 }}>Tahrirlash orqali qo'shing</div>
                 </div>
               )}
             </div>
@@ -1819,9 +1819,9 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
             <div>
               {timelineEvents.length === 0 ? (
                 <div style={{ textAlign:'center', padding:'28px 0', color:'#94a3b8' }}>
-                  <div style={{ fontSize:36, marginBottom:8 }}>📅</div>
-                  <div style={{ fontSize:13, fontWeight:600 }}>Voqealar yo'q</div>
-                  <div style={{ fontSize:11, marginTop:4 }}>
+                  <div style={{ fontSize:'calc(36px * var(--fs, 1))', marginBottom:8 }}>📅</div>
+                  <div style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:600 }}>Voqealar yo'q</div>
+                  <div style={{ fontSize:'calc(11px * var(--fs, 1))', marginTop:4 }}>
                     Eslatmalar qo'shish uchun admin panelga o'ting
                   </div>
                 </div>
@@ -1871,7 +1871,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                               <div style={{ display:'inline-flex', alignItems:'center', gap:4,
                                 padding:'1px 7px', borderRadius:8,
                                 background:`${ev.color}15`, color:ev.color,
-                                fontSize:10, fontWeight:800 }}>
+                                fontSize:'calc(10px * var(--fs, 1))', fontWeight:800 }}>
                                 📅 {year}
                                 {ev.date && ` · ${fmtDate(ev.date)}`}
                               </div>
@@ -1879,7 +1879,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                                 <div style={{ display:'inline-flex', alignItems:'center',
                                   padding:'1px 8px', borderRadius:8,
                                   background:`${ev.color}22`, color:ev.color,
-                                  fontSize:10, fontWeight:900 }}>
+                                  fontSize:'calc(10px * var(--fs, 1))', fontWeight:900 }}>
                                   {ev.ageAtEvent} yoshida
                                 </div>
                               )}
@@ -1898,14 +1898,14 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                           {/* Sub event date */}
                           {ev.sub && ev.date && (
                             <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:1, flexWrap:'wrap' }}>
-                              <span style={{ fontSize:10, color:'#94a3b8' }}>{fmtDate(ev.date)}</span>
+                              <span style={{ fontSize:'calc(10px * var(--fs, 1))', color:'#94a3b8' }}>{fmtDate(ev.date)}</span>
                               {ev.ageAtEvent != null && ev.ageAtEvent >= 0 && (
-                                <span style={{ fontSize:9, fontWeight:800, color:ev.color, background:`${ev.color}15`, padding:'1px 6px', borderRadius:7 }}>
+                                <span style={{ fontSize:'calc(9px * var(--fs, 1))', fontWeight:800, color:ev.color, background:`${ev.color}15`, padding:'1px 6px', borderRadius:7 }}>
                                   {ev.ageAtEvent} yoshida
                                 </span>
                               )}
                               {ev.ageAtEvent == null && !ev.hideYear && year && (
-                                <span style={{ fontSize:9, color:'#94a3b8', fontWeight:700 }}>{year}</span>
+                                <span style={{ fontSize:'calc(9px * var(--fs, 1))', color:'#94a3b8', fontWeight:700 }}>{year}</span>
                               )}
                             </div>
                           )}
@@ -1920,7 +1920,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
               <div style={{ margin:'8px 0 4px', padding:'10px 14px', borderRadius:12,
                 background: isDark ? '#0f2a1a' : '#f0fdf4',
                 border: isDark ? '1px dashed #166534' : '1px dashed #86efac', textAlign:'center' }}>
-                <div style={{ fontSize:11, color: isDark ? '#4ade80' : '#15803d', fontWeight:600 }}>
+                <div style={{ fontSize:'calc(11px * var(--fs, 1))', color: isDark ? '#4ade80' : '#15803d', fontWeight:600 }}>
                   ➕ Yangi voqea qo'shish uchun Admin paneli → Eslatmalar bo'limiga o'ting
                 </div>
               </div>
@@ -1939,7 +1939,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                 onClick={() => { onFocus(personId); onClose() }}
                 style={{
                   width:'100%', padding:'10px', borderRadius:13, cursor:'pointer',
-                  fontSize:13, fontWeight:800, transition:'all 0.18s',
+                  fontSize:'calc(13px * var(--fs, 1))', fontWeight:800, transition:'all 0.18s',
                   background: isFocused
                     ? 'linear-gradient(135deg,#f59e0b,#d97706)'
                     : (isDark ? 'rgba(245,158,11,0.12)' : '#fffbeb'),
@@ -1955,7 +1955,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
               <button
                 onClick={() => { onClose(); navigate(`/persons/${personId}`) }}
                 style={{ flex:1, padding:'10px', borderRadius:13, border:'none', cursor:'pointer',
-                  background:accentLight, color:accent, fontSize:12.5, fontWeight:700, transition:'all 0.15s' }}
+                  background:accentLight, color:accent, fontSize:'calc(12.5px * var(--fs, 1))', fontWeight:700, transition:'all 0.15s' }}
                 onMouseEnter={e => e.currentTarget.style.opacity='0.8'}
                 onMouseLeave={e => e.currentTarget.style.opacity='1'}>
                 👤 Profil
@@ -1968,7 +1968,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                 style={{
                   flex:2, padding:'10px', borderRadius:13, border:'none', cursor:'pointer',
                   background:`linear-gradient(135deg,${accent},${dead?'#4b5563':male?'#7c3aed':'#db2777'})`,
-                  color:'white', fontSize:12.5, fontWeight:700,
+                  color:'white', fontSize:'calc(12.5px * var(--fs, 1))', fontWeight:700,
                   boxShadow:`0 4px 12px ${accent}50`, transition:'all 0.15s',
                 }}
                 onMouseEnter={e => e.currentTarget.style.opacity='0.9'}
@@ -1979,7 +1979,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                 padding:'10px 14px', borderRadius:13,
                 border: isDark ? '1.5px solid #334155' : '1.5px solid #e2e8f0',
                 background: isDark ? '#0f172a' : 'white',
-                cursor:'pointer', fontSize:12.5, fontWeight:600,
+                cursor:'pointer', fontSize:'calc(12.5px * var(--fs, 1))', fontWeight:600,
                 color: isDark ? '#94a3b8' : '#94a3b8',
               }}>✕</button>
             </div>
@@ -2016,7 +2016,7 @@ function RelRow({ label, name, gender, photo, onClick }) {
         width:40, height:40, borderRadius:12, overflow:'hidden', flexShrink:0,
         background: male ? '#ddd6fe' : '#fbcfe8',
         border:`2px solid ${male ? '#a5b4fc' : '#f9a8d4'}`,
-        display:'flex', alignItems:'center', justifyContent:'center', fontSize:20,
+        display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(20px * var(--fs, 1))',
         boxShadow:`0 2px 8px ${accent}25`,
       }}>
         {photo
@@ -2024,9 +2024,9 @@ function RelRow({ label, name, gender, photo, onClick }) {
           : <span>{male ? '👨' : '👩'}</span>}
       </div>
       <div style={{ flex:1, minWidth:0 }}>
-        <div style={{ fontSize:9.5, fontWeight:700, color:accent,
+        <div style={{ fontSize:'calc(9.5px * var(--fs, 1))', fontWeight:700, color:accent,
           textTransform:'uppercase', letterSpacing:'0.05em', marginBottom:1 }}>{label}</div>
-        <div style={{ fontSize:12.5, fontWeight:700, color: isDark ? '#f1f5f9' : '#0f172a', lineHeight:1.2 }}>{name}</div>
+        <div style={{ fontSize:'calc(12.5px * var(--fs, 1))', fontWeight:700, color: isDark ? '#f1f5f9' : '#0f172a', lineHeight:1.2 }}>{name}</div>
       </div>
       {onClick && (
         <svg width="14" height="14" fill="none" stroke={accent} viewBox="0 0 24 24" style={{ opacity:0.5, flexShrink:0 }}>
@@ -2046,8 +2046,8 @@ function ModalSection({ icon, title, accent, children }) {
       boxShadow:'0 1px 6px rgba(0,0,0,0.05)' }}>
       <div style={{ padding:'8px 12px 6px', display:'flex', alignItems:'center', gap:6,
         borderBottom: isDark ? '1px solid #334155' : '1px solid #f1f5f9' }}>
-        <span style={{ fontSize:13 }}>{icon}</span>
-        <span style={{ fontSize:10, fontWeight:800, color:'#94a3b8',
+        <span style={{ fontSize:'calc(13px * var(--fs, 1))' }}>{icon}</span>
+        <span style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:800, color:'#94a3b8',
           textTransform:'uppercase', letterSpacing:'0.07em' }}>{title}</span>
       </div>
       <div style={{ padding:'10px 12px' }}>{children}</div>
@@ -2060,7 +2060,7 @@ function InfoSection({ icon, title, children }) {
   return (
     <div style={{ background: isDark ? '#0f172a' : '#f8fafc', borderRadius:14, padding:'12px 14px',
       border: isDark ? '1px solid #334155' : '1px solid #f1f5f9' }}>
-      <div style={{ fontSize:11, fontWeight:700, color:'#94a3b8', textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:10 }}>
+      <div style={{ fontSize:'calc(11px * var(--fs, 1))', fontWeight:700, color:'#94a3b8', textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:10 }}>
         {icon} {title}
       </div>
       {children}
@@ -2072,8 +2072,8 @@ function InfoRow({ label, value, color }) {
   const { isDark } = useThemeStore()
   return (
     <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'4px 0' }}>
-      <span style={{ fontSize:12, color: isDark ? '#94a3b8' : '#64748b' }}>{label}</span>
-      <span style={{ fontSize:12, fontWeight:700, color: color || (isDark ? '#f1f5f9' : '#0f172a') }}>{value}</span>
+      <span style={{ fontSize:'calc(12px * var(--fs, 1))', color: isDark ? '#94a3b8' : '#64748b' }}>{label}</span>
+      <span style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, color: color || (isDark ? '#f1f5f9' : '#0f172a') }}>{value}</span>
     </div>
   )
 }
@@ -2118,7 +2118,7 @@ function MobileListView({ rawPersons, onPersonClick, toolbarSearch = '', user })
 
       {/* Result count — faqat qidiruv faol bo'lganda */}
       {activeQ && (
-        <div style={{ fontSize:11.5, color:textSecondary, fontWeight:600 }}>
+        <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', color:textSecondary, fontWeight:600 }}>
           🔍 "{activeQ}" bo'yicha {filtered.length} ta natija
         </div>
       )}
@@ -2126,8 +2126,8 @@ function MobileListView({ rawPersons, onPersonClick, toolbarSearch = '', user })
       {/* Groups */}
       {gens.length === 0 ? (
         <div style={{ textAlign:'center', padding:'40px 0', color:textSecondary }}>
-          <div style={{ fontSize:40, marginBottom:8 }}>🔍</div>
-          <div style={{ fontSize:14, fontWeight:600 }}>Natija topilmadi</div>
+          <div style={{ fontSize:'calc(40px * var(--fs, 1))', marginBottom:8 }}>🔍</div>
+          <div style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:600 }}>Natija topilmadi</div>
         </div>
       ) : gens.map(gen => (
         <div key={gen}>
@@ -2135,7 +2135,7 @@ function MobileListView({ rawPersons, onPersonClick, toolbarSearch = '', user })
           {!q && (
             <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:6 }}>
               <div style={{ height:1, flex:1, background:border }}/>
-              <div style={{ padding:'3px 12px', borderRadius:20, fontSize:11, fontWeight:800,
+              <div style={{ padding:'3px 12px', borderRadius:20, fontSize:'calc(11px * var(--fs, 1))', fontWeight:800,
                 background:'linear-gradient(135deg,#6366f1,#7c3aed)', color:'white',
                 boxShadow:'0 2px 8px rgba(99,102,241,.3)', flexShrink:0 }}>
                 {gen}-avlod · {byGen[gen].length} kishi
@@ -2171,7 +2171,7 @@ function MobileListView({ rawPersons, onPersonClick, toolbarSearch = '', user })
                   {/* Avatar */}
                   <div style={{ width:44, height:44, borderRadius:13, flexShrink:0, overflow:'hidden',
                     border:`2px solid ${accent}`, background: male ? '#eef2ff' : '#fff0f8',
-                    display:'flex', alignItems:'center', justifyContent:'center', fontSize:22,
+                    display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(22px * var(--fs, 1))',
                     position:'relative' }}>
                     {p.photo_url
                       ? <img src={p.photo_url} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt=""/>
@@ -2180,31 +2180,31 @@ function MobileListView({ rawPersons, onPersonClick, toolbarSearch = '', user })
                       <div style={{ position:'absolute', top:-4, right:-4, width:16, height:16,
                         borderRadius:'50%', background:'#6b7280', border:'2px solid white',
                         display:'flex', alignItems:'center', justifyContent:'center',
-                        fontSize:7, color:'white', fontWeight:900 }}>🌿</div>
+                        fontSize:'calc(7px * var(--fs, 1))', color:'white', fontWeight:900 }}>🌿</div>
                     )}
                     {p.child_number && (
                       <div style={{ position:'absolute', bottom:-4, left:-4, width:16, height:16,
                         borderRadius:'50%', background:'#f97316', border:'2px solid white',
                         display:'flex', alignItems:'center', justifyContent:'center',
-                        fontSize:7, color:'white', fontWeight:900 }}>{p.child_number}</div>
+                        fontSize:'calc(7px * var(--fs, 1))', color:'white', fontWeight:900 }}>{p.child_number}</div>
                     )}
                   </div>
 
                   {/* Info */}
                   <div style={{ flex:1, minWidth:0 }}>
-                    <div style={{ fontSize:13.5, fontWeight:800, color:textPrimary,
+                    <div style={{ fontSize:'calc(13.5px * var(--fs, 1))', fontWeight:800, color:textPrimary,
                       lineHeight:1.2, marginBottom:2,
                       overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                       {p.full_name}
                     </div>
                     <div style={{ display:'flex', gap:8, flexWrap:'wrap', alignItems:'center' }}>
                       {p.birth_date && (
-                        <span style={{ fontSize:11, color:textSecondary }}>
+                        <span style={{ fontSize:'calc(11px * var(--fs, 1))', color:textSecondary }}>
                           🎂 {fmtDate(p.birth_date)}{age!=null?` · ${age} yosh`:''}
                         </span>
                       )}
                       {p.birth_place && (
-                        <span style={{ fontSize:11, color:textSecondary }}>
+                        <span style={{ fontSize:'calc(11px * var(--fs, 1))', color:textSecondary }}>
                           📍 {p.birth_place}
                         </span>
                       )}
@@ -2215,7 +2215,7 @@ function MobileListView({ rawPersons, onPersonClick, toolbarSearch = '', user })
                   <div style={{ display:'flex', flexDirection:'column', gap:5, flexShrink:0 }}>
                     <button
                       onClick={e => { e.stopPropagation(); navigate(`/persons/${p.id}/edit`) }}
-                      style={{ padding:'4px 10px', borderRadius:8, fontSize:10.5, fontWeight:700,
+                      style={{ padding:'4px 10px', borderRadius:8, fontSize:'calc(10.5px * var(--fs, 1))', fontWeight:700,
                         border:'none', cursor:'pointer',
                         background:'linear-gradient(135deg,#6366f1,#7c3aed)', color:'white' }}>
                       ✏️ Tahrir
@@ -2233,7 +2233,7 @@ function MobileListView({ rawPersons, onPersonClick, toolbarSearch = '', user })
         <button onClick={() => navigate('/persons/add')}
           style={{ padding:'13px', borderRadius:14, border:'none', cursor:'pointer',
             background:'linear-gradient(135deg,#10b981,#059669)', color:'white',
-            fontSize:14, fontWeight:800, marginTop:4,
+            fontSize:'calc(14px * var(--fs, 1))', fontWeight:800, marginTop:4,
             boxShadow:'0 4px 16px rgba(16,185,129,.35)',
             transition:'all .2s' }}
           onMouseEnter={e => e.currentTarget.style.transform='translateY(-2px)'}
@@ -2263,18 +2263,18 @@ function TreeEmptyState({ navigate, isDark }) {
       <div style={{ textAlign: 'center', maxWidth: 480, padding: '0 24px' }}>
         {/* Animated illustration */}
         <div style={{
-          fontSize: 80, marginBottom: 8,
+          fontSize: 'calc(80px * var(--fs, 1))', marginBottom: 8,
           animation: 'emptyFloat 3s ease-in-out infinite',
           display: 'inline-block',
         }}>🌱</div>
 
         <h2 style={{
-          fontSize: 26, fontWeight: 900, margin: '0 0 10px',
+          fontSize: 'calc(26px * var(--fs, 1))', fontWeight: 900, margin: '0 0 10px',
           color: isDark ? '#f1f5f9' : '#1e293b',
         }}>Shajara hali bo'sh</h2>
 
         <p style={{
-          fontSize: 15, color: isDark ? '#94a3b8' : '#64748b',
+          fontSize: 'calc(15px * var(--fs, 1))', color: isDark ? '#94a3b8' : '#64748b',
           marginBottom: 32, lineHeight: 1.6,
         }}>
           Oila daraxtingizni boshlash uchun birinchi a'zoni qo'shing.<br/>
@@ -2292,15 +2292,15 @@ function TreeEmptyState({ navigate, isDark }) {
               display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
             }}>
               <div style={{
-                width: 42, height: 42, borderRadius: 12, fontSize: 20,
+                width: 42, height: 42, borderRadius: 12, fontSize: 'calc(20px * var(--fs, 1))',
                 background: `${s.color}18`,
                 border: `1.5px solid ${s.color}40`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>{s.icon}</div>
-              <div style={{ fontSize: 12, fontWeight: 800, color: isDark ? '#e2e8f0' : '#1e293b' }}>{s.label}</div>
-              <div style={{ fontSize: 11, color: isDark ? '#64748b' : '#94a3b8', lineHeight: 1.4 }}>{s.desc}</div>
+              <div style={{ fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 800, color: isDark ? '#e2e8f0' : '#1e293b' }}>{s.label}</div>
+              <div style={{ fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', lineHeight: 1.4 }}>{s.desc}</div>
               <div style={{
-                width: 20, height: 20, borderRadius: '50%', fontSize: 11, fontWeight: 900,
+                width: 20, height: 20, borderRadius: '50%', fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 900,
                 background: s.color, color: 'white',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>{i + 1}</div>
@@ -2314,7 +2314,7 @@ function TreeEmptyState({ navigate, isDark }) {
           style={{
             padding: '14px 36px', borderRadius: 16, border: 'none', cursor: 'pointer',
             background: 'linear-gradient(135deg,#6366f1,#7c3aed)',
-            color: 'white', fontSize: 16, fontWeight: 800,
+            color: 'white', fontSize: 'calc(16px * var(--fs, 1))', fontWeight: 800,
             boxShadow: '0 8px 28px rgba(99,102,241,0.45)',
             transition: 'all 0.2s',
           }}
@@ -2324,7 +2324,7 @@ function TreeEmptyState({ navigate, isDark }) {
           ➕ Birinchi a'zoni qo'shish
         </button>
 
-        <div style={{ marginTop: 14, fontSize: 12, color: isDark ? '#64748b' : '#94a3b8' }}>
+        <div style={{ marginTop: 14, fontSize: 'calc(12px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8' }}>
           Yoki <span
             style={{ color: '#6366f1', fontWeight: 700, cursor: 'pointer' }}
             onClick={() => navigate('/persons')}
@@ -2759,9 +2759,9 @@ function TreeFlow({ rawPersons, stats }) {
   if (loading) return (
     <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100%', background:'linear-gradient(135deg,#eef2ff,#fdf4ff)' }}>
       <div style={{ textAlign:'center' }}>
-        <div style={{ fontSize:64, marginBottom:16 }}>🌳</div>
-        <div style={{ color:'#6366f1', fontWeight:700, fontSize:16 }}>Shajara daraxti yuklanmoqda...</div>
-        <div style={{ color:'#94a3b8', fontSize:13, marginTop:4 }}>Iltimos kuting</div>
+        <div style={{ fontSize:'calc(64px * var(--fs, 1))', marginBottom:16 }}>🌳</div>
+        <div style={{ color:'#6366f1', fontWeight:700, fontSize:'calc(16px * var(--fs, 1))' }}>Shajara daraxti yuklanmoqda...</div>
+        <div style={{ color:'#94a3b8', fontSize:'calc(13px * var(--fs, 1))', marginTop:4 }}>Iltimos kuting</div>
       </div>
     </div>
   )
@@ -2843,17 +2843,17 @@ function TreeFlow({ rawPersons, stats }) {
                   width:32, height:32, borderRadius:10, flexShrink:0,
                   background:'rgba(255,255,255,0.13)',
                   display:'flex', alignItems:'center', justifyContent:'center',
-                  fontSize:16, border:'1px solid rgba(255,255,255,0.2)',
+                  fontSize:'calc(16px * var(--fs, 1))', border:'1px solid rgba(255,255,255,0.2)',
                   boxShadow:`0 2px 10px ${glow}`,
                 }}>{icon}</div>
                 <div>
                   <div className="rb-val" style={{
-                    fontSize:20, fontWeight:900, lineHeight:1,
+                    fontSize:'calc(20px * var(--fs, 1))', fontWeight:900, lineHeight:1,
                     letterSpacing:'-0.5px', whiteSpace:'nowrap',
                   }}>
                     {typeof value === 'number' ? <AnimCount to={value} /> : value}{typeof value === 'number' ? suffix : ''}
                   </div>
-                  <div style={{ fontSize:9.5, opacity:0.65, fontWeight:600, marginTop:2, whiteSpace:'nowrap' }}>{label}</div>
+                  <div style={{ fontSize:'calc(9.5px * var(--fs, 1))', opacity:0.65, fontWeight:600, marginTop:2, whiteSpace:'nowrap' }}>{label}</div>
                 </div>
               </div>
             ))}
@@ -2875,13 +2875,13 @@ function TreeFlow({ rawPersons, stats }) {
             }}/>
             <div style={{ textAlign:'center', zIndex:1, maxWidth: 480 }}>
               <div style={{
-                fontSize:13.5, fontWeight:700, lineHeight:1.5,
+                fontSize:'calc(13.5px * var(--fs, 1))', fontWeight:700, lineHeight:1.5,
                 fontStyle:'italic', opacity:0.96,
                 letterSpacing:'0.01em',
                 textShadow:'0 1px 8px rgba(0,0,0,0.3)',
               }}>❝ {quote.text} ❞</div>
               <div style={{
-                fontSize:10.5, opacity:0.58, fontWeight:600, marginTop:4,
+                fontSize:'calc(10.5px * var(--fs, 1))', opacity:0.58, fontWeight:600, marginTop:4,
                 letterSpacing:'0.06em', textTransform:'uppercase',
               }}>{quote.author}</div>
             </div>
@@ -2903,25 +2903,25 @@ function TreeFlow({ rawPersons, stats }) {
               background:'linear-gradient(135deg,rgba(255,255,255,0.26),rgba(255,255,255,0.09))',
               border:'1.5px solid rgba(255,255,255,0.32)',
               display:'flex', alignItems:'center', justifyContent:'center',
-              fontSize:22, boxShadow:'0 5px 18px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.3)',
+              fontSize:'calc(22px * var(--fs, 1))', boxShadow:'0 5px 18px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.3)',
               animation:'treePulse 3.5s ease infinite',
               position:'relative', zIndex:1,
             }}>🌳</div>
             <div style={{ position:'relative', zIndex:1 }}>
               <div style={{
-                fontSize:16, fontWeight:900, color:'white', lineHeight:1.15,
+                fontSize:'calc(16px * var(--fs, 1))', fontWeight:900, color:'white', lineHeight:1.15,
                 letterSpacing:'-0.2px', textShadow:'0 2px 10px rgba(0,0,0,0.4)',
                 whiteSpace:'nowrap',
               }}>
                 Matayev <span style={{
                   background:'linear-gradient(135deg,#fde68a,#fbbf24)',
                   WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent',
-                  fontSize:14,
+                  fontSize:'calc(14px * var(--fs, 1))',
                 }}>&amp;</span> Abdumannonovlar
               </div>
               <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:4 }}>
                 <div style={{ flex:1, height:1.5, borderRadius:2, background:'linear-gradient(90deg,rgba(253,230,138,0.7),transparent)' }}/>
-                <span style={{ fontSize:8.5, fontWeight:900, letterSpacing:'0.2em', textTransform:'uppercase', color:'rgba(253,230,138,0.8)' }}>✦ Shajarasi ✦</span>
+                <span style={{ fontSize:'calc(8.5px * var(--fs, 1))', fontWeight:900, letterSpacing:'0.2em', textTransform:'uppercase', color:'rgba(253,230,138,0.8)' }}>✦ Shajarasi ✦</span>
                 <div style={{ flex:1, height:1.5, borderRadius:2, background:'linear-gradient(90deg,transparent,rgba(253,230,138,0.7))' }}/>
               </div>
             </div>
@@ -2936,11 +2936,11 @@ function TreeFlow({ rawPersons, stats }) {
         boxShadow: isDark ? '0 1px 10px rgba(0,0,0,0.3)' : '0 1px 10px rgba(0,0,0,0.05)',
         flexShrink:0 }}>
 
-        <div style={{ display:'flex', alignItems:'center', gap:6, color:'#4f46e5', fontWeight:700, fontSize:14, flexShrink:0 }}>
-          <span style={{ fontSize:17 }}>🌲</span>
+        <div style={{ display:'flex', alignItems:'center', gap:6, color:'#4f46e5', fontWeight:700, fontSize:'calc(14px * var(--fs, 1))', flexShrink:0 }}>
+          <span style={{ fontSize:'calc(17px * var(--fs, 1))' }}>🌲</span>
           <span className="hide-mobile" style={{ color: isDark ? '#818cf8' : '#4f46e5' }}>
             Shajara daraxti
-            {focusId && <span style={{ marginLeft:6, fontSize:11, background:'#f59e0b22', color:'#f59e0b', padding:'1px 7px', borderRadius:8, fontWeight:700 }}>
+            {focusId && <span style={{ marginLeft:6, fontSize:'calc(11px * var(--fs, 1))', background:'#f59e0b22', color:'#f59e0b', padding:'1px 7px', borderRadius:8, fontWeight:700 }}>
               Focus rejim
             </span>}
           </span>
@@ -2955,14 +2955,14 @@ function TreeFlow({ rawPersons, stats }) {
             <button key={mode} onClick={() => setViewModeManual(mode)}
               title={label}
               style={{ padding:'4px 10px', borderRadius:8, border:'none', cursor:'pointer',
-                fontSize:12, fontWeight:700, transition:'all .15s',
+                fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, transition:'all .15s',
                 background: viewMode===mode
                   ? 'linear-gradient(135deg,#6366f1,#7c3aed)'
                   : 'transparent',
                 color: viewMode===mode ? 'white' : (isDark ? '#64748b' : '#94a3b8'),
                 boxShadow: viewMode===mode ? '0 2px 8px rgba(99,102,241,.3)' : 'none',
               }}>
-              {icon} <span style={{ fontSize:10 }}>{label}</span>
+              {icon} <span style={{ fontSize:'calc(10px * var(--fs, 1))' }}>{label}</span>
             </button>
           ))}
         </div>
@@ -2978,11 +2978,11 @@ function TreeFlow({ rawPersons, stats }) {
           <input type="text" placeholder="Ism yoki familiya..."
             value={search} onChange={e => setSearch(e.target.value)}
             className="form-input"
-            style={{ paddingLeft:26, paddingTop:5, paddingBottom:5, fontSize:12 }}/>
+            style={{ paddingLeft:26, paddingTop:5, paddingBottom:5, fontSize:'calc(12px * var(--fs, 1))' }}/>
           {search && (
             <button onClick={() => setSearch('')}
               style={{ position:'absolute', top:'50%', transform:'translateY(-50%)',
-                right:7, color:'#94a3b8', cursor:'pointer', fontSize:10, background:'none', border:'none' }}>✕</button>
+                right:7, color:'#94a3b8', cursor:'pointer', fontSize:'calc(10px * var(--fs, 1))', background:'none', border:'none' }}>✕</button>
           )}
         </div>
 
@@ -2993,7 +2993,7 @@ function TreeFlow({ rawPersons, stats }) {
           {user && (
             <button onClick={() => navigate('/persons/add')}
               style={{ display:'flex', alignItems:'center', gap:5, padding:'6px 14px',
-                borderRadius:10, fontSize:12, fontWeight:700, cursor:'pointer', border:'none',
+                borderRadius:10, fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, cursor:'pointer', border:'none',
                 background:'linear-gradient(135deg,#10b981,#059669)', color:'white',
                 boxShadow:'0 3px 10px rgba(16,185,129,0.35)', whiteSpace:'nowrap' }}>
               ➕ <span className="hide-mobile">Yangi shaxs</span>
@@ -3006,7 +3006,7 @@ function TreeFlow({ rawPersons, stats }) {
               className="png-export-btn"
               title="PNG sifatida yuklab olish"
               style={{ display:'flex', alignItems:'center', gap:4, padding:'6px 11px',
-                borderRadius:10, fontSize:12, fontWeight:700, cursor:'pointer', border:'none',
+                borderRadius:10, fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, cursor:'pointer', border:'none',
                 background: exporting ? (isDark?'#1e293b':'#e2e8f0') : 'linear-gradient(135deg,#3b82f6,#6366f1)',
                 color: exporting ? '#94a3b8' : 'white',
                 boxShadow: exporting ? 'none' : '0 3px 10px rgba(59,130,246,0.35)' }}>
@@ -3015,7 +3015,7 @@ function TreeFlow({ rawPersons, stats }) {
             <button onClick={handleExportPDF} disabled={exporting}
               title="PDF sifatida yuklab olish"
               style={{ display:'flex', alignItems:'center', gap:4, padding:'6px 11px',
-                borderRadius:10, fontSize:12, fontWeight:700, cursor:'pointer', border:'none',
+                borderRadius:10, fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, cursor:'pointer', border:'none',
                 background: exporting ? (isDark?'#1e293b':'#e2e8f0') : 'linear-gradient(135deg,#ef4444,#dc2626)',
                 color: exporting ? '#94a3b8' : 'white',
                 boxShadow: exporting ? 'none' : '0 3px 10px rgba(239,68,68,0.35)' }}>
@@ -3030,7 +3030,7 @@ function TreeFlow({ rawPersons, stats }) {
               {(() => {
                 const fp = rawPersons.find(p => p.id === focusId)
                 return fp ? (
-                  <span style={{ fontSize:11, fontWeight:700, color:'#92400e',
+                  <span style={{ fontSize:'calc(11px * var(--fs, 1))', fontWeight:700, color:'#92400e',
                     background:'#fef3c7', padding:'4px 8px', borderRadius:8,
                     border:'1px solid #fde68a', maxWidth:120, overflow:'hidden',
                     textOverflow:'ellipsis', whiteSpace:'nowrap' }}
@@ -3040,14 +3040,14 @@ function TreeFlow({ rawPersons, stats }) {
                 ) : null
               })()}
               <select value={focusGen} onChange={e => setFocusGen(Number(e.target.value))}
-                style={{ padding:'4px 8px', borderRadius:8, fontSize:11, fontWeight:700,
+                style={{ padding:'4px 8px', borderRadius:8, fontSize:'calc(11px * var(--fs, 1))', fontWeight:700,
                   border:'1.5px solid #f59e0b', background: isDark ? '#1e293b' : '#fffbeb',
                   color:'#92400e', cursor:'pointer', outline:'none' }}>
                 {[1,2,3,4,5].map(g => <option key={g} value={g}>{g} avlod</option>)}
               </select>
               <button onClick={() => { setFocusId(null); lastClickedId.current = null }}
                 style={{ display:'flex', alignItems:'center', gap:4, padding:'5px 10px',
-                  borderRadius:9, fontSize:11, fontWeight:700, cursor:'pointer',
+                  borderRadius:9, fontSize:'calc(11px * var(--fs, 1))', fontWeight:700, cursor:'pointer',
                   border:'1.5px solid #f59e0b', background:'#fef3c7', color:'#92400e' }}>
                 ✕ <span className="hide-mobile">Focus</span>
               </button>
@@ -3064,7 +3064,7 @@ function TreeFlow({ rawPersons, stats }) {
               }}
               title="Focus rejimi — bitta shaxs atrofida ko'rish"
               style={{ display:'flex', alignItems:'center', gap:4, padding:'5px 12px',
-                borderRadius:9, fontSize:11, fontWeight:700, cursor:'pointer',
+                borderRadius:9, fontSize:'calc(11px * var(--fs, 1))', fontWeight:700, cursor:'pointer',
                 border:`1.5px solid ${isDark ? '#334155' : '#e2e8f0'}`,
                 background: isDark ? '#1e293b' : '#f8fafc',
                 color: isDark ? '#94a3b8' : '#64748b', transition:'all 0.2s' }}
@@ -3077,7 +3077,7 @@ function TreeFlow({ rawPersons, stats }) {
           {/* Dim deceased */}
           <button onClick={() => setDimDeceased(v => !v)}
             style={{ display:'flex', alignItems:'center', gap:4, padding:'5px 12px',
-              borderRadius:9, fontSize:11.5, fontWeight:600, cursor:'pointer', border:'1.5px solid',
+              borderRadius:9, fontSize:'calc(11.5px * var(--fs, 1))', fontWeight:600, cursor:'pointer', border:'1.5px solid',
               background: dimDeceased ? '#1e293b' : '#f8fafc',
               color: dimDeceased ? 'white' : '#64748b',
               borderColor: dimDeceased ? '#1e293b' : '#e2e8f0', transition:'all 0.2s' }}>
@@ -3088,7 +3088,7 @@ function TreeFlow({ rawPersons, stats }) {
           <button onClick={() => setShowShare(v => !v)}
             title="Shajarani ulashish"
             style={{ display:'flex', alignItems:'center', gap:4, padding:'5px 12px',
-              borderRadius:9, fontSize:11.5, fontWeight:700, cursor:'pointer', border:'1.5px solid',
+              borderRadius:9, fontSize:'calc(11.5px * var(--fs, 1))', fontWeight:700, cursor:'pointer', border:'1.5px solid',
               background: showShare
                 ? 'linear-gradient(135deg,#0ea5e9,#6366f1)'
                 : (isDark ? '#1e293b' : '#f8fafc'),
@@ -3101,7 +3101,7 @@ function TreeFlow({ rawPersons, stats }) {
           {/* 5.3 Filter button */}
           <button onClick={() => setShowFilters(v => !v)}
             style={{ display:'flex', alignItems:'center', gap:4, padding:'5px 12px',
-              borderRadius:9, fontSize:11.5, fontWeight:700, cursor:'pointer', border:'1.5px solid',
+              borderRadius:9, fontSize:'calc(11.5px * var(--fs, 1))', fontWeight:700, cursor:'pointer', border:'1.5px solid',
               background: showFilters || activeFilters > 0
                 ? 'linear-gradient(135deg,#6366f1,#7c3aed)'
                 : (isDark ? '#1e293b' : '#f8fafc'),
@@ -3112,7 +3112,7 @@ function TreeFlow({ rawPersons, stats }) {
             {activeFilters > 0 && (
               <span style={{ position:'absolute', top:-6, right:-6, width:16, height:16,
                 borderRadius:'50%', background:'#ef4444', color:'white',
-                fontSize:9, fontWeight:900, display:'flex', alignItems:'center', justifyContent:'center',
+                fontSize:'calc(9px * var(--fs, 1))', fontWeight:900, display:'flex', alignItems:'center', justifyContent:'center',
                 border:'2px solid white' }}>
                 {activeFilters}
               </span>
@@ -3121,7 +3121,7 @@ function TreeFlow({ rawPersons, stats }) {
         </div>
 
         {/* Legend */}
-        <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:10.5, color:'#64748b',
+        <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:'calc(10.5px * var(--fs, 1))', color:'#64748b',
           paddingLeft:8, borderLeft:'1px solid #e2e8f0', flexShrink:0 }} className="hide-mobile">
           <span style={{ display:'flex', alignItems:'center', gap:3 }}>
             <span style={{ width:10, height:10, borderRadius:3, border:'2px solid #6366f1', display:'inline-block' }}/> Erkak
@@ -3141,7 +3141,7 @@ function TreeFlow({ rawPersons, stats }) {
           background: isDark ? '#0f172a' : '#f8fafc',
           borderBottom: `1px solid ${isDark ? '#334155' : '#e2e8f0'}`,
         }}>
-          <span style={{ fontSize:11, fontWeight:800, color: isDark ? '#818cf8' : '#6366f1',
+          <span style={{ fontSize:'calc(11px * var(--fs, 1))', fontWeight:800, color: isDark ? '#818cf8' : '#6366f1',
             letterSpacing:'0.06em', textTransform:'uppercase' }}>
             🔧 Filtrlar
           </span>
@@ -3149,13 +3149,13 @@ function TreeFlow({ rawPersons, stats }) {
           {/* Alive toggle */}
           <button onClick={() => setFilterAlive(v => !v)}
             style={{ display:'flex', alignItems:'center', gap:5, padding:'5px 12px',
-              borderRadius:20, fontSize:12, fontWeight:600, cursor:'pointer',
+              borderRadius:20, fontSize:'calc(12px * var(--fs, 1))', fontWeight:600, cursor:'pointer',
               border:`1.5px solid ${filterAlive ? '#10b981' : (isDark ? '#334155' : '#e2e8f0')}`,
               background: filterAlive ? '#d1fae5' : 'transparent',
               color: filterAlive ? '#065f46' : (isDark ? '#94a3b8' : '#64748b'),
               transition:'all 0.2s' }}>
             💚 Faqat tiriklar
-            {filterAlive && <span style={{ fontSize:10, background:'#10b981', color:'white',
+            {filterAlive && <span style={{ fontSize:'calc(10px * var(--fs, 1))', background:'#10b981', color:'white',
               borderRadius:'50%', width:14, height:14, display:'flex', alignItems:'center',
               justifyContent:'center', fontWeight:900 }}>✓</span>}
           </button>
@@ -3164,7 +3164,7 @@ function TreeFlow({ rawPersons, stats }) {
           <div style={{ display:'flex', gap:4 }}>
             {[['all','👥 Hammasi'],['male','👨 Erkaklar'],['female','👩 Ayollar']].map(([val, label]) => (
               <button key={val} onClick={() => setFilterGender(val)}
-                style={{ padding:'5px 10px', borderRadius:20, fontSize:11, fontWeight:600,
+                style={{ padding:'5px 10px', borderRadius:20, fontSize:'calc(11px * var(--fs, 1))', fontWeight:600,
                   cursor:'pointer', border:'1.5px solid',
                   borderColor: filterGender===val ? (val==='male' ? '#6366f1' : val==='female' ? '#ec4899' : '#6366f1') : (isDark ? '#334155' : '#e2e8f0'),
                   background: filterGender===val
@@ -3181,12 +3181,12 @@ function TreeFlow({ rawPersons, stats }) {
 
           {/* Generation filter */}
           <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-            <span style={{ fontSize:11, color: isDark ? '#94a3b8' : '#64748b', fontWeight:600 }}>
+            <span style={{ fontSize:'calc(11px * var(--fs, 1))', color: isDark ? '#94a3b8' : '#64748b', fontWeight:600 }}>
               Avlod:
             </span>
             <div style={{ display:'flex', gap:3 }}>
               <button onClick={() => setFilterGen(0)}
-                style={{ padding:'4px 10px', borderRadius:20, fontSize:11, fontWeight:600,
+                style={{ padding:'4px 10px', borderRadius:20, fontSize:'calc(11px * var(--fs, 1))', fontWeight:600,
                   cursor:'pointer', border:`1.5px solid ${filterGen===0 ? '#6366f1' : (isDark ? '#334155' : '#e2e8f0')}`,
                   background: filterGen===0 ? '#eef2ff' : 'transparent',
                   color: filterGen===0 ? '#4f46e5' : (isDark ? '#94a3b8' : '#64748b'),
@@ -3195,7 +3195,7 @@ function TreeFlow({ rawPersons, stats }) {
               </button>
               {Array.from({ length: maxGen }, (_, i) => i + 1).map(g => (
                 <button key={g} onClick={() => setFilterGen(g)}
-                  style={{ padding:'4px 8px', borderRadius:20, fontSize:11, fontWeight:700,
+                  style={{ padding:'4px 8px', borderRadius:20, fontSize:'calc(11px * var(--fs, 1))', fontWeight:700,
                     cursor:'pointer', border:`1.5px solid ${filterGen===g ? '#7c3aed' : (isDark ? '#334155' : '#e2e8f0')}`,
                     background: filterGen===g ? 'linear-gradient(135deg,#6366f1,#7c3aed)' : 'transparent',
                     color: filterGen===g ? 'white' : (isDark ? '#94a3b8' : '#64748b'),
@@ -3209,7 +3209,7 @@ function TreeFlow({ rawPersons, stats }) {
           {/* Reset */}
           {activeFilters > 0 && (
             <button onClick={() => { setFilterAlive(false); setFilterGender('all'); setFilterGen(0) }}
-              style={{ marginLeft:'auto', padding:'5px 12px', borderRadius:20, fontSize:11, fontWeight:700,
+              style={{ marginLeft:'auto', padding:'5px 12px', borderRadius:20, fontSize:'calc(11px * var(--fs, 1))', fontWeight:700,
                 cursor:'pointer', border:'1.5px solid #ef4444',
                 background:'#fee2e2', color:'#dc2626', transition:'all 0.15s' }}>
               ✕ Filtrlarni tozalash
@@ -3227,16 +3227,16 @@ function TreeFlow({ rawPersons, stats }) {
         }}>
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
             <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-              <span style={{ fontSize:15 }}>🔗</span>
-              <span style={{ fontSize:12, fontWeight:800, color: isDark ? '#38bdf8' : '#0369a1',
+              <span style={{ fontSize:'calc(15px * var(--fs, 1))' }}>🔗</span>
+              <span style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:800, color: isDark ? '#38bdf8' : '#0369a1',
                 textTransform:'uppercase', letterSpacing:'0.06em' }}>Shajarani ulashish</span>
-              <span style={{ fontSize:11, color: isDark ? '#64748b' : '#94a3b8', fontWeight:500 }}>
+              <span style={{ fontSize:'calc(11px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', fontWeight:500 }}>
                 (7 kunlik vaqtinchalik havola)
               </span>
             </div>
             <button onClick={handleCreateShareLink} disabled={shareCreating}
               style={{ display:'flex', alignItems:'center', gap:5, padding:'6px 14px',
-                borderRadius:9, fontSize:12, fontWeight:700, cursor:'pointer', border:'none',
+                borderRadius:9, fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, cursor:'pointer', border:'none',
                 background: shareCreating ? '#e2e8f0' : 'linear-gradient(135deg,#0ea5e9,#6366f1)',
                 color: shareCreating ? '#94a3b8' : 'white',
                 boxShadow: shareCreating ? 'none' : '0 3px 10px rgba(14,165,233,0.35)',
@@ -3246,9 +3246,9 @@ function TreeFlow({ rawPersons, stats }) {
           </div>
 
           {shareLoading ? (
-            <div style={{ fontSize:12, color:'#94a3b8', padding:'8px 0' }}>Yuklanmoqda...</div>
+            <div style={{ fontSize:'calc(12px * var(--fs, 1))', color:'#94a3b8', padding:'8px 0' }}>Yuklanmoqda...</div>
           ) : shareLinks.length === 0 ? (
-            <div style={{ fontSize:12, color: isDark ? '#64748b' : '#94a3b8', padding:'6px 0' }}>
+            <div style={{ fontSize:'calc(12px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', padding:'6px 0' }}>
               Hozircha havolalar yo'q. "Yangi havola" tugmasini bosing.
             </div>
           ) : (
@@ -3265,25 +3265,25 @@ function TreeFlow({ rawPersons, stats }) {
                     opacity: expired ? 0.6 : 1,
                   }}>
                     <div style={{ flex:1, minWidth:0 }}>
-                      <div style={{ fontSize:11.5, fontWeight:700,
+                      <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', fontWeight:700,
                         color: isDark ? '#f1f5f9' : '#0f172a',
                         overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                         {url}
                       </div>
-                      <div style={{ fontSize:10, color: expired ? '#ef4444' : (isDark ? '#64748b' : '#94a3b8'), marginTop:1 }}>
+                      <div style={{ fontSize:'calc(10px * var(--fs, 1))', color: expired ? '#ef4444' : (isDark ? '#64748b' : '#94a3b8'), marginTop:1 }}>
                         {expired ? '⛔ Muddati tugagan' : `✅ Amal qilish muddati: ${exp.toLocaleDateString('uz-UZ')}`}
                         {' · '}👁 {lnk.view_count} marta ko'rildi
                       </div>
                     </div>
                     <button onClick={() => handleCopyLink(lnk.token)}
-                      style={{ padding:'5px 10px', borderRadius:8, fontSize:11, fontWeight:700,
+                      style={{ padding:'5px 10px', borderRadius:8, fontSize:'calc(11px * var(--fs, 1))', fontWeight:700,
                         border:'none', cursor:'pointer',
                         background:'linear-gradient(135deg,#0ea5e9,#6366f1)', color:'white',
                         flexShrink:0 }}>
                       📋 Nusxa
                     </button>
                     <button onClick={() => handleDeleteShareLink(lnk.id)}
-                      style={{ padding:'5px 10px', borderRadius:8, fontSize:11, fontWeight:700,
+                      style={{ padding:'5px 10px', borderRadius:8, fontSize:'calc(11px * var(--fs, 1))', fontWeight:700,
                         border:'1.5px solid #fca5a5', cursor:'pointer',
                         background: isDark ? '#1e293b' : '#fee2e2', color:'#ef4444',
                         flexShrink:0 }}>
@@ -3422,15 +3422,15 @@ function TreeFlow({ rawPersons, stats }) {
                   ? '0 4px 20px rgba(0,0,0,0.5)'
                   : '0 4px 20px rgba(99,102,241,0.18)',
               }}>
-                <span style={{ fontSize: 14, lineHeight: 1 }}>🌳</span>
+                <span style={{ fontSize: 'calc(14px * var(--fs, 1))', lineHeight: 1 }}>🌳</span>
                 <span style={{
-                  fontSize: 12, fontWeight: 900,
+                  fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 900,
                   background: 'linear-gradient(135deg,#818cf8,#c084fc)',
                   WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
                   letterSpacing: '-0.2px', whiteSpace: 'nowrap',
                 }}>Matayev &amp; Abdumannonovlar</span>
                 <span style={{
-                  fontSize: 9, fontWeight: 700, letterSpacing: '0.12em',
+                  fontSize: 'calc(9px * var(--fs, 1))', fontWeight: 700, letterSpacing: '0.12em',
                   textTransform: 'uppercase', color: '#f59e0b', opacity: 0.9,
                 }}>✦ Shajarasi ✦</span>
               </div>
@@ -3445,10 +3445,10 @@ function TreeFlow({ rawPersons, stats }) {
                 border: '2px solid #f59e0b',
                 borderRadius: 14, padding: '9px 18px',
                 boxShadow: '0 4px 24px rgba(245,158,11,0.25)',
-                fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap',
+                fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 500, whiteSpace: 'nowrap',
                 color: isDark ? '#fde68a' : '#92400e',
               }}>
-                <span style={{ fontSize: 16 }}>🎯</span>
+                <span style={{ fontSize: 'calc(16px * var(--fs, 1))' }}>🎯</span>
                 <span>
                   <b>Focus rejimi faol.</b>{' '}
                   Chiqish uchun: kartadagi <b>🎯</b> tugmasini bosing yoki
@@ -3458,7 +3458,7 @@ function TreeFlow({ rawPersons, stats }) {
                   style={{
                     padding: '4px 13px', borderRadius: 9, border: '1.5px solid #f59e0b',
                     background: '#f59e0b', color: 'white', fontWeight: 700,
-                    cursor: 'pointer', fontSize: 12,
+                    cursor: 'pointer', fontSize: 'calc(12px * var(--fs, 1))',
                   }}>
                   ✕ Chiqish
                 </button>
@@ -3476,7 +3476,7 @@ function TreeFlow({ rawPersons, stats }) {
               width: 52, height: 52, borderRadius: '50%',
               background: 'linear-gradient(135deg,#6366f1,#7c3aed)',
               border: 'none', cursor: 'pointer', color: 'white',
-              fontSize: 26, fontWeight: 900,
+              fontSize: 'calc(26px * var(--fs, 1))', fontWeight: 900,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               boxShadow: '0 4px 20px rgba(99,102,241,0.55)',
               animation: 'fabBounce 0.4s cubic-bezier(.16,1,.3,1) both',

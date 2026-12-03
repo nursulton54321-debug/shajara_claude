@@ -41,16 +41,16 @@ const KEYFRAMES = `
   .as-stat-grid    { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
   .as-main-grid    { grid-template-columns: 1fr !important; gap: 12px !important; }
   .as-monthly-grid { grid-template-columns: 1fr !important; gap: 12px !important; }
-  .as-title        { font-size: 17px !important; }
+  .as-title        { font-size: calc(17px * var(--fs, 1)) !important; }
   .as-pie-row      { grid-template-columns: 1fr !important; gap: 8px !important; }
   .as-pie-row > div { min-height: 200px !important; }
   .as-stat-inner   { padding: 9px 10px !important; }
-  .as-stat-num     { font-size: 24px !important; }
-  .as-stat-icon    { width: 30px !important; height: 30px !important; font-size: 14px !important; }
+  .as-stat-num     { font-size: calc(24px * var(--fs, 1)) !important; }
+  .as-stat-icon    { width: 30px !important; height: 30px !important; font-size: calc(14px * var(--fs, 1)) !important; }
   .as-month-bar    { height: 100px !important; }
-  .as-bar-label    { font-size: 8px !important; }
-  .as-section-title{ font-size: 13px !important; }
-  .as-progress-row { font-size: 12px !important; }
+  .as-bar-label    { font-size: calc(8px * var(--fs, 1)) !important; }
+  .as-section-title{ font-size: calc(13px * var(--fs, 1)) !important; }
+  .as-progress-row { font-size: calc(12px * var(--fs, 1)) !important; }
 }
 `
 
@@ -132,14 +132,14 @@ function StatCard({ icon, label, sublabel, value, pct, grad, glow, delay = 0 }) 
       <div className="as-stat-icon" style={{
         width:36, height:36, borderRadius:10, flexShrink:0,
         background:'rgba(255,255,255,0.2)', backdropFilter:'blur(4px)',
-        display:'flex', alignItems:'center', justifyContent:'center', fontSize:18,
+        display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(18px * var(--fs, 1))',
         animation: hov ? 'statFloat 1.4s ease infinite' : 'none',
       }}>{icon}</div>
 
       {/* Matn */}
       <div style={{ flex:1, minWidth:0 }}>
-        <div style={{ fontSize:13, fontWeight:800, color:'rgba(255,255,255,0.92)', lineHeight:1.25, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{label}</div>
-        {sublabel && <div style={{ fontSize:11, color:'rgba(255,255,255,0.75)', marginTop:3, lineHeight:1.3 }}>{sublabel}</div>}
+        <div style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:800, color:'rgba(255,255,255,0.92)', lineHeight:1.25, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{label}</div>
+        {sublabel && <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:'rgba(255,255,255,0.75)', marginTop:3, lineHeight:1.3 }}>{sublabel}</div>}
         {/* Progress bar */}
         <div style={{ marginTop:5, height:3, borderRadius:2, background:'rgba(255,255,255,0.2)', overflow:'hidden' }}>
           <div style={{
@@ -152,11 +152,11 @@ function StatCard({ icon, label, sublabel, value, pct, grad, glow, delay = 0 }) 
 
       {/* Raqam + foiz */}
       <div style={{ flexShrink:0, textAlign:'right' }}>
-        <div className="as-stat-num" style={{ fontSize:32, fontWeight:900, color:'white', lineHeight:1, letterSpacing:'-1px' }}>
+        <div className="as-stat-num" style={{ fontSize:'calc(32px * var(--fs, 1))', fontWeight:900, color:'white', lineHeight:1, letterSpacing:'-1px' }}>
           {live ? <AnimCount target={value} duration={1000 + delay} /> : 0}
         </div>
         {pct != null && (
-          <div style={{ fontSize:12, fontWeight:800, color:'rgba(255,255,255,0.78)', marginTop:2 }}>{pct}%</div>
+          <div style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:800, color:'rgba(255,255,255,0.78)', marginTop:2 }}>{pct}%</div>
         )}
       </div>
     </div>
@@ -187,7 +187,7 @@ const CustomTooltip = ({ active, payload, label, isDark }) => {
   const c3  = isDark ? '#f1f5f9' : '#111827'
   return (
     <div style={{ background:bg, borderRadius:14, boxShadow:'0 8px 28px rgba(0,0,0,0.18)',
-      border:`1px solid ${br}`, padding:'10px 14px', fontSize:13 }}>
+      border:`1px solid ${br}`, padding:'10px 14px', fontSize:'calc(13px * var(--fs, 1))' }}>
       {label && <div style={{ fontWeight:800, color:c1, marginBottom:6 }}>{label}</div>}
       {payload.map((p, i) => (
         <div key={i} style={{ display:'flex', alignItems:'center', gap:7 }}>
@@ -245,8 +245,8 @@ export default function AdminStats() {
   if (!stats) return (
     <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100%' }}>
       <div style={{ textAlign:'center' }}>
-        <div style={{ fontSize:52, animation:'statFloat 1.5s ease infinite' }}>📊</div>
-        <div style={{ color:'#6366f1', fontWeight:800, fontSize:16, marginTop:10 }}>Yuklanmoqda...</div>
+        <div style={{ fontSize:'calc(52px * var(--fs, 1))', animation:'statFloat 1.5s ease infinite' }}>📊</div>
+        <div style={{ color:'#6366f1', fontWeight:800, fontSize:'calc(16px * var(--fs, 1))', marginTop:10 }}>Yuklanmoqda...</div>
       </div>
     </div>
   )
@@ -313,7 +313,7 @@ export default function AdminStats() {
       <style>{KEYFRAMES}</style>
       <div className="as-wrap" style={{ padding:24, display:'flex', flexDirection:'column', gap:24,
         background: isDark ? '#0f172a' : '#f8fafc', minHeight:'100%' }}>
-        <h1 className="as-title" style={{ fontSize:22, fontWeight:900, color:cPrimary, margin:0 }}>📈 Statistika</h1>
+        <h1 className="as-title" style={{ fontSize:'calc(22px * var(--fs, 1))', fontWeight:900, color:cPrimary, margin:0 }}>📈 Statistika</h1>
 
         {/* ── Premium stat kartalar ── */}
         <div className="as-stat-grid" style={{ display:'grid', gridTemplateColumns:'repeat(6,1fr)', gap:12 }}>
@@ -326,17 +326,17 @@ export default function AdminStats() {
           {/* Bar chart */}
           <div style={{ background:cBg, borderRadius:20, padding:20, border:`1px solid ${cBorder}`,
             boxShadow:'0 2px 16px rgba(0,0,0,0.06)' }}>
-            <h2 className="as-section-title" style={{ fontWeight:800, color:cPrimary, fontSize:15, marginBottom:16 }}>📊 Umumiy ko'rsatkich</h2>
+            <h2 className="as-section-title" style={{ fontWeight:800, color:cPrimary, fontSize:'calc(15px * var(--fs, 1))', marginBottom:16 }}>📊 Umumiy ko'rsatkich</h2>
             <ResponsiveContainer width="100%" height={250}>
               <BarChart data={summaryData} barSize={38} margin={{ top:22, right:10, left:0, bottom:0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={cGrid} vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize:12, fill:cMuted, fontWeight:600 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize:12, fill:cMuted }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="name" tick={{ fontSize:14, fill:cMuted, fontWeight:600 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize:14, fill:cMuted }} axisLine={false} tickLine={false} />
                 <Tooltip content={<CustomTooltip isDark={isDark} />} cursor={{ fill: isDark?'#334155':'#f8fafc' }} />
                 <Bar dataKey="value" radius={[9,9,0,0]} name="Soni">
                   {summaryData.map((e, i) => <Cell key={i} fill={e.fill} />)}
                   <LabelList dataKey="value" position="top"
-                    style={{ fontSize:13, fontWeight:800, fill:cPrimary }} />
+                    style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:800, fill:cPrimary }} />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -345,13 +345,13 @@ export default function AdminStats() {
           {/* Jins + Hayot holati — bitta card ichida yonma-yon */}
           <div style={{ background:cBg, borderRadius:20, padding:20, border:`1px solid ${cBorder}`,
             boxShadow:'0 2px 16px rgba(0,0,0,0.06)', display:'flex', flexDirection:'column' }}>
-            <h2 className="as-section-title" style={{ fontWeight:800, color:cPrimary, fontSize:15, marginBottom:12 }}>
+            <h2 className="as-section-title" style={{ fontWeight:800, color:cPrimary, fontSize:'calc(15px * var(--fs, 1))', marginBottom:12 }}>
               👫 Jins nisbati &nbsp;·&nbsp; 💚 Hayot holati
             </h2>
             <div className="as-pie-row" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, flex:1 }}>
               {/* Jins nisbati */}
               <div style={{ display:'flex', flexDirection:'column', alignItems:'center' }}>
-                <div style={{ fontSize:12, fontWeight:700, color:cSecondary, marginBottom:6 }}>👫 Jins nisbati</div>
+                <div style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, color:cSecondary, marginBottom:6 }}>👫 Jins nisbati</div>
                 <ResponsiveContainer width="100%" height={170}>
                   <PieChart>
                     <Pie data={genderData} cx="50%" cy="50%"
@@ -369,12 +369,12 @@ export default function AdminStats() {
                     const de = i === 0 ? maleDead  : femaleDead
                     return (
                       <div key={i} style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:2 }}>
-                        <div style={{ display:'flex', alignItems:'center', gap:5, fontSize:12, fontWeight:700,
+                        <div style={{ display:'flex', alignItems:'center', gap:5, fontSize:'calc(12px * var(--fs, 1))', fontWeight:700,
                           color: i===0 ? '#3b82f6' : '#ec4899' }}>
                           <div style={{ width:8, height:8, borderRadius:'50%', background: i===0?'#3b82f6':'#ec4899' }} />
                           {d.name}: {d.value} ({d.pct}%)
                         </div>
-                        <div style={{ fontSize:10, color:cSecondary }}>
+                        <div style={{ fontSize:'calc(10px * var(--fs, 1))', color:cSecondary }}>
                           💚 {al} tirik &nbsp;·&nbsp; 🕯️ {de} vafot
                         </div>
                       </div>
@@ -385,7 +385,7 @@ export default function AdminStats() {
 
               {/* Hayot holati */}
               <div style={{ display:'flex', flexDirection:'column', alignItems:'center' }}>
-                <div style={{ fontSize:12, fontWeight:700, color:cSecondary, marginBottom:6 }}>💚 Hayot holati</div>
+                <div style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, color:cSecondary, marginBottom:6 }}>💚 Hayot holati</div>
                 <ResponsiveContainer width="100%" height={170}>
                   <PieChart>
                     <Pie data={lifeData} cx="50%" cy="50%"
@@ -399,7 +399,7 @@ export default function AdminStats() {
                 </ResponsiveContainer>
                 <div style={{ display:'flex', gap:8, marginTop:4, justifyContent:'center', flexWrap:'wrap' }}>
                   {lifeData.map((d, i) => (
-                    <div key={i} style={{ display:'flex', alignItems:'center', gap:5, fontSize:12, fontWeight:700,
+                    <div key={i} style={{ display:'flex', alignItems:'center', gap:5, fontSize:'calc(12px * var(--fs, 1))', fontWeight:700,
                       color: i===0 ? '#10b981' : '#6b7280' }}>
                       <div style={{ width:8, height:8, borderRadius:'50%', background: i===0?'#10b981':'#6b7280' }} />
                       {d.name}: {d.value} ({d.pct}%)
@@ -467,24 +467,24 @@ export default function AdminStats() {
                   <div style={{ display:'flex', alignItems:'center', gap:10 }}>
                     <div style={{ width:38, height:38, borderRadius:11,
                       background:'linear-gradient(135deg,#f59e0b,#d97706)',
-                      display:'flex', alignItems:'center', justifyContent:'center', fontSize:18,
+                      display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(18px * var(--fs, 1))',
                       boxShadow:'0 4px 12px rgba(245,158,11,0.4)', flexShrink:0 }}>📅</div>
                     <div>
-                      <div style={{ fontSize:14, fontWeight:900, color:mTitle, lineHeight:1.2 }}>
+                      <div style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:900, color:mTitle, lineHeight:1.2 }}>
                         Oylar bo'yicha tug'ilganlar
                       </div>
-                      <div style={{ fontSize:11, color:mSub, marginTop:1 }}>
+                      <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:mSub, marginTop:1 }}>
                         {persons.filter(p=>p.birth_date).length} ta ma'lumot
                       </div>
                     </div>
                   </div>
                   <div style={{ display:'flex', flexDirection:'column', gap:4, alignItems:'flex-end' }}>
                     <div style={{ padding:'3px 10px', borderRadius:20, background:mBadge1Bg,
-                      border:`1px solid ${mBadge1Br}`, fontSize:10, color:mBadge1T, fontWeight:700 }}>
+                      border:`1px solid ${mBadge1Br}`, fontSize:'calc(10px * var(--fs, 1))', color:mBadge1T, fontWeight:700 }}>
                       Eng ko'p: {MONTH_SHORT[monthData.indexOf(monthData.reduce((a,b)=>a.count>b.count?a:b))]}
                     </div>
                     <div style={{ padding:'3px 10px', borderRadius:20, background:mBadge2Bg,
-                      border:`1px solid ${mBadge2Br}`, fontSize:10, color:mBadge2T, fontWeight:700 }}>
+                      border:`1px solid ${mBadge2Br}`, fontSize:'calc(10px * var(--fs, 1))', color:mBadge2T, fontWeight:700 }}>
                       Joriy: {MONTH_SHORT[curMonth]}
                     </div>
                   </div>
@@ -509,14 +509,14 @@ export default function AdminStats() {
                           <div style={{ position:'absolute', marginTop:-36,
                             background: isDark ? '#1e293b' : '#1e1b4b',
                             borderRadius:8, padding:'3px 8px',
-                            fontSize:11, fontWeight:800,
+                            fontSize:'calc(11px * var(--fs, 1))', fontWeight:800,
                             color: 'white',
                             border: isDark ? '1px solid #334155' : '1px solid #4f46e5',
                             boxShadow:'0 4px 16px rgba(0,0,0,0.35)', whiteSpace:'nowrap', zIndex:10 }}>
                             {d.full}: {d.count} ta
                           </div>
                         )}
-                        <div style={{ fontSize:10, fontWeight:900,
+                        <div style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:900,
                           color: d.count>0 ? mCountC(isCur, isMax) : 'transparent',
                           minHeight:14 }}>{d.count > 0 ? d.count : ''}</div>
                         <div style={{
@@ -535,7 +535,7 @@ export default function AdminStats() {
                               animation:'shimmer 2s ease infinite', backgroundSize:'200% 100%' }} />
                           )}
                         </div>
-                        <div className="as-bar-label" style={{ fontSize:10, fontWeight: isCur||isMax||isHov?800:500,
+                        <div className="as-bar-label" style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight: isCur||isMax||isHov?800:500,
                           color: mLabelC(isCur, isMax, isHov),
                           transition:'all 0.2s', transform:isHov?'scale(1.1)':'scale(1)' }}>{d.name}</div>
                       </div>
@@ -546,7 +546,7 @@ export default function AdminStats() {
                 {/* Legend */}
                 <div style={{ display:'flex', gap:14, marginTop:12, justifyContent:'center' }}>
                   {[{c:'#f59e0b',l:'Joriy oy'},{c:'#8b5cf6',l:"Eng ko'p"},{c:'#6366f1',l:'Boshqa'}].map(x=>(
-                    <div key={x.l} style={{ display:'flex', alignItems:'center', gap:5, fontSize:10,
+                    <div key={x.l} style={{ display:'flex', alignItems:'center', gap:5, fontSize:'calc(10px * var(--fs, 1))',
                       color: mLegendC }}>
                       <div style={{ width:8, height:8, borderRadius:3, background:x.c }} />{x.l}
                     </div>
@@ -559,7 +559,7 @@ export default function AdminStats() {
           {/* ── Foiz ko'rsatkichlari ── */}
           <div style={{ background:cBg, borderRadius:22, padding:20, border:`1px solid ${cBorder}`,
             boxShadow:'0 2px 16px rgba(0,0,0,0.06)', display:'flex', flexDirection:'column' }}>
-            <h2 className="as-section-title" style={{ fontWeight:800, color:cPrimary, fontSize:15, marginBottom:18 }}>📐 Foiz ko'rsatkichlari</h2>
+            <h2 className="as-section-title" style={{ fontWeight:800, color:cPrimary, fontSize:'calc(15px * var(--fs, 1))', marginBottom:18 }}>📐 Foiz ko'rsatkichlari</h2>
             <div style={{ display:'flex', flexDirection:'column', gap:14, flex:1 }}>
             {[
               { label:'Erkaklar',                    value:stats.male,                  color:'#3b82f6', icon:'👨' },
@@ -572,11 +572,11 @@ export default function AdminStats() {
               return (
                 <div className="as-progress-row" key={label}>
                   <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:7 }}>
-                    <span style={{ fontSize:14, color:cPrimary, fontWeight:700,
+                    <span style={{ fontSize:'calc(14px * var(--fs, 1))', color:cPrimary, fontWeight:700,
                       display:'flex', alignItems:'center', gap:7 }}>
-                      <span style={{ fontSize:16 }}>{icon}</span>{label}
+                      <span style={{ fontSize:'calc(16px * var(--fs, 1))' }}>{icon}</span>{label}
                     </span>
-                    <span style={{ fontSize:13, fontWeight:800, color }}>{value} ta · {pct}%</span>
+                    <span style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:800, color }}>{value} ta · {pct}%</span>
                   </div>
                   <div style={{ height:9, borderRadius:5, background:isDark?'#334155':'#f1f5f9', overflow:'hidden' }}>
                     <div style={{ height:'100%', borderRadius:5, background:color,

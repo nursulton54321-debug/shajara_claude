@@ -113,10 +113,10 @@ export default function AdminDashboard() {
       {/* ── Header ── */}
       <div className="ad-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', animation: 'adSlideIn 0.4s ease both' }}>
         <div>
-          <h1 style={{ fontSize: 28, fontWeight: 900, color: textPrimary, margin: 0, letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: 'calc(28px * var(--fs, 1))', fontWeight: 900, color: textPrimary, margin: 0, letterSpacing: '-0.02em' }}>
             Xush kelibsiz, Admin! 👋
           </h1>
-          <p style={{ fontSize: 14, color: textMuted, marginTop: 4 }}>
+          <p style={{ fontSize: 'calc(14px * var(--fs, 1))', color: textMuted, marginTop: 4 }}>
             {fmtDate(todayDate.toISOString().slice(0,10))} · {todayBirthdays.length > 0
               ? <span style={{ color: '#f59e0b', fontWeight: 700 }}>🎉 Bugun {todayBirthdays.length} kishi tug'ilgan kuni!</span>
               : "Bugun tug'ilgan kun yo'q"}
@@ -127,16 +127,16 @@ export default function AdminDashboard() {
             <div style={{
               width: 42, height: 42, borderRadius: 13, background: card,
               border: `1px solid ${border}`, display: 'flex', alignItems: 'center',
-              justifyContent: 'center', fontSize: 20,
+              justifyContent: 'center', fontSize: 'calc(20px * var(--fs, 1))',
               animation: birthdays.length > 0 ? 'adRing 2.5s ease infinite' : 'none',
             }}>🔔</div>
             {birthdays.length > 0 && (
-              <span style={{ position: 'absolute', top: -4, right: -4, width: 20, height: 20, borderRadius: '50%', background: '#ef4444', color: 'white', fontSize: 10, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{birthdays.length}</span>
+              <span style={{ position: 'absolute', top: -4, right: -4, width: 20, height: 20, borderRadius: '50%', background: '#ef4444', color: 'white', fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{birthdays.length}</span>
             )}
           </div>
           <button onClick={() => { logout(); navigate('/login') }}
             className="ad-exit-btn"
-            style={{ padding: '10px 18px', borderRadius: 12, border: 'none', cursor: 'pointer', background: '#fef2f2', color: '#dc2626', fontSize: 13, fontWeight: 700 }}>
+            style={{ padding: '10px 18px', borderRadius: 12, border: 'none', cursor: 'pointer', background: '#fef2f2', color: '#dc2626', fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 700 }}>
             🚪 Chiqish
           </button>
         </div>
@@ -151,10 +151,10 @@ export default function AdminDashboard() {
           padding: '20px 20px 18px', boxShadow: '0 2px 16px rgba(0,0,0,0.06)',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18 }}>
-            <div style={{ width: 34, height: 34, borderRadius: 10, background: 'linear-gradient(135deg,#6366f1,#7c3aed)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17 }}>⚡</div>
+            <div style={{ width: 34, height: 34, borderRadius: 10, background: 'linear-gradient(135deg,#6366f1,#7c3aed)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(17px * var(--fs, 1))' }}>⚡</div>
             <div>
-              <div style={{ fontSize: 16, fontWeight: 900, color: textPrimary }}>Tezkor amallar</div>
-              <div style={{ fontSize: 12, color: textMuted }}>Bir bosishda o'ting</div>
+              <div style={{ fontSize: 'calc(16px * var(--fs, 1))', fontWeight: 900, color: textPrimary }}>Tezkor amallar</div>
+              <div style={{ fontSize: 'calc(12px * var(--fs, 1))', color: textMuted }}>Bir bosishda o'ting</div>
             </div>
           </div>
           <div className="ad-qa-list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -180,12 +180,12 @@ export default function AdminDashboard() {
                       borderRadius: 12, padding: '10px 14px', cursor: 'pointer',
                       display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left',
                     }}>
-                    <div style={{ width: 32, height: 32, borderRadius: 10, background: grad, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>{icon}</div>
+                    <div style={{ width: 32, height: 32, borderRadius: 10, background: grad, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(16px * var(--fs, 1))' }}>{icon}</div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 800, color: textPrimary, lineHeight: 1.2 }}>{label}</div>
-                      <div style={{ fontSize: 12, color: textMuted }}>{sub}</div>
+                      <div style={{ fontSize: 'calc(14px * var(--fs, 1))', fontWeight: 800, color: textPrimary, lineHeight: 1.2 }}>{label}</div>
+                      <div style={{ fontSize: 'calc(12px * var(--fs, 1))', color: textMuted }}>{sub}</div>
                     </div>
-                    <span style={{ fontSize: 14, color: textMuted, flexShrink: 0 }}>›</span>
+                    <span style={{ fontSize: 'calc(14px * var(--fs, 1))', color: textMuted, flexShrink: 0 }}>›</span>
                   </button>
                 ))}
               </div>
@@ -199,10 +199,10 @@ export default function AdminDashboard() {
           padding: '20px 20px 18px', boxShadow: '0 2px 16px rgba(0,0,0,0.06)',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18 }}>
-            <div style={{ width: 34, height: 34, borderRadius: 10, background: 'linear-gradient(135deg,#10b981,#059669)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, animation: 'adFloat 3s ease infinite' }}>🌳</div>
+            <div style={{ width: 34, height: 34, borderRadius: 10, background: 'linear-gradient(135deg,#10b981,#059669)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(17px * var(--fs, 1))', animation: 'adFloat 3s ease infinite' }}>🌳</div>
             <div>
-              <div style={{ fontSize: 16, fontWeight: 900, color: textPrimary }}>Shajara holati</div>
-              <div style={{ fontSize: 12, color: textMuted }}>Ma'lumotlar to'liqligi</div>
+              <div style={{ fontSize: 'calc(16px * var(--fs, 1))', fontWeight: 900, color: textPrimary }}>Shajara holati</div>
+              <div style={{ fontSize: 'calc(12px * var(--fs, 1))', color: textMuted }}>Ma'lumotlar to'liqligi</div>
             </div>
           </div>
 
@@ -210,13 +210,13 @@ export default function AdminDashboard() {
           <div style={{ textAlign: 'center', marginBottom: 18 }}>
             <span style={{
               display: 'inline-block',
-              fontSize: 64, fontWeight: 900, lineHeight: 1,
+              fontSize: 'calc(64px * var(--fs, 1))', fontWeight: 900, lineHeight: 1,
               color: healthScore >= 70 ? '#10b981' : healthScore >= 40 ? '#f59e0b' : '#ef4444',
             }}>
               <AnimCount to={healthScore} />
             </span>
-            <div style={{ fontSize: 13, color: textMuted, fontWeight: 600, marginTop: 2 }}>ball / 100</div>
-            <div style={{ fontSize: 12, color: healthScore >= 70 ? '#10b981' : healthScore >= 40 ? '#f59e0b' : '#ef4444', fontWeight: 700, marginTop: 3 }}>
+            <div style={{ fontSize: 'calc(13px * var(--fs, 1))', color: textMuted, fontWeight: 600, marginTop: 2 }}>ball / 100</div>
+            <div style={{ fontSize: 'calc(12px * var(--fs, 1))', color: healthScore >= 70 ? '#10b981' : healthScore >= 40 ? '#f59e0b' : '#ef4444', fontWeight: 700, marginTop: 3 }}>
               {healthScore >= 70 ? '🟢 Ajoyib holat' : healthScore >= 40 ? '🟡 O\'rta holat' : '🔴 To\'ldirish kerak'}
             </div>
           </div>
@@ -229,8 +229,8 @@ export default function AdminDashboard() {
           ].map(({ label, icon, pct, color }) => (
             <div key={label} style={{ marginBottom: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                <span style={{ fontSize: 13, color: textSecondary, fontWeight: 600 }}>{icon} {label}</span>
-                <span style={{ fontSize: 14, fontWeight: 900, color, flexShrink: 0 }}>{pct}%</span>
+                <span style={{ fontSize: 'calc(13px * var(--fs, 1))', color: textSecondary, fontWeight: 600 }}>{icon} {label}</span>
+                <span style={{ fontSize: 'calc(14px * var(--fs, 1))', fontWeight: 900, color, flexShrink: 0 }}>{pct}%</span>
               </div>
               <div style={{ height: 8, borderRadius: 99, background: isDark ? '#1e293b' : '#e2e8f0', overflow: 'hidden' }}>
                 <div style={{ height: '100%', borderRadius: 99, background: color, width: `${pct}%`, transition: 'width 1s ease',
@@ -247,10 +247,10 @@ export default function AdminDashboard() {
           display: 'flex', flexDirection: 'column', gap: 14,
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ width: 34, height: 34, borderRadius: 10, background: 'linear-gradient(135deg,#f59e0b,#d97706)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17 }}>📈</div>
+            <div style={{ width: 34, height: 34, borderRadius: 10, background: 'linear-gradient(135deg,#f59e0b,#d97706)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(17px * var(--fs, 1))' }}>📈</div>
             <div>
-              <div style={{ fontSize: 16, fontWeight: 900, color: textPrimary }}>Umumiy ko'rsatkichlar</div>
-              <div style={{ fontSize: 12, color: textMuted }}>Statistikadan qisqa</div>
+              <div style={{ fontSize: 'calc(16px * var(--fs, 1))', fontWeight: 900, color: textPrimary }}>Umumiy ko'rsatkichlar</div>
+              <div style={{ fontSize: 'calc(12px * var(--fs, 1))', color: textMuted }}>Statistikadan qisqa</div>
             </div>
           </div>
 
@@ -265,9 +265,9 @@ export default function AdminDashboard() {
                 padding: '14px 18px', color: 'white', boxShadow: `0 4px 16px ${glow}`,
                 display: 'flex', alignItems: 'center', gap: 12,
               }}>
-                <span style={{ fontSize: 26, flexShrink: 0 }}>{icon}</span>
-                <span style={{ flex: 1, fontSize: 14, fontWeight: 700, opacity: 0.95, lineHeight: 1.2 }}>{label}</span>
-                <span style={{ fontSize: 34, fontWeight: 900, lineHeight: 1, flexShrink: 0, letterSpacing: '-1px' }}>
+                <span style={{ fontSize: 'calc(26px * var(--fs, 1))', flexShrink: 0 }}>{icon}</span>
+                <span style={{ flex: 1, fontSize: 'calc(14px * var(--fs, 1))', fontWeight: 700, opacity: 0.95, lineHeight: 1.2 }}>{label}</span>
+                <span style={{ fontSize: 'calc(34px * var(--fs, 1))', fontWeight: 900, lineHeight: 1, flexShrink: 0, letterSpacing: '-1px' }}>
                   <AnimCount to={value || 0} />
                 </span>
               </div>
@@ -276,36 +276,36 @@ export default function AdminDashboard() {
 
           {/* Erkak/Ayol nisbati */}
           <div>
-            <div style={{ fontSize: 13, fontWeight: 800, color: textPrimary, marginBottom: 8 }}>
+            <div style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 800, color: textPrimary, marginBottom: 8 }}>
               👨 Erkaklar vs 👩 Ayollar
             </div>
             <div style={{ display: 'flex', height: 30, borderRadius: 10, overflow: 'hidden', gap: 3 }}>
               {stats.total > 0 && <>
-                <div style={{ flex: stats.male, background: 'linear-gradient(135deg,#0ea5e9,#3b82f6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 900, color: 'white' }}>{stats.male}</div>
-                <div style={{ flex: stats.female, background: 'linear-gradient(135deg,#ec4899,#db2777)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 900, color: 'white' }}>{stats.female}</div>
+                <div style={{ flex: stats.male, background: 'linear-gradient(135deg,#0ea5e9,#3b82f6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 900, color: 'white' }}>{stats.male}</div>
+                <div style={{ flex: stats.female, background: 'linear-gradient(135deg,#ec4899,#db2777)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 900, color: 'white' }}>{stats.female}</div>
               </>}
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
-              <span style={{ fontSize: 13, color: '#0ea5e9', fontWeight: 700 }}>👨 {stats.total ? Math.round(stats.male/stats.total*100) : 0}%</span>
-              <span style={{ fontSize: 13, color: '#ec4899', fontWeight: 700 }}>👩 {stats.total ? Math.round(stats.female/stats.total*100) : 0}%</span>
+              <span style={{ fontSize: 'calc(13px * var(--fs, 1))', color: '#0ea5e9', fontWeight: 700 }}>👨 {stats.total ? Math.round(stats.male/stats.total*100) : 0}%</span>
+              <span style={{ fontSize: 'calc(13px * var(--fs, 1))', color: '#ec4899', fontWeight: 700 }}>👩 {stats.total ? Math.round(stats.female/stats.total*100) : 0}%</span>
             </div>
           </div>
 
           {/* Tirik / Vafot — har biri to'liq qatorda */}
           <div>
-            <div style={{ fontSize: 13, fontWeight: 800, color: textPrimary, marginBottom: 8 }}>💚 Tirik / 🕯️ Vafot etgan</div>
+            <div style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 800, color: textPrimary, marginBottom: 8 }}>💚 Tirik / 🕯️ Vafot etgan</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: isDark ? '#0f172a' : '#f0fdf4', borderRadius: 12, padding: '13px 16px', border: '1px solid #bbf7d0' }}>
-                <span style={{ fontSize: 22, flexShrink: 0 }}>💚</span>
-                <span style={{ flex: 1, fontSize: 14, fontWeight: 700, color: '#10b981' }}>Tirik</span>
-                <span style={{ fontSize: 28, fontWeight: 900, color: '#10b981', flexShrink: 0 }}><AnimCount to={stats.alive || 0} /></span>
-                <span style={{ fontSize: 13, fontWeight: 800, color: '#10b981', flexShrink: 0, marginLeft: 4 }}>{stats.total ? Math.round((stats.alive/stats.total)*100) : 0}%</span>
+                <span style={{ fontSize: 'calc(22px * var(--fs, 1))', flexShrink: 0 }}>💚</span>
+                <span style={{ flex: 1, fontSize: 'calc(14px * var(--fs, 1))', fontWeight: 700, color: '#10b981' }}>Tirik</span>
+                <span style={{ fontSize: 'calc(28px * var(--fs, 1))', fontWeight: 900, color: '#10b981', flexShrink: 0 }}><AnimCount to={stats.alive || 0} /></span>
+                <span style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 800, color: '#10b981', flexShrink: 0, marginLeft: 4 }}>{stats.total ? Math.round((stats.alive/stats.total)*100) : 0}%</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: isDark ? '#0f172a' : '#f9fafb', borderRadius: 12, padding: '13px 16px', border: `1px solid ${border}` }}>
-                <span style={{ fontSize: 22, flexShrink: 0 }}>🕯️</span>
-                <span style={{ flex: 1, fontSize: 14, fontWeight: 700, color: textMuted }}>Vafot etgan</span>
-                <span style={{ fontSize: 28, fontWeight: 900, color: textSecondary, flexShrink: 0 }}><AnimCount to={vafot} /></span>
-                <span style={{ fontSize: 13, fontWeight: 800, color: textMuted, flexShrink: 0, marginLeft: 4 }}>{stats.total ? Math.round((vafot/stats.total)*100) : 0}%</span>
+                <span style={{ fontSize: 'calc(22px * var(--fs, 1))', flexShrink: 0 }}>🕯️</span>
+                <span style={{ flex: 1, fontSize: 'calc(14px * var(--fs, 1))', fontWeight: 700, color: textMuted }}>Vafot etgan</span>
+                <span style={{ fontSize: 'calc(28px * var(--fs, 1))', fontWeight: 900, color: textSecondary, flexShrink: 0 }}><AnimCount to={vafot} /></span>
+                <span style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 800, color: textMuted, flexShrink: 0, marginLeft: 4 }}>{stats.total ? Math.round((vafot/stats.total)*100) : 0}%</span>
               </div>
             </div>
           </div>
@@ -316,11 +316,11 @@ export default function AdminDashboard() {
       <div style={{ background: card, borderRadius: 18, border: `1px solid ${border}`, overflow: 'hidden', boxShadow: '0 2px 16px rgba(0,0,0,0.06)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', borderBottom: `1px solid ${border}` }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 18 }}>🕐</span>
-            <span style={{ fontWeight: 900, color: textPrimary, fontSize: 15 }}>So'nggi qo'shilganlar</span>
+            <span style={{ fontSize: 'calc(18px * var(--fs, 1))' }}>🕐</span>
+            <span style={{ fontWeight: 900, color: textPrimary, fontSize: 'calc(15px * var(--fs, 1))' }}>So'nggi qo'shilganlar</span>
           </div>
           <button onClick={() => navigate('/admin/persons')}
-            style={{ fontSize: 12, color: '#6366f1', fontWeight: 700, background: isDark?'#1e1b4b':'#eef2ff', border: 'none', cursor: 'pointer', padding: '4px 10px', borderRadius: 8 }}>
+            style={{ fontSize: 'calc(12px * var(--fs, 1))', color: '#6366f1', fontWeight: 700, background: isDark?'#1e1b4b':'#eef2ff', border: 'none', cursor: 'pointer', padding: '4px 10px', borderRadius: 8 }}>
             Barchasi →
           </button>
         </div>
@@ -333,22 +333,22 @@ export default function AdminDashboard() {
             <tbody>
               {recent.map((p, i) => (
                 <tr key={p.id}>
-                  <td><span style={{ width:24,height:24,borderRadius:'50%',background:isDark?'#334155':'#f1f5f9',display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:700,color:textSecondary }}>{i+1}</span></td>
+                  <td><span style={{ width:24,height:24,borderRadius:'50%',background:isDark?'#334155':'#f1f5f9',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'calc(11px * var(--fs, 1))',fontWeight:700,color:textSecondary }}>{i+1}</span></td>
                   <td>
                     <div style={{ display:'flex',alignItems:'center',gap:10 }}>
-                      <div style={{ width:34,height:34,borderRadius:10,overflow:'hidden',flexShrink:0,background:p.gender==='male'?'#3b82f6':'#ec4899',display:'flex',alignItems:'center',justifyContent:'center',color:'white',fontSize:14 }}>
+                      <div style={{ width:34,height:34,borderRadius:10,overflow:'hidden',flexShrink:0,background:p.gender==='male'?'#3b82f6':'#ec4899',display:'flex',alignItems:'center',justifyContent:'center',color:'white',fontSize:'calc(14px * var(--fs, 1))' }}>
                         {(p.photo_url||p.photo)?<img src={p.photo_url||p.photo} style={{width:'100%',height:'100%',objectFit:'cover'}} alt=""/>:(p.gender==='male'?'👨':'👩')}
                       </div>
-                      <span style={{ fontSize:14,fontWeight:700,color:textPrimary }}>{p.full_name}</span>
+                      <span style={{ fontSize:'calc(14px * var(--fs, 1))',fontWeight:700,color:textPrimary }}>{p.full_name}</span>
                     </div>
                   </td>
                   <td><span className={`badge ${p.gender==='male'?'badge-male':'badge-female'}`}>{p.gender==='male'?'👨 Erkak':'👩 Ayol'}</span></td>
                   <td>{(p.death_date||p.deceased||p.is_deceased)?<span className="badge badge-dead">🌿 Vafot etgan</span>:<span className="badge badge-alive">💚 Tirik</span>}</td>
                   <td>
                     <div style={{ display:'flex',gap:4 }}>
-                      <button onClick={()=>navigate(`/admin/persons/${p.id}`)} style={{width:28,height:28,borderRadius:8,border:'none',background:'#eff6ff',color:'#2563eb',cursor:'pointer',fontSize:13}}>👁</button>
-                      <button onClick={()=>navigate(`/admin/persons/${p.id}/edit`)} style={{width:28,height:28,borderRadius:8,border:'none',background:'#fffbeb',color:'#d97706',cursor:'pointer',fontSize:13}}>✏️</button>
-                      <button onClick={()=>handleDelete(p.id,p.full_name)} style={{width:28,height:28,borderRadius:8,border:'none',background:'#fef2f2',color:'#dc2626',cursor:'pointer',fontSize:13}}>🗑️</button>
+                      <button onClick={()=>navigate(`/admin/persons/${p.id}`)} style={{width:28,height:28,borderRadius:8,border:'none',background:'#eff6ff',color:'#2563eb',cursor:'pointer',fontSize:'calc(13px * var(--fs, 1))'}}>👁</button>
+                      <button onClick={()=>navigate(`/admin/persons/${p.id}/edit`)} style={{width:28,height:28,borderRadius:8,border:'none',background:'#fffbeb',color:'#d97706',cursor:'pointer',fontSize:'calc(13px * var(--fs, 1))'}}>✏️</button>
+                      <button onClick={()=>handleDelete(p.id,p.full_name)} style={{width:28,height:28,borderRadius:8,border:'none',background:'#fef2f2',color:'#dc2626',cursor:'pointer',fontSize:'calc(13px * var(--fs, 1))'}}>🗑️</button>
                     </div>
                   </td>
                 </tr>
@@ -363,27 +363,27 @@ export default function AdminDashboard() {
               display:'flex', alignItems:'center', gap:10,
               padding:'10px 14px', borderBottom:`1px solid ${border}`,
             }}>
-              <span style={{ fontSize:11,fontWeight:700,color:textMuted,width:18,flexShrink:0 }}>{i+1}</span>
+              <span style={{ fontSize:'calc(11px * var(--fs, 1))',fontWeight:700,color:textMuted,width:18,flexShrink:0 }}>{i+1}</span>
               <div style={{ width:38,height:38,borderRadius:11,overflow:'hidden',flexShrink:0,
                 background:p.gender==='male'?'#3b82f6':'#ec4899',
-                display:'flex',alignItems:'center',justifyContent:'center',color:'white',fontSize:16 }}>
+                display:'flex',alignItems:'center',justifyContent:'center',color:'white',fontSize:'calc(16px * var(--fs, 1))' }}>
                 {(p.photo_url||p.photo)?<img src={p.photo_url||p.photo} style={{width:'100%',height:'100%',objectFit:'cover'}} alt=""/>:(p.gender==='male'?'👨':'👩')}
               </div>
               <div style={{ flex:1,minWidth:0 }}>
-                <div style={{ fontSize:13,fontWeight:800,color:textPrimary,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap' }}>{p.full_name}</div>
+                <div style={{ fontSize:'calc(13px * var(--fs, 1))',fontWeight:800,color:textPrimary,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap' }}>{p.full_name}</div>
                 <div style={{ display:'flex',gap:5,marginTop:3,flexWrap:'wrap' }}>
-                  <span className={`badge ${p.gender==='male'?'badge-male':'badge-female'}`} style={{fontSize:10}}>
+                  <span className={`badge ${p.gender==='male'?'badge-male':'badge-female'}`} style={{fontSize:'calc(10px * var(--fs, 1))'}}>
                     {p.gender==='male'?'👨 Erkak':'👩 Ayol'}
                   </span>
                   {(p.death_date||p.deceased||p.is_deceased)
-                    ?<span className="badge badge-dead" style={{fontSize:10}}>🌿 Vafot</span>
-                    :<span className="badge badge-alive" style={{fontSize:10}}>💚 Tirik</span>
+                    ?<span className="badge badge-dead" style={{fontSize:'calc(10px * var(--fs, 1))'}}>🌿 Vafot</span>
+                    :<span className="badge badge-alive" style={{fontSize:'calc(10px * var(--fs, 1))'}}>💚 Tirik</span>
                   }
                 </div>
               </div>
               <div style={{ display:'flex',gap:4,flexShrink:0 }}>
-                <button onClick={()=>navigate(`/admin/persons/${p.id}`)} style={{width:30,height:30,borderRadius:9,border:'none',background:'#eff6ff',color:'#2563eb',cursor:'pointer',fontSize:14}}>👁</button>
-                <button onClick={()=>navigate(`/admin/persons/${p.id}/edit`)} style={{width:30,height:30,borderRadius:9,border:'none',background:'#fffbeb',color:'#d97706',cursor:'pointer',fontSize:14}}>✏️</button>
+                <button onClick={()=>navigate(`/admin/persons/${p.id}`)} style={{width:30,height:30,borderRadius:9,border:'none',background:'#eff6ff',color:'#2563eb',cursor:'pointer',fontSize:'calc(14px * var(--fs, 1))'}}>👁</button>
+                <button onClick={()=>navigate(`/admin/persons/${p.id}/edit`)} style={{width:30,height:30,borderRadius:9,border:'none',background:'#fffbeb',color:'#d97706',cursor:'pointer',fontSize:'calc(14px * var(--fs, 1))'}}>✏️</button>
               </div>
             </div>
           ))}
@@ -398,23 +398,23 @@ export default function AdminDashboard() {
           <div style={{ display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:10 }}>
             <div style={{ display:'flex',alignItems:'center',gap:7 }}>
               <span>🎂</span>
-              <span style={{ fontWeight:900,color:textPrimary,fontSize:14 }}>Bugungi tug'ilganlar</span>
+              <span style={{ fontWeight:900,color:textPrimary,fontSize:'calc(14px * var(--fs, 1))' }}>Bugungi tug'ilganlar</span>
             </div>
-            {todayBirthdays.length>0&&<span style={{background:'#fef3c7',color:'#d97706',padding:'2px 10px',borderRadius:20,fontSize:11,fontWeight:700}}>{todayBirthdays.length} ta</span>}
+            {todayBirthdays.length>0&&<span style={{background:'#fef3c7',color:'#d97706',padding:'2px 10px',borderRadius:20,fontSize:'calc(11px * var(--fs, 1))',fontWeight:700}}>{todayBirthdays.length} ta</span>}
           </div>
           {todayBirthdays.length===0?(
-            <div style={{textAlign:'center',padding:'12px 0',color:textMuted,fontSize:12}}>📅 Bugun yo'q</div>
+            <div style={{textAlign:'center',padding:'12px 0',color:textMuted,fontSize:'calc(12px * var(--fs, 1))'}}>📅 Bugun yo'q</div>
           ):(
             <div style={{display:'flex',flexDirection:'column',gap:6}}>
               {todayBirthdays.map(p=>(
                 <div key={p.id} onClick={()=>navigate(`/admin/persons/${p.id}`)}
                   style={{display:'flex',alignItems:'center',gap:8,padding:'8px 10px',borderRadius:12,cursor:'pointer',background:'linear-gradient(135deg,#fef3c7,#fef9c3)',border:'1px solid #fde68a'}}>
-                  <div style={{width:32,height:32,borderRadius:'50%',overflow:'hidden',background:p.gender==='male'?'#3b82f6':'#ec4899',display:'flex',alignItems:'center',justifyContent:'center',color:'white',fontSize:12,fontWeight:800,flexShrink:0}}>
+                  <div style={{width:32,height:32,borderRadius:'50%',overflow:'hidden',background:p.gender==='male'?'#3b82f6':'#ec4899',display:'flex',alignItems:'center',justifyContent:'center',color:'white',fontSize:'calc(12px * var(--fs, 1))',fontWeight:800,flexShrink:0}}>
                     {(p.photo_url||p.photo)?<img src={p.photo_url||p.photo} style={{width:'100%',height:'100%',objectFit:'cover'}} alt=""/>:p.full_name?.[0]}
                   </div>
                   <div style={{flex:1,minWidth:0}}>
-                    <div style={{fontSize:13,fontWeight:700,color:'#92400e',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.full_name}</div>
-                    <div style={{fontSize:11,color:'#b45309'}}>{p.age!=null?`${p.age+1} yosh 🎉`:"Bugun!"}</div>
+                    <div style={{fontSize:'calc(13px * var(--fs, 1))',fontWeight:700,color:'#92400e',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.full_name}</div>
+                    <div style={{fontSize:'calc(11px * var(--fs, 1))',color:'#b45309'}}>{p.age!=null?`${p.age+1} yosh 🎉`:"Bugun!"}</div>
                   </div>
                 </div>
               ))}
@@ -427,12 +427,12 @@ export default function AdminDashboard() {
           <div style={{ display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:10 }}>
             <div style={{ display:'flex',alignItems:'center',gap:7 }}>
               <span>🗓️</span>
-              <span style={{ fontWeight:900,color:textPrimary,fontSize:14 }}>Yaqin tug'ilgan kunlar</span>
+              <span style={{ fontWeight:900,color:textPrimary,fontSize:'calc(14px * var(--fs, 1))' }}>Yaqin tug'ilgan kunlar</span>
             </div>
             {upcomingBirthdays.length>0&&<span className="badge badge-male">{upcomingBirthdays.length}</span>}
           </div>
           {upcomingBirthdays.length===0?(
-            <div style={{textAlign:'center',padding:'12px 0',color:textMuted,fontSize:12}}>📆 Bu oyda yo'q</div>
+            <div style={{textAlign:'center',padding:'12px 0',color:textMuted,fontSize:'calc(12px * var(--fs, 1))'}}>📆 Bu oyda yo'q</div>
           ):(
             <div style={{display:'flex',flexDirection:'column',gap:5,maxHeight:240,overflowY:'auto'}}>
               {upcomingBirthdays.slice(0,8).map(p=>{
@@ -442,15 +442,15 @@ export default function AdminDashboard() {
                     style={{display:'flex',alignItems:'center',gap:8,padding:'7px 8px',borderRadius:10,cursor:'pointer',transition:'background 0.15s'}}
                     onMouseEnter={e=>e.currentTarget.style.background=isDark?'#334155':'#f8fafc'}
                     onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
-                    <div style={{width:28,height:28,borderRadius:'50%',overflow:'hidden',background:p.gender==='male'?'#6366f1':'#ec4899',display:'flex',alignItems:'center',justifyContent:'center',color:'white',fontSize:11,fontWeight:800,flexShrink:0}}>
+                    <div style={{width:28,height:28,borderRadius:'50%',overflow:'hidden',background:p.gender==='male'?'#6366f1':'#ec4899',display:'flex',alignItems:'center',justifyContent:'center',color:'white',fontSize:'calc(11px * var(--fs, 1))',fontWeight:800,flexShrink:0}}>
                       {(p.photo_url||p.photo)?<img src={p.photo_url||p.photo} style={{width:'100%',height:'100%',objectFit:'cover'}} alt=""/>:p.full_name?.[0]}
                     </div>
                     <div style={{flex:1,minWidth:0}}>
-                      <div style={{fontSize:11,fontWeight:700,color:textPrimary,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.full_name}</div>
-                      <div style={{fontSize:10,color:textMuted}}>{fmtDate(p.birth_date)}</div>
+                      <div style={{fontSize:'calc(11px * var(--fs, 1))',fontWeight:700,color:textPrimary,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.full_name}</div>
+                      <div style={{fontSize:'calc(10px * var(--fs, 1))',color:textMuted}}>{fmtDate(p.birth_date)}</div>
                     </div>
                     {days!=null&&(
-                      <span style={{fontSize:11,fontWeight:800,padding:'3px 8px',borderRadius:20,flexShrink:0,background:days<=7?'#fef3c7':(isDark?'#1e1b4b':'#eef2ff'),color:days<=7?'#d97706':'#6366f1'}}>
+                      <span style={{fontSize:'calc(11px * var(--fs, 1))',fontWeight:800,padding:'3px 8px',borderRadius:20,flexShrink:0,background:days<=7?'#fef3c7':(isDark?'#1e1b4b':'#eef2ff'),color:days<=7?'#d97706':'#6366f1'}}>
                         {days===0?'Bugun!':`${days}k`}
                       </span>
                     )}

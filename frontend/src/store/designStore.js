@@ -20,10 +20,11 @@ export const FONTS = [
   { id: 'mono',      name: 'JetBrains Mono', family: "'JetBrains Mono', monospace",             google: 'JetBrains+Mono:wght@400;600;700;800' },
 ]
 
+// scale — butun saytdagi matnlar calc(Npx * var(--fs)) orqali shu koeffitsientga ko'paytiriladi
 export const FONT_SIZES = [
-  { id: 'sm', name: 'Kichik',   label: 'A', base: '12px' },
-  { id: 'md', name: "O'rtacha", label: 'A', base: '14px' },
-  { id: 'lg', name: 'Katta',    label: 'A', base: '16px' },
+  { id: 'sm', name: 'Kichik',   label: 'A', base: '100%', scale: 1.0  },
+  { id: 'md', name: "O'rtacha", label: 'A', base: '115%', scale: 1.15 },
+  { id: 'lg', name: 'Katta',    label: 'A', base: '130%', scale: 1.3  },
 ]
 
 function applyDesign({ themeId, fontId, fontSizeId }) {
@@ -39,11 +40,9 @@ function applyDesign({ themeId, fontId, fontSizeId }) {
   root.style.setProperty('--accent-light',  theme.p + '20')
   root.style.setProperty('--accent-glow',   theme.p + '55')
   root.style.setProperty('--font-family',   font.family)
-  root.style.setProperty('--font-base',     fontSize.base)
+  root.style.setProperty('--fs',            String(fontSize.scale))
 
-  // Apply to body
   document.body.style.fontFamily = font.family
-  document.body.style.fontSize   = fontSize.base
 
   // Google Fonts — link elementni yangilaymiz
   let link = document.getElementById('gfont')

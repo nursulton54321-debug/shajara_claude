@@ -28,7 +28,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         style: {
           borderRadius: '12px',
           padding: '12px 16px',
-          fontSize: '13px',
+          fontSize: 'calc(13px * var(--fs, 1))',
           fontWeight: '500',
           boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
           maxWidth: '360px',

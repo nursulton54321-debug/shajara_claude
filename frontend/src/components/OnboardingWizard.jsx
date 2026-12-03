@@ -34,7 +34,7 @@ const TIPS = [
 function Inp({ label, required, children }) {
   return (
     <div>
-      <label style={{ fontSize:11, fontWeight:700, letterSpacing:'.05em',
+      <label style={{ fontSize:'calc(11px * var(--fs, 1))', fontWeight:700, letterSpacing:'.05em',
         textTransform:'uppercase', display:'block', marginBottom:5,
         color:'var(--ow-secondary)' }}>
         {label}{required && <span style={{ color:'#ef4444', marginLeft:2 }}>*</span>}
@@ -162,7 +162,7 @@ export default function OnboardingWizard({ onComplete }) {
 
   /* ── Input style ─────────────────────── */
   const inp = {
-    width:'100%', padding:'10px 12px', borderRadius:10, fontSize:13,
+    width:'100%', padding:'10px 12px', borderRadius:10, fontSize:'calc(13px * var(--fs, 1))',
     border:`1.5px solid ${border}`, background:inputBg, color:primary,
     outline:'none', transition:'border-color .15s', boxSizing:'border-box',
   }
@@ -175,7 +175,7 @@ export default function OnboardingWizard({ onComplete }) {
       {[['male','👨 Erkak','#6366f1'],['female','👩 Ayol','#ec4899']].map(([v,l,c]) => (
         <button key={v} type="button" onClick={() => onChange(v)}
           style={{ flex:1, padding:'9px', borderRadius:10, cursor:'pointer',
-            fontSize:13, fontWeight:700, border:`2px solid ${val===v ? c : border}`,
+            fontSize:'calc(13px * var(--fs, 1))', fontWeight:700, border:`2px solid ${val===v ? c : border}`,
             background: val===v ? (isDark ? `${c}22` : `${c}10`) : inputBg,
             color: val===v ? c : secondary, transition:'all .15s' }}>
           {l}
@@ -227,14 +227,14 @@ export default function OnboardingWizard({ onComplete }) {
         .ow-step.hidden { opacity:0; transform:translateY(8px) }
         .ow-btn-primary {
           width:100%; padding:13px; border-radius:14px; border:none; cursor:pointer;
-          font-size:14px; font-weight:800; color:white;
+          font-size:calc(14px * var(--fs, 1)); font-weight:800; color:white;
           transition: transform .2s cubic-bezier(.34,1.56,.64,1), box-shadow .18s;
         }
         .ow-btn-primary:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,.22) }
         .ow-btn-primary:disabled { opacity:.55; cursor:default }
         .ow-btn-ghost {
           width:100%; padding:10px; border-radius:12px; border:none; cursor:pointer;
-          font-size:12.5px; font-weight:600; background:transparent;
+          font-size:calc(12.5px * var(--fs, 1)); font-weight:600; background:transparent;
           transition: background .13s;
         }
         .ow-feat-dot { width:6px; height:6px; border-radius:3px; transition:all .22s }
@@ -269,16 +269,16 @@ export default function OnboardingWizard({ onComplete }) {
               width:d.s, height:d.s,
             }}/>
           ))}
-          <div style={{ fontSize:52, marginBottom:10,
+          <div style={{ fontSize:'calc(52px * var(--fs, 1))', marginBottom:10,
             filter:'drop-shadow(0 4px 12px rgba(0,0,0,.2))',
             transition:'all .3s', display:'inline-block' }}>
             {EMOJIS[step]}
           </div>
-          <div style={{ fontSize:18, fontWeight:900, color:'white',
+          <div style={{ fontSize:'calc(18px * var(--fs, 1))', fontWeight:900, color:'white',
             textShadow:'0 2px 8px rgba(0,0,0,.2)', marginBottom:5 }}>
             {TITLES[step]}
           </div>
-          <div style={{ fontSize:12.5, color:'rgba(255,255,255,.82)',
+          <div style={{ fontSize:'calc(12.5px * var(--fs, 1))', color:'rgba(255,255,255,.82)',
             maxWidth:360, margin:'0 auto', lineHeight:1.55 }}>
             {SUBS[step]}
           </div>
@@ -311,12 +311,12 @@ export default function OnboardingWizard({ onComplete }) {
                   }}>
                     <div style={{ width:44, height:44, borderRadius:13, flexShrink:0,
                       background:`${f.color}18`, display:'flex', alignItems:'center',
-                      justifyContent:'center', fontSize:22, border:`1.5px solid ${f.color}30` }}>
+                      justifyContent:'center', fontSize:'calc(22px * var(--fs, 1))', border:`1.5px solid ${f.color}30` }}>
                       {f.icon}
                     </div>
                     <div>
-                      <div style={{ fontSize:13, fontWeight:800, color:primary, marginBottom:2 }}>{f.title}</div>
-                      <div style={{ fontSize:11.5, color:secondary, lineHeight:1.4 }}>{f.desc}</div>
+                      <div style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:800, color:primary, marginBottom:2 }}>{f.title}</div>
+                      <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', color:secondary, lineHeight:1.4 }}>{f.desc}</div>
                     </div>
                   </div>
                 ))}
@@ -337,9 +337,9 @@ export default function OnboardingWizard({ onComplete }) {
                 {[['🆓','Bepul','To\'liq imkoniyat'],['🔒','Xavfsiz','Faqat sizniki'],['⚡','Tez','Real-time sinxron']].map(([ic,t,d]) => (
                   <div key={t} style={{ textAlign:'center', padding:'10px 6px',
                     borderRadius:12, background:bgDeep, border:`1px solid ${border}` }}>
-                    <div style={{ fontSize:20 }}>{ic}</div>
-                    <div style={{ fontSize:12, fontWeight:800, color:primary, marginTop:3 }}>{t}</div>
-                    <div style={{ fontSize:9.5, color:secondary, marginTop:1 }}>{d}</div>
+                    <div style={{ fontSize:'calc(20px * var(--fs, 1))' }}>{ic}</div>
+                    <div style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:800, color:primary, marginTop:3 }}>{t}</div>
+                    <div style={{ fontSize:'calc(9.5px * var(--fs, 1))', color:secondary, marginTop:1 }}>{d}</div>
                   </div>
                 ))}
               </div>
@@ -398,7 +398,7 @@ export default function OnboardingWizard({ onComplete }) {
               <div style={{ padding:'9px 12px', borderRadius:10,
                 background: isDark ? '#1c2534' : '#f0fdf4',
                 border:`1px solid ${isDark?'#334155':'#bbf7d0'}`,
-                fontSize:11.5, color: isDark?'#6ee7b7':'#166534',
+                fontSize:'calc(11.5px * var(--fs, 1))', color: isDark?'#6ee7b7':'#166534',
                 display:'flex', gap:8, alignItems:'flex-start' }}>
                 <span style={{ flexShrink:0, marginTop:1 }}>💡</span>
                 <span>Keyinroq istalgan vaqtda profil sahifasida to'ldirishingiz mumkin — hozir faqat ism-familiya yetarli.</span>
@@ -430,7 +430,7 @@ export default function OnboardingWizard({ onComplete }) {
                   ].map(({v,l,c}) => (
                     <button key={v} type="button" onClick={() => setRel(r=>({...r,relation:v,gender:v==='mother'?'female':'male'}))}
                       style={{ padding:'9px 6px', borderRadius:10, cursor:'pointer',
-                        fontSize:12, fontWeight:700, textAlign:'center',
+                        fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, textAlign:'center',
                         border:`2px solid ${rel.relation===v ? c : border}`,
                         background: rel.relation===v ? (isDark?`${c}22`:`${c}10`) : inputBg,
                         color: rel.relation===v ? c : secondary, transition:'all .15s' }}>
@@ -473,7 +473,7 @@ export default function OnboardingWizard({ onComplete }) {
                     {loading ? '⏳...' : "➕ Qo'shish →"}
                   </button>
                   <button className="ow-btn-ghost"
-                    style={{ color:secondary, fontSize:12 }}
+                    style={{ color:secondary, fontSize:'calc(12px * var(--fs, 1))' }}
                     onClick={() => go(1)}>O'tkazib yuborish →</button>
                 </div>
               </div>
@@ -487,7 +487,7 @@ export default function OnboardingWizard({ onComplete }) {
               <div style={{ padding:'12px 14px', borderRadius:14,
                 background:bgDeep, border:`1.5px solid ${border}`,
                 display:'flex', flexDirection:'column', gap:8 }}>
-                <div style={{ fontSize:11, fontWeight:800, color:'#6366f1',
+                <div style={{ fontSize:'calc(11px * var(--fs, 1))', fontWeight:800, color:'#6366f1',
                   textTransform:'uppercase', letterSpacing:'.07em', marginBottom:2 }}>
                   💡 Foydali maslahatlar
                 </div>
@@ -497,8 +497,8 @@ export default function OnboardingWizard({ onComplete }) {
                     paddingBottom: i<TIPS.length-1 ? 8 : 0,
                     borderBottom: i<TIPS.length-1 ? `1px solid ${border}` : 'none',
                   }}>
-                    <span style={{ fontSize:16, flexShrink:0 }}>{t.icon}</span>
-                    <span style={{ fontSize:12, color:secondary, lineHeight:1.45 }}>{t.text}</span>
+                    <span style={{ fontSize:'calc(16px * var(--fs, 1))', flexShrink:0 }}>{t.icon}</span>
+                    <span style={{ fontSize:'calc(12px * var(--fs, 1))', color:secondary, lineHeight:1.45 }}>{t.text}</span>
                   </div>
                 ))}
               </div>

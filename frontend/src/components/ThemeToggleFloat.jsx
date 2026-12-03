@@ -81,7 +81,7 @@ export default function ThemeToggleFloat() {
       >
         {/* Ikonka */}
         <span style={{
-          fontSize: 22, flexShrink: 0,
+          fontSize: 'calc(22px * var(--fs, 1))', flexShrink: 0,
           display: 'inline-block',
           animation: pressed ? 'tfSpin 0.35s ease' : 'none',
           transition: 'transform 0.2s',
@@ -93,7 +93,7 @@ export default function ThemeToggleFloat() {
         {/* Matn — faqat hover da */}
         {hov && (
           <span style={{
-            fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap',
+            fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 800, whiteSpace: 'nowrap',
             color: isDark ? '#e2e8f0' : '#1e293b',
             animation: 'tfPop 0.2s ease both',
           }}>

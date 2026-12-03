@@ -12,12 +12,12 @@ export default function ErrorCard({ message = "Ma'lumotlarni yuklashda xato yuz 
       background: isDark ? '#450a0a' : '#fef2f2',
       border: `1px solid ${brd}`,
     }}>
-      <span style={{ fontSize: 18 }}>⚠️</span>
-      <span style={{ fontSize: 13, fontWeight: 600, color: isDark ? '#fca5a5' : '#dc2626', flex: 1 }}>{message}</span>
+      <span style={{ fontSize: 'calc(18px * var(--fs, 1))' }}>⚠️</span>
+      <span style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 600, color: isDark ? '#fca5a5' : '#dc2626', flex: 1 }}>{message}</span>
       {onRetry && (
         <button onClick={onRetry} style={{
           padding: '4px 12px', borderRadius: 8, border: 'none', cursor: 'pointer',
-          background: '#ef4444', color: 'white', fontSize: 12, fontWeight: 700,
+          background: '#ef4444', color: 'white', fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 700,
         }}>Qayta</button>
       )}
     </div>
@@ -30,18 +30,18 @@ export default function ErrorCard({ message = "Ma'lumotlarni yuklashda xato yuz 
       background: bg, borderRadius: 20,
       border: `1px solid ${brd}`,
     }}>
-      <div style={{ fontSize: 56, marginBottom: 16 }}>😔</div>
-      <div style={{ fontSize: 18, fontWeight: 800, color: isDark ? '#fca5a5' : '#dc2626', marginBottom: 8 }}>
+      <div style={{ fontSize: 'calc(56px * var(--fs, 1))', marginBottom: 16 }}>😔</div>
+      <div style={{ fontSize: 'calc(18px * var(--fs, 1))', fontWeight: 800, color: isDark ? '#fca5a5' : '#dc2626', marginBottom: 8 }}>
         Xato yuz berdi
       </div>
-      <div style={{ fontSize: 14, color: isDark ? '#94a3b8' : '#64748b', maxWidth: 360, marginBottom: 24 }}>
+      <div style={{ fontSize: 'calc(14px * var(--fs, 1))', color: isDark ? '#94a3b8' : '#64748b', maxWidth: 360, marginBottom: 24 }}>
         {message}
       </div>
       {onRetry && (
         <button onClick={onRetry} style={{
           padding: '11px 28px', borderRadius: 12, border: 'none', cursor: 'pointer',
           background: 'linear-gradient(135deg,#3b82f6,#6366f1)',
-          color: 'white', fontSize: 14, fontWeight: 700,
+          color: 'white', fontSize: 'calc(14px * var(--fs, 1))', fontWeight: 700,
           boxShadow: '0 4px 14px rgba(99,102,241,0.35)',
           transition: 'transform 0.15s',
         }}

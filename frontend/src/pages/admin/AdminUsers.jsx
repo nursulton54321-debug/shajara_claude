@@ -47,7 +47,7 @@ function AddUserModal({ onClose, onAdded, isDark }) {
   const inp = {
     width:'100%', padding:'10px 13px', borderRadius:11,
     border:`1.5px solid ${brd}`, background:bg2, color:txt,
-    fontSize:13, fontWeight:500, outline:'none', boxSizing:'border-box',
+    fontSize:'calc(13px * var(--fs, 1))', fontWeight:500, outline:'none', boxSizing:'border-box',
   }
 
   return (
@@ -70,17 +70,17 @@ function AddUserModal({ onClose, onAdded, isDark }) {
             <div style={{
               width:40, height:40, borderRadius:12,
               background:'linear-gradient(135deg,#6366f1,#8b5cf6)',
-              display:'flex', alignItems:'center', justifyContent:'center', fontSize:20,
+              display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(20px * var(--fs, 1))',
               boxShadow:'0 4px 16px rgba(99,102,241,0.4)',
             }}>👤</div>
             <div>
-              <div style={{ fontSize:17, fontWeight:900, color:txt }}>Yangi foydalanuvchi</div>
-              <div style={{ fontSize:11.5, color:muted }}>Superadmin tomonidan qo'shiladi</div>
+              <div style={{ fontSize:'calc(17px * var(--fs, 1))', fontWeight:900, color:txt }}>Yangi foydalanuvchi</div>
+              <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', color:muted }}>Superadmin tomonidan qo'shiladi</div>
             </div>
           </div>
           <button onClick={onClose} style={{
             width:30, height:30, borderRadius:8, border:'none', cursor:'pointer',
-            background: isDark?'#334155':'#f1f5f9', color:muted, fontSize:16,
+            background: isDark?'#334155':'#f1f5f9', color:muted, fontSize:'calc(16px * var(--fs, 1))',
           }}>×</button>
         </div>
 
@@ -107,7 +107,7 @@ function AddUserModal({ onClose, onAdded, isDark }) {
                 style={{
                   flex:1, padding:'10px 0', borderRadius:11, border:'none', cursor:'pointer',
                   background: form.role===v ? active : grad,
-                  color:'white', fontSize:12.5, fontWeight:700,
+                  color:'white', fontSize:'calc(12.5px * var(--fs, 1))', fontWeight:700,
                   boxShadow: form.role===v ? '0 4px 16px rgba(99,102,241,0.35)' : 'none',
                   transition:'all 0.18s',
                 }}>
@@ -118,7 +118,7 @@ function AddUserModal({ onClose, onAdded, isDark }) {
 
           {error && (
             <div style={{
-              padding:'9px 13px', borderRadius:10, fontSize:12.5, fontWeight:600,
+              padding:'9px 13px', borderRadius:10, fontSize:'calc(12.5px * var(--fs, 1))', fontWeight:600,
               background: isDark?'#450a0a':'#fef2f2',
               border:`1px solid ${isDark?'#7f1d1d':'#fecaca'}`,
               color: isDark?'#f87171':'#dc2626',
@@ -129,7 +129,7 @@ function AddUserModal({ onClose, onAdded, isDark }) {
             <button type="button" onClick={onClose} style={{
               flex:1, padding:'11px', borderRadius:12, cursor:'pointer',
               border:`1.5px solid ${brd}`, background:'transparent', color:muted,
-              fontSize:13, fontWeight:700,
+              fontSize:'calc(13px * var(--fs, 1))', fontWeight:700,
             }}>Bekor qilish</button>
             <button type="submit" disabled={loading} style={{
               flex:2, padding:'11px', borderRadius:12, border:'none',
@@ -138,7 +138,7 @@ function AddUserModal({ onClose, onAdded, isDark }) {
                 ? (isDark?'#334155':'#e2e8f0')
                 : 'linear-gradient(135deg,#6366f1,#8b5cf6)',
               color: loading ? muted : 'white',
-              fontSize:13, fontWeight:800,
+              fontSize:'calc(13px * var(--fs, 1))', fontWeight:800,
               boxShadow: loading ? 'none' : '0 4px 16px rgba(99,102,241,0.4)',
               transition:'all 0.18s',
             }}>
@@ -199,8 +199,8 @@ export default function AdminUsers() {
       {/* Header */}
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20 }}>
         <div>
-          <h1 style={{ fontSize:22, fontWeight:900, color:text1, margin:0 }}>👥 Foydalanuvchilar</h1>
-          <div style={{ fontSize:12.5, color:text3, marginTop:3 }}>
+          <h1 style={{ fontSize:'calc(22px * var(--fs, 1))', fontWeight:900, color:text1, margin:0 }}>👥 Foydalanuvchilar</h1>
+          <div style={{ fontSize:'calc(12.5px * var(--fs, 1))', color:text3, marginTop:3 }}>
             Jami: {users.length} ta foydalanuvchi
           </div>
         </div>
@@ -211,7 +211,7 @@ export default function AdminUsers() {
             display:'flex', alignItems:'center', gap:8,
             padding:'10px 18px', borderRadius:12, border:'none', cursor:'pointer',
             background:'linear-gradient(135deg,#6366f1,#8b5cf6)',
-            color:'white', fontSize:13, fontWeight:800,
+            color:'white', fontSize:'calc(13px * var(--fs, 1))', fontWeight:800,
             boxShadow:'0 4px 18px rgba(99,102,241,0.45)',
             transition:'all 0.2s',
           }}
@@ -227,13 +227,13 @@ export default function AdminUsers() {
         background:bg, borderRadius:16, border:`1px solid ${border}`,
         overflow:'hidden', boxShadow:'0 2px 16px rgba(0,0,0,0.06)',
       }}>
-        <table style={{ width:'100%', borderCollapse:'collapse', fontSize:13 }}>
+        <table style={{ width:'100%', borderCollapse:'collapse', fontSize:'calc(13px * var(--fs, 1))' }}>
           <thead>
             <tr style={{ background:bgSubtle }}>
               {['#','Foydalanuvchi','Email','Rol',"Qo'shilgan sana",'Amallar'].map(h => (
                 <th key={h} style={{
                   textAlign:'left', padding:'12px 16px', fontWeight:700,
-                  color:text2, borderBottom:`1px solid ${border}`, fontSize:12,
+                  color:text2, borderBottom:`1px solid ${border}`, fontSize:'calc(12px * var(--fs, 1))',
                 }}>{h}</th>
               ))}
             </tr>
@@ -246,7 +246,7 @@ export default function AdminUsers() {
                 onMouseLeave={e => e.currentTarget.style.background='transparent'}>
 
                 {/* № */}
-                <td style={{ padding:'12px 16px', color:text3, fontSize:12, width:40 }}>
+                <td style={{ padding:'12px 16px', color:text3, fontSize:'calc(12px * var(--fs, 1))', width:40 }}>
                   {i + 1}
                 </td>
 
@@ -259,17 +259,17 @@ export default function AdminUsers() {
                         ? 'linear-gradient(135deg,#f59e0b,#d97706)'
                         : 'linear-gradient(135deg,#6366f1,#8b5cf6)',
                       display:'flex', alignItems:'center', justifyContent:'center',
-                      color:'white', fontSize:13, fontWeight:800,
+                      color:'white', fontSize:'calc(13px * var(--fs, 1))', fontWeight:800,
                     }}>
                       {u.first_name?.[0] || u.username?.[0]?.toUpperCase() || '?'}
                     </div>
                     <div>
-                      <div style={{ fontWeight:700, color:text1, fontSize:13 }}>
+                      <div style={{ fontWeight:700, color:text1, fontSize:'calc(13px * var(--fs, 1))' }}>
                         {u.first_name || u.last_name
                           ? `${u.first_name} ${u.last_name}`.trim()
                           : '—'}
                       </div>
-                      <div style={{ fontSize:11, color:text3 }}>@{u.username}</div>
+                      <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:text3 }}>@{u.username}</div>
                     </div>
                   </div>
                 </td>
@@ -280,7 +280,7 @@ export default function AdminUsers() {
                 {/* Rol */}
                 <td style={{ padding:'12px 16px' }}>
                   <span style={{
-                    fontSize:11, padding:'4px 11px', borderRadius:20, fontWeight:700,
+                    fontSize:'calc(11px * var(--fs, 1))', padding:'4px 11px', borderRadius:20, fontWeight:700,
                     background: u.role==='admin'
                       ? (isDark?'rgba(245,158,11,0.15)':'#fef3c7')
                       : (isDark?'#1e293b':'#f1f5f9'),
@@ -296,7 +296,7 @@ export default function AdminUsers() {
                 </td>
 
                 {/* Sana */}
-                <td style={{ padding:'12px 16px', color:text3, fontSize:12 }}>
+                <td style={{ padding:'12px 16px', color:text3, fontSize:'calc(12px * var(--fs, 1))' }}>
                   {fmtDate(u.date_joined)}
                 </td>
 
@@ -304,7 +304,7 @@ export default function AdminUsers() {
                 <td style={{ padding:'12px 16px' }}>
                   <div style={{ display:'flex', gap:6 }}>
                     <button onClick={() => toggleRole(u)} style={{
-                      fontSize:12, padding:'6px 12px', borderRadius:9, border:'none', cursor:'pointer',
+                      fontSize:'calc(12px * var(--fs, 1))', padding:'6px 12px', borderRadius:9, border:'none', cursor:'pointer',
                       background: u.role==='admin'
                         ? (isDark?'rgba(99,102,241,0.15)':'#eef2ff')
                         : (isDark?'rgba(245,158,11,0.15)':'#fef3c7'),
@@ -318,7 +318,7 @@ export default function AdminUsers() {
                       {u.role==='admin' ? "↓ Userga" : "↑ Adminga"}
                     </button>
                     <button onClick={() => handleDelete(u)} style={{
-                      fontSize:12, padding:'6px 12px', borderRadius:9, border:'none', cursor:'pointer',
+                      fontSize:'calc(12px * var(--fs, 1))', padding:'6px 12px', borderRadius:9, border:'none', cursor:'pointer',
                       background: isDark?'rgba(239,68,68,0.12)':'#fef2f2',
                       color: isDark?'#f87171':'#dc2626',
                       fontWeight:600, transition:'all 0.15s',
@@ -335,7 +335,7 @@ export default function AdminUsers() {
         </table>
 
         {users.length === 0 && (
-          <div style={{ textAlign:'center', padding:'40px', color:text3, fontSize:13 }}>
+          <div style={{ textAlign:'center', padding:'40px', color:text3, fontSize:'calc(13px * var(--fs, 1))' }}>
             Foydalanuvchilar yo'q
           </div>
         )}
@@ -354,10 +354,10 @@ export default function AdminUsers() {
               background:s.bg, border:`1px solid ${s.brd}`,
               display:'flex', alignItems:'center', gap:12,
             }}>
-              <span style={{ fontSize:24 }}>{s.icon}</span>
+              <span style={{ fontSize:'calc(24px * var(--fs, 1))' }}>{s.icon}</span>
               <div>
-                <div style={{ fontSize:22, fontWeight:900, color:s.color, lineHeight:1 }}>{s.value}</div>
-                <div style={{ fontSize:12, color:s.color, fontWeight:600, opacity:0.75, marginTop:2 }}>{s.label}</div>
+                <div style={{ fontSize:'calc(22px * var(--fs, 1))', fontWeight:900, color:s.color, lineHeight:1 }}>{s.value}</div>
+                <div style={{ fontSize:'calc(12px * var(--fs, 1))', color:s.color, fontWeight:600, opacity:0.75, marginTop:2 }}>{s.label}</div>
               </div>
             </div>
           ))}

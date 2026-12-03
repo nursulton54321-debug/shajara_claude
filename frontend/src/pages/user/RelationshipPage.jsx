@@ -228,10 +228,10 @@ function PersonCard({ person, label, accent, onClick, selected }) {
   if (!person) return (
     <div style={{ width: 90, textAlign: 'center', opacity: 0.3 }}>
       <div style={{ width: 52, height: 52, borderRadius: 16, background: isDark ? '#334155' : '#f1f5f9',
-        margin: '0 auto 6px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 }}>
+        margin: '0 auto 6px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(24px * var(--fs, 1))' }}>
         👤
       </div>
-      <div style={{ fontSize: 11, color: '#94a3b8' }}>Tanlanmagan</div>
+      <div style={{ fontSize: 'calc(11px * var(--fs, 1))', color: '#94a3b8' }}>Tanlanmagan</div>
     </div>
   )
 
@@ -249,7 +249,7 @@ function PersonCard({ person, label, accent, onClick, selected }) {
         width: 52, height: 52, borderRadius: 16, margin: '0 auto 6px',
         overflow: 'hidden', border: `3px solid ${selected ? accent : (isDark ? '#475569' : '#e2e8f0')}`,
         background: dead ? (isDark ? '#374151' : '#f3f4f6') : male ? '#ede9fe' : '#fce7f3',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24,
+        display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(24px * var(--fs, 1))',
         boxShadow: selected ? `0 0 0 3px ${accent}40` : 'none',
         transition: 'border-color 0.15s, box-shadow 0.15s',
       }}>
@@ -257,17 +257,17 @@ function PersonCard({ person, label, accent, onClick, selected }) {
           ? <img src={person.photo_url || person.photo} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
           : <span>{male ? '👨' : '👩'}</span>}
       </div>
-      <div style={{ fontSize: 11, fontWeight: 700, color: isDark ? '#f1f5f9' : '#1e293b', lineHeight: 1.2, marginBottom: 2 }}>
+      <div style={{ fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#f1f5f9' : '#1e293b', lineHeight: 1.2, marginBottom: 2 }}>
         {person.full_name?.split(' ').slice(0, 2).join(' ')}
       </div>
       {label && (
-        <div style={{ fontSize: 10, color: accent, fontWeight: 700, background: `${accent}18`,
+        <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: accent, fontWeight: 700, background: `${accent}18`,
           padding: '1px 6px', borderRadius: 10, display: 'inline-block' }}>
           {label}
         </div>
       )}
       {person.birth_date && (
-        <div style={{ fontSize: 10, color: isDark ? '#64748b' : '#94a3b8', marginTop: 2 }}>
+        <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', marginTop: 2 }}>
           {new Date(person.birth_date + 'T00:00:00').getFullYear()}
           {dead ? `–${new Date(person.death_date + 'T00:00:00').getFullYear()}` : ''}
         </div>
@@ -321,7 +321,7 @@ function SearchInput({ label, selectedId, selectedPerson, onSelect, accent }) {
 
   return (
     <div ref={wrapRef} className="rel-search-wrap" style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase',
+      <div style={{ fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase',
         letterSpacing: '0.06em', marginBottom: 6 }}>{label}</div>
 
       <div
@@ -338,34 +338,34 @@ function SearchInput({ label, selectedId, selectedPerson, onSelect, accent }) {
           <>
             <div style={{ width: 30, height: 30, borderRadius: 9, overflow: 'hidden', flexShrink: 0,
               background: selected.gender === 'male' ? '#ede9fe' : '#fce7f3',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>
+              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(14px * var(--fs, 1))' }}>
               {selected.photo_url || selected.photo
                 ? <img src={selected.photo_url || selected.photo} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
                 : <span>{selected.gender === 'male' ? '👨' : '👩'}</span>}
             </div>
             <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: isDark ? '#f1f5f9' : '#0f172a',
+              <div style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#f1f5f9' : '#0f172a',
                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selected.full_name}</div>
-              <div style={{ fontSize: 10, color: isDark ? '#64748b' : '#94a3b8' }}>
+              <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8' }}>
                 {selected.birth_date ? new Date(selected.birth_date + 'T00:00:00').getFullYear() : ''}
                 {selected.gender === 'male' ? ' · Erkak' : ' · Ayol'}
               </div>
             </div>
             <button
               onClick={e => { e.stopPropagation(); onSelect(null); setQ(''); setOpen(false) }}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', fontSize: 16, padding: '0 2px', flexShrink: 0 }}>
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', fontSize: 'calc(16px * var(--fs, 1))', padding: '0 2px', flexShrink: 0 }}>
               ✕
             </button>
           </>
         ) : (
           <>
-            <span style={{ fontSize: 16, flexShrink: 0 }}>🔍</span>
-            <span style={{ fontSize: 13, color: isDark ? '#64748b' : '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: 'calc(16px * var(--fs, 1))', flexShrink: 0 }}>🔍</span>
+            <span style={{ fontSize: 'calc(13px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               Shaxsni tanlang...
             </span>
           </>
         )}
-        <span style={{ color: '#94a3b8', fontSize: 11, flexShrink: 0 }}>{open ? '▲' : '▼'}</span>
+        <span style={{ color: '#94a3b8', fontSize: 'calc(11px * var(--fs, 1))', flexShrink: 0 }}>{open ? '▲' : '▼'}</span>
       </div>
 
       {/* Dropdown — fixed position to avoid overflow:hidden clipping */}
@@ -387,7 +387,7 @@ function SearchInput({ label, selectedId, selectedPerson, onSelect, accent }) {
               style={{
                 width: '100%', padding: '8px 12px', borderRadius: 10,
                 border: isDark ? '1.5px solid #334155' : '1.5px solid #e2e8f0',
-                fontSize: 13, outline: 'none',
+                fontSize: 'calc(13px * var(--fs, 1))', outline: 'none',
                 background: isDark ? '#0f172a' : '#f8fafc',
                 color: isDark ? '#f1f5f9' : '#0f172a',
                 boxSizing: 'border-box',
@@ -396,9 +396,9 @@ function SearchInput({ label, selectedId, selectedPerson, onSelect, accent }) {
           </div>
           <div style={{ maxHeight: 260, overflowY: 'auto' }}>
             {searching ? (
-              <div style={{ padding: '16px', textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>Qidirilmoqda...</div>
+              <div style={{ padding: '16px', textAlign: 'center', color: '#94a3b8', fontSize: 'calc(13px * var(--fs, 1))' }}>Qidirilmoqda...</div>
             ) : results.length === 0 ? (
-              <div style={{ padding: '16px', textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
+              <div style={{ padding: '16px', textAlign: 'center', color: '#94a3b8', fontSize: 'calc(13px * var(--fs, 1))' }}>
                 Topilmadi
               </div>
             ) : results.map(p => (
@@ -415,15 +415,15 @@ function SearchInput({ label, selectedId, selectedPerson, onSelect, accent }) {
               >
                 <div style={{ width: 34, height: 34, borderRadius: 10, flexShrink: 0,
                   background: p.gender === 'male' ? '#ede9fe' : '#fce7f3', overflow: 'hidden',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(16px * var(--fs, 1))' }}>
                   {p.photo_url || p.photo
                     ? <img src={p.photo_url || p.photo} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
                     : <span>{p.gender === 'male' ? '👨' : '👩'}</span>}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: isDark ? '#f1f5f9' : '#0f172a',
+                  <div style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 600, color: isDark ? '#f1f5f9' : '#0f172a',
                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.full_name}</div>
-                  <div style={{ fontSize: 11, color: isDark ? '#64748b' : '#94a3b8' }}>
+                  <div style={{ fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8' }}>
                     {p.birth_date ? new Date(p.birth_date + 'T00:00:00').getFullYear() : '—'}
                     {p.death_date ? ` – ${new Date(p.death_date + 'T00:00:00').getFullYear()}` : ''}
                     {` · ${p.gender === 'male' ? 'Erkak' : 'Ayol'}`}
@@ -643,9 +643,9 @@ export default function RelationshipPage() {
 
         @media (max-width: 640px) {
           .rel-topbar { padding: 8px 10px !important; gap: 6px !important; }
-          .rel-topbar-title { font-size: 12px !important; }
+          .rel-topbar-title { font-size: calc(12px * var(--fs, 1)) !important; }
           .rel-topbar-sub { display: none !important; }
-          .rel-topbar-count { font-size: 10px !important; padding: 3px 7px !important; }
+          .rel-topbar-count { font-size: calc(10px * var(--fs, 1)) !important; padding: 3px 7px !important; }
           .rel-wrap { padding: 10px 8px 80px !important; }
           .rel-selector { padding: 12px !important; border-radius: 16px !important; margin-bottom: 10px !important; }
           .rel-inputs-row { flex-direction: column !important; align-items: stretch !important; gap: 8px !important; }
@@ -655,8 +655,8 @@ export default function RelationshipPage() {
           .rel-preview { padding: 10px 12px !important; margin-top: 10px !important; }
           .rel-result-header { padding: 12px 12px 10px !important; }
           .rel-result-hero { gap: 8px !important; flex-wrap: wrap !important; }
-          .rel-result-icon { width: 44px !important; height: 44px !important; font-size: 22px !important; border-radius: 14px !important; }
-          .rel-result-title { font-size: 15px !important; }
+          .rel-result-icon { width: 44px !important; height: 44px !important; font-size: calc(22px * var(--fs, 1)) !important; border-radius: 14px !important; }
+          .rel-result-title { font-size: calc(15px * var(--fs, 1)) !important; }
           .rel-lca-row { flex-direction: column !important; gap: 8px !important; padding: 12px !important; }
           .rel-lca-nums { flex-direction: row !important; gap: 12px !important; justify-content: center !important; }
           .rel-empty-grid { grid-template-columns: 1fr !important; gap: 10px !important; }
@@ -676,21 +676,21 @@ export default function RelationshipPage() {
         boxShadow: '0 1px 12px rgba(0,0,0,0.06)' }}>
         <button onClick={() => navigate(-1)} style={{
           padding: '6px 12px', borderRadius: 10, background: isDark ? '#1e293b' : '#f1f5f9',
-          border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: isDark ? '#94a3b8' : '#64748b',
+          border: 'none', cursor: 'pointer', fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 600, color: isDark ? '#94a3b8' : '#64748b',
           whiteSpace: 'nowrap', flexShrink: 0,
         }}>← Orqaga</button>
 
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="rel-topbar-title" style={{ fontSize: 14, fontWeight: 900, color: isDark ? '#f1f5f9' : '#0f172a',
+          <div className="rel-topbar-title" style={{ fontSize: 'calc(14px * var(--fs, 1))', fontWeight: 900, color: isDark ? '#f1f5f9' : '#0f172a',
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             🔗 Munosabat hisoblagich
           </div>
-          <div className="rel-topbar-sub" style={{ fontSize: 11, color: isDark ? '#64748b' : '#94a3b8' }}>
+          <div className="rel-topbar-sub" style={{ fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8' }}>
             Ikki shaxs o'rtasidagi qarindoshlik munosabatini aniqlang
           </div>
         </div>
 
-        <div className="rel-topbar-count" style={{ fontSize: 11, color: isDark ? '#64748b' : '#94a3b8',
+        <div className="rel-topbar-count" style={{ fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8',
           background: isDark ? '#1e293b' : '#f1f5f9', padding: '4px 10px', borderRadius: 20,
           whiteSpace: 'nowrap', flexShrink: 0 }}>
           {loading ? '⏳ Yuklanmoqda...' : persons.length > 0 ? `${persons.length} ta` : 'Tanlang'}
@@ -719,11 +719,11 @@ export default function RelationshipPage() {
 
             {/* Swap button */}
             <div className="rel-swap-btn" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, paddingBottom: 4, flexShrink: 0 }}>
-              <div style={{ fontSize: 9, color: '#94a3b8', whiteSpace: 'nowrap' }}>almashtir</div>
+              <div style={{ fontSize: 'calc(9px * var(--fs, 1))', color: '#94a3b8', whiteSpace: 'nowrap' }}>almashtir</div>
               <button onClick={swap} className="rel-swap-inner" style={{
                 width: 44, height: 44, borderRadius: 14,
                 border: isDark ? '2px solid #334155' : '2px solid #e2e8f0',
-                background: isDark ? '#0f172a' : 'white', cursor: 'pointer', fontSize: 20,
+                background: isDark ? '#0f172a' : 'white', cursor: 'pointer', fontSize: 'calc(20px * var(--fs, 1))',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 transition: 'all 0.15s', boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
               }}
@@ -751,14 +751,14 @@ export default function RelationshipPage() {
               <PersonCard person={personA || map[idA]} label="A" accent="#6366f1" selected />
               <div style={{ flex: 1, textAlign: 'center' }}>
                 {calculating ? (
-                  <div style={{ animation: 'spin 1s linear infinite', fontSize: 28 }}>⚙️</div>
+                  <div style={{ animation: 'spin 1s linear infinite', fontSize: 'calc(28px * var(--fs, 1))' }}>⚙️</div>
                 ) : result?.rel ? (
                   <div>
-                    <div style={{ fontSize: 28, marginBottom: 4 }}>{result.rel.emoji}</div>
-                    <div style={{ fontSize: 13, fontWeight: 900, color: result.rel.color }}>{result.rel.label}</div>
+                    <div style={{ fontSize: 'calc(28px * var(--fs, 1))', marginBottom: 4 }}>{result.rel.emoji}</div>
+                    <div style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 900, color: result.rel.color }}>{result.rel.label}</div>
                   </div>
                 ) : (
-                  <div style={{ color: '#94a3b8', fontSize: 13 }}>
+                  <div style={{ color: '#94a3b8', fontSize: 'calc(13px * var(--fs, 1))' }}>
                     {idA && idB ? '...' : '← Ikkala shaxsni tanlang →'}
                   </div>
                 )}
@@ -790,29 +790,29 @@ export default function RelationshipPage() {
                     width: 72, height: 72, borderRadius: 20,
                     background: `linear-gradient(135deg,${result.rel.color},${result.rel.color}aa)`,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 36, boxShadow: `0 8px 24px ${result.rel.color}40`, flexShrink: 0,
+                    fontSize: 'calc(36px * var(--fs, 1))', boxShadow: `0 8px 24px ${result.rel.color}40`, flexShrink: 0,
                   }}>
                     {result.rel.emoji}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 10, fontWeight: 700, color: result.rel.color,
+                    <div style={{ fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 700, color: result.rel.color,
                       textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>
                       Munosabat natijasi
                     </div>
-                    <div className="rel-result-title" style={{ fontSize: 20, fontWeight: 900, color: isDark ? '#f1f5f9' : '#0f172a', lineHeight: 1.2, marginBottom: 6,
+                    <div className="rel-result-title" style={{ fontSize: 'calc(20px * var(--fs, 1))', fontWeight: 900, color: isDark ? '#f1f5f9' : '#0f172a', lineHeight: 1.2, marginBottom: 6,
                       overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {result.pA?.full_name?.split(' ')[0]} — {result.pB?.full_name?.split(' ')[0]}
                     </div>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                       <span style={{
-                        padding: '5px 16px', borderRadius: 20, fontSize: 14, fontWeight: 800,
+                        padding: '5px 16px', borderRadius: 20, fontSize: 'calc(14px * var(--fs, 1))', fontWeight: 800,
                         background: result.rel.color, color: 'white',
                         boxShadow: `0 4px 12px ${result.rel.color}40`
                       }}>
                         {result.rel.label}
                       </span>
                       {result.lca && (
-                        <span style={{ fontSize: 12, color: '#64748b', padding: '4px 12px',
+                        <span style={{ fontSize: 'calc(12px * var(--fs, 1))', color: '#64748b', padding: '4px 12px',
                           background: '#f1f5f9', borderRadius: 20 }}>
                           {result.lca.depthA + result.lca.depthB} qadam
                         </span>
@@ -824,7 +824,7 @@ export default function RelationshipPage() {
                 <div style={{ marginTop: 16, padding: '12px 16px', borderRadius: 12,
                   background: `${result.rel.color}10`, border: `1px solid ${result.rel.color}20`,
                   wordBreak: 'break-word', overflowWrap: 'break-word' }}>
-                  <div style={{ fontSize: 13, color: isDark ? '#cbd5e1' : '#374151', lineHeight: 1.6,
+                  <div style={{ fontSize: 'calc(13px * var(--fs, 1))', color: isDark ? '#cbd5e1' : '#374151', lineHeight: 1.6,
                     wordBreak: 'break-word', overflowWrap: 'break-word' }}>
                     <strong style={{ color: result.rel.color }}>{result.pA?.full_name}</strong>
                     {' '}—{' '}
@@ -833,7 +833,7 @@ export default function RelationshipPage() {
                     <strong style={{ color: result.rel.color }}>{result.rel.label.toLowerCase()}</strong>
                     {' '}hisoblanadi.
                   </div>
-                  <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>
+                  <div style={{ fontSize: 'calc(12px * var(--fs, 1))', color: '#64748b', marginTop: 4 }}>
                     💡 {result.rel.detail}
                   </div>
                 </div>
@@ -844,11 +844,11 @@ export default function RelationshipPage() {
                 <div className="rel-lca-row" style={{ padding: '14px 20px', background: isDark ? '#1e293b' : 'white',
                   borderBottom: isDark ? `1px solid #334155` : `1px solid #f1f5f9`, display: 'flex', gap: 14, flexWrap: 'wrap' }}>
                   <div style={{ flex: 1, minWidth: 140, textAlign: 'center', padding: '10px', borderRadius: 12, background: isDark ? '#1e1b4b' : '#eef2ff' }}>
-                    <div style={{ fontSize: 10, color: '#6366f1', fontWeight: 700, marginBottom: 2 }}>UMUMIY AJDOD</div>
-                    <div style={{ fontSize: 13, fontWeight: 800, color: isDark ? '#a5b4fc' : '#1e1b4b' }}>
+                    <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: '#6366f1', fontWeight: 700, marginBottom: 2 }}>UMUMIY AJDOD</div>
+                    <div style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 800, color: isDark ? '#a5b4fc' : '#1e1b4b' }}>
                       {map[result.lca.id]?.full_name || `ID: ${result.lca.id}`}
                     </div>
-                    <div style={{ fontSize: 10, color: '#818cf8', marginTop: 2 }}>
+                    <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: '#818cf8', marginTop: 2 }}>
                       A: {result.lca.depthA} pog'ona · B: {result.lca.depthB} pog'ona
                     </div>
                   </div>
@@ -859,9 +859,9 @@ export default function RelationshipPage() {
                       { label: 'Jami', val: result.lca.depthA + result.lca.depthB, color: isDark ? '#f1f5f9' : '#0f172a' },
                     ].map(({ label, val, color }) => (
                       <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'center', justifyContent: 'center' }}>
-                        <div style={{ fontSize: 10, color: '#94a3b8' }}>{label}</div>
-                        <div style={{ fontSize: 22, fontWeight: 900, color }}>{val}</div>
-                        <div style={{ fontSize: 10, color: '#94a3b8' }}>qadam</div>
+                        <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: '#94a3b8' }}>{label}</div>
+                        <div style={{ fontSize: 'calc(22px * var(--fs, 1))', fontWeight: 900, color }}>{val}</div>
+                        <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: '#94a3b8' }}>qadam</div>
                       </div>
                     ))}
                   </div>
@@ -878,11 +878,11 @@ export default function RelationshipPage() {
                 return (
                 <div style={{ padding: '20px 28px', background: isDark ? '#1e293b' : 'white' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-                    <div style={{ fontSize: 12, fontWeight: 800, color: isDark ? '#94a3b8' : '#374151',
+                    <div style={{ fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 800, color: isDark ? '#94a3b8' : '#374151',
                       textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                       🗺️ Oila yo'l xaritasi
                     </div>
-                    <div style={{ fontSize: 11, color: isDark ? '#475569' : '#94a3b8' }}>
+                    <div style={{ fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8' }}>
                       {result.path.length - 1} qadam
                     </div>
                   </div>
@@ -896,7 +896,7 @@ export default function RelationshipPage() {
                     ].map(l => (
                       <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                         <div style={{ width: 10, height: 10, borderRadius: 3, background: l.color }} />
-                        <span style={{ fontSize: 10, color: isDark ? '#64748b' : '#94a3b8', fontWeight: 600 }}>{l.label}</span>
+                        <span style={{ fontSize: 'calc(10px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', fontWeight: 600 }}>{l.label}</span>
                       </div>
                     ))}
                   </div>
@@ -950,7 +950,7 @@ export default function RelationshipPage() {
                               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center',
                                 gap: 3, margin: '0 4px', flexShrink: 0 }}>
                                 <div style={{
-                                  fontSize: 9, fontWeight: 700, color: dirColor,
+                                  fontSize: 'calc(9px * var(--fs, 1))', fontWeight: 700, color: dirColor,
                                   background: `${dirColor}15`, padding: '2px 7px', borderRadius: 8,
                                   border: `1px solid ${dirColor}30`, whiteSpace: 'nowrap',
                                 }}>
@@ -990,7 +990,7 @@ export default function RelationshipPage() {
                               {isLCA && (
                                 <div style={{
                                   position: 'absolute', top: -12, left: '50%', transform: 'translateX(-50%)',
-                                  fontSize: 16, filter: 'drop-shadow(0 2px 4px rgba(245,158,11,0.5))',
+                                  fontSize: 'calc(16px * var(--fs, 1))', filter: 'drop-shadow(0 2px 4px rgba(245,158,11,0.5))',
                                 }}>👑</div>
                               )}
 
@@ -1025,7 +1025,7 @@ export default function RelationshipPage() {
 
                               {/* Year */}
                               {p.birth_date && (
-                                <div style={{ fontSize: 9, color: isDark ? '#64748b' : '#94a3b8' }}>
+                                <div style={{ fontSize: 'calc(9px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8' }}>
                                   {new Date(p.birth_date + 'T00:00:00').getFullYear()}
                                   {dead ? `–${new Date(p.death_date + 'T00:00:00').getFullYear()}` : ''}
                                 </div>
@@ -1034,7 +1034,7 @@ export default function RelationshipPage() {
                               {/* A / B badge */}
                               {(isFirst || isLast) && (
                                 <div style={{
-                                  fontSize: 9, fontWeight: 900, color: 'white',
+                                  fontSize: 'calc(9px * var(--fs, 1))', fontWeight: 900, color: 'white',
                                   background: accent, padding: '2px 8px', borderRadius: 8,
                                   boxShadow: `0 2px 6px ${accent}40`,
                                 }}>
@@ -1045,7 +1045,7 @@ export default function RelationshipPage() {
                               {/* LCA label */}
                               {isLCA && (
                                 <div style={{
-                                  fontSize: 9, fontWeight: 900, color: '#92400e',
+                                  fontSize: 'calc(9px * var(--fs, 1))', fontWeight: 900, color: '#92400e',
                                   background: '#fef3c7', padding: '2px 7px', borderRadius: 8,
                                   border: '1px solid #fde68a',
                                 }}>
@@ -1058,7 +1058,7 @@ export default function RelationshipPage() {
                       })}
                     </div>
                   </div>
-                  <div style={{ marginTop: 12, fontSize: 11, color: isDark ? '#475569' : '#94a3b8' }}>
+                  <div style={{ marginTop: 12, fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8' }}>
                     💡 Kartani bosing — shaxs profiliga o'tish
                   </div>
                 </div>
@@ -1090,13 +1090,13 @@ export default function RelationshipPage() {
                     width: 36, height: 36, borderRadius: 11, flexShrink: 0,
                     background: 'linear-gradient(135deg,#6366f1,#7c3aed)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 18, boxShadow: '0 3px 10px rgba(99,102,241,0.35)',
+                    fontSize: 'calc(18px * var(--fs, 1))', boxShadow: '0 3px 10px rgba(99,102,241,0.35)',
                   }}>🤖</div>
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 800, color: isDark ? '#f1f5f9' : '#0f172a' }}>
+                    <div style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 800, color: isDark ? '#f1f5f9' : '#0f172a' }}>
                       AI tushuntirish
                     </div>
-                    <div style={{ fontSize: 11, color: isDark ? '#64748b' : '#94a3b8' }}>
+                    <div style={{ fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8' }}>
                       {aiSource
                         ? (aiSource === 'template'
                             ? '📝 Shablon javob (AI kalit yo\'q)'
@@ -1118,7 +1118,7 @@ export default function RelationshipPage() {
                       ? (isDark ? '#334155' : '#f1f5f9')
                       : 'linear-gradient(135deg,#6366f1,#7c3aed)',
                     color: aiLoading ? (isDark ? '#64748b' : '#94a3b8') : 'white',
-                    fontSize: 13, fontWeight: 700,
+                    fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 700,
                     boxShadow: aiLoading ? 'none' : '0 4px 14px rgba(99,102,241,0.35)',
                     transition: 'all 0.2s',
                   }}
@@ -1142,7 +1142,7 @@ export default function RelationshipPage() {
               {aiDisplayed && (
                 <div style={{ padding: '16px 20px' }}>
                   <div style={{
-                    fontSize: 14, lineHeight: 1.7,
+                    fontSize: 'calc(14px * var(--fs, 1))', lineHeight: 1.7,
                     color: isDark ? '#cbd5e1' : '#374151',
                     background: isDark ? '#0f172a' : '#f8fafc',
                     borderRadius: 14, padding: '14px 18px',
@@ -1163,7 +1163,7 @@ export default function RelationshipPage() {
               {/* Empty state hint */}
               {!aiText && !aiLoading && (
                 <div style={{ padding: '12px 20px 16px', textAlign: 'center',
-                  fontSize: 12, color: isDark ? '#475569' : '#94a3b8' }}>
+                  fontSize: 'calc(12px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8' }}>
                   Yuqoridagi "✨ AI orqali tushuntir" tugmasini bosib, qarindoshlik munosabatini tabiiy tilda tushuntirishni oling
                 </div>
               )}
@@ -1172,7 +1172,7 @@ export default function RelationshipPage() {
             {/* Relationship table */}
             <div style={{ background: isDark ? '#1e293b' : 'white', borderRadius: 20, padding: '20px 24px',
               boxShadow: '0 2px 16px rgba(0,0,0,0.07)', border: isDark ? '1px solid #334155' : '1px solid #f1f5f9' }}>
-              <div style={{ fontSize: 13, fontWeight: 800, color: isDark ? '#94a3b8' : '#374151', marginBottom: 16,
+              <div style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 800, color: isDark ? '#94a3b8' : '#374151', marginBottom: 16,
                 textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                 📊 Qarindoshlik darajasi
               </div>
@@ -1190,9 +1190,9 @@ export default function RelationshipPage() {
                     background: active ? `${gradeColor}12` : (isDark ? '#0f172a' : '#f8fafc'),
                     border: `1.5px solid ${active ? gradeColor : (isDark ? '#334155' : '#e2e8f0')}`,
                   }}>
-                    <div style={{ fontSize: 11, fontWeight: 800, color: active ? gradeColor : (isDark ? '#64748b' : '#64748b') }}>{key}</div>
-                    <div style={{ fontSize: 10, color: isDark ? '#475569' : '#94a3b8', marginTop: 2, lineHeight: 1.3 }}>{desc}</div>
-                    {active && <div style={{ marginTop: 4, fontSize: 10, color: gradeColor }}>✓ Hozirgi holat</div>}
+                    <div style={{ fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 800, color: active ? gradeColor : (isDark ? '#64748b' : '#64748b') }}>{key}</div>
+                    <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8', marginTop: 2, lineHeight: 1.3 }}>{desc}</div>
+                    {active && <div style={{ marginTop: 4, fontSize: 'calc(10px * var(--fs, 1))', color: gradeColor }}>✓ Hozirgi holat</div>}
                   </div>
                 ))}
               </div>
@@ -1205,11 +1205,11 @@ export default function RelationshipPage() {
         {result?.error && (
           <div style={{ background: isDark ? '#1e293b' : 'white', borderRadius: 20, padding: '40px', textAlign: 'center',
             boxShadow: '0 2px 16px rgba(0,0,0,0.07)', border: '1px solid #fee2e2' }}>
-            <div style={{ fontSize: 56, marginBottom: 16 }}>🔍</div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: '#ef4444', marginBottom: 8 }}>
+            <div style={{ fontSize: 'calc(56px * var(--fs, 1))', marginBottom: 16 }}>🔍</div>
+            <div style={{ fontSize: 'calc(18px * var(--fs, 1))', fontWeight: 800, color: '#ef4444', marginBottom: 8 }}>
               Munosabat topilmadi
             </div>
-            <div style={{ fontSize: 13, color: '#94a3b8', maxWidth: 400, margin: '0 auto' }}>
+            <div style={{ fontSize: 'calc(13px * var(--fs, 1))', color: '#94a3b8', maxWidth: 400, margin: '0 auto' }}>
               {result.error}
             </div>
           </div>
@@ -1221,7 +1221,7 @@ export default function RelationshipPage() {
             {/* How it works */}
             <div style={{ background: isDark ? '#1e293b' : 'white', borderRadius: 20, padding: '24px',
               boxShadow: '0 2px 16px rgba(0,0,0,0.07)', border: isDark ? '1px solid #334155' : '1px solid #f1f5f9' }}>
-              <div style={{ fontSize: 13, fontWeight: 800, color: isDark ? '#94a3b8' : '#374151', marginBottom: 16,
+              <div style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 800, color: isDark ? '#94a3b8' : '#374151', marginBottom: 16,
                 textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                 💡 Qanday ishlaydi?
               </div>
@@ -1234,12 +1234,12 @@ export default function RelationshipPage() {
                 <div key={step} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginBottom: 12 }}>
                   <div style={{ width: 28, height: 28, borderRadius: 10, background: 'linear-gradient(135deg,#6366f1,#8b5cf6)',
                     color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 12, fontWeight: 900, flexShrink: 0 }}>
+                    fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 900, flexShrink: 0 }}>
                     {step}
                   </div>
                   <div style={{ paddingTop: 4 }}>
-                    <span style={{ fontSize: 15, marginRight: 6 }}>{icon}</span>
-                    <span style={{ fontSize: 13, color: isDark ? '#cbd5e1' : '#374151' }}>{text}</span>
+                    <span style={{ fontSize: 'calc(15px * var(--fs, 1))', marginRight: 6 }}>{icon}</span>
+                    <span style={{ fontSize: 'calc(13px * var(--fs, 1))', color: isDark ? '#cbd5e1' : '#374151' }}>{text}</span>
                   </div>
                 </div>
               ))}
@@ -1248,7 +1248,7 @@ export default function RelationshipPage() {
             {/* Relationship reference */}
             <div style={{ background: isDark ? '#1e293b' : 'white', borderRadius: 20, padding: '24px',
               boxShadow: '0 2px 16px rgba(0,0,0,0.07)', border: isDark ? '1px solid #334155' : '1px solid #f1f5f9' }}>
-              <div style={{ fontSize: 13, fontWeight: 800, color: isDark ? '#94a3b8' : '#374151', marginBottom: 16,
+              <div style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 800, color: isDark ? '#94a3b8' : '#374151', marginBottom: 16,
                 textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                 📖 Munosabatlar lug'ati
               </div>
@@ -1263,10 +1263,10 @@ export default function RelationshipPage() {
               ].map(({ uz, emoji, desc }) => (
                 <div key={uz} style={{ display: 'flex', alignItems: 'center', gap: 10,
                   padding: '6px 0', borderBottom: isDark ? '1px solid #1e293b' : '1px solid #f8fafc' }}>
-                  <span style={{ fontSize: 14 }}>{emoji}</span>
+                  <span style={{ fontSize: 'calc(14px * var(--fs, 1))' }}>{emoji}</span>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: isDark ? '#cbd5e1' : '#374151' }}>{uz}</div>
-                    <div style={{ fontSize: 11, color: isDark ? '#475569' : '#94a3b8' }}>{desc}</div>
+                    <div style={{ fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#cbd5e1' : '#374151' }}>{uz}</div>
+                    <div style={{ fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8' }}>{desc}</div>
                   </div>
                 </div>
               ))}
@@ -1278,7 +1278,7 @@ export default function RelationshipPage() {
         {history.length > 0 && (
           <div style={{ background: isDark ? '#1e293b' : 'white', borderRadius: 20, padding: '20px 24px',
             boxShadow: '0 2px 16px rgba(0,0,0,0.07)', border: isDark ? '1px solid #334155' : '1px solid #f1f5f9', marginTop: 20 }}>
-            <div style={{ fontSize: 12, fontWeight: 800, color: isDark ? '#94a3b8' : '#64748b',
+            <div style={{ fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 800, color: isDark ? '#94a3b8' : '#64748b',
               textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 12 }}>
               🕐 So'nggi hisob-kitoblar
             </div>
@@ -1288,14 +1288,14 @@ export default function RelationshipPage() {
                   padding: '8px 12px', borderRadius: 12,
                   background: isDark ? '#0f172a' : '#f8fafc',
                   border: isDark ? '1px solid #334155' : '1px solid #f1f5f9' }}>
-                  <span style={{ fontSize: 18 }}>{h.rel.emoji}</span>
+                  <span style={{ fontSize: 'calc(18px * var(--fs, 1))' }}>{h.rel.emoji}</span>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: isDark ? '#f1f5f9' : '#374151' }}>
+                    <div style={{ fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#f1f5f9' : '#374151' }}>
                       {h.nameA} → {h.nameB}
                     </div>
-                    <div style={{ fontSize: 11, color: h.rel.color, fontWeight: 600 }}>{h.rel.label}</div>
+                    <div style={{ fontSize: 'calc(11px * var(--fs, 1))', color: h.rel.color, fontWeight: 600 }}>{h.rel.label}</div>
                   </div>
-                  <div style={{ fontSize: 10, color: '#94a3b8' }}>
+                  <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: '#94a3b8' }}>
                     {h.ts.toLocaleTimeString('uz', { hour: '2-digit', minute: '2-digit' })}
                   </div>
                 </div>

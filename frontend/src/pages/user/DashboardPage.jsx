@@ -119,15 +119,15 @@ function StatCards({ stats, persons, bdays }) {
         glow="rgba(99,102,241,.45)" idx={0} onClick={() => navigate('/persons')}>
         <StatIcon icon="👥" anim="floatY 2.8s ease infinite"/>
         <div style={{ flex:1, minWidth:0 }}>
-          <div style={{ fontSize:28, fontWeight:900, color:'white', lineHeight:1, letterSpacing:'-0.5px' }}>
+          <div style={{ fontSize:'calc(28px * var(--fs, 1))', fontWeight:900, color:'white', lineHeight:1, letterSpacing:'-0.5px' }}>
             <AnimCount target={stats.total||0}/>
           </div>
-          <div style={{ fontSize:11.5, fontWeight:700, color:'rgba(255,255,255,0.9)', marginTop:3 }}>Jami a'zo</div>
+          <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', fontWeight:700, color:'rgba(255,255,255,0.9)', marginTop:3 }}>Jami a'zo</div>
           <div style={{ display:'flex', gap:10, marginTop:5 }}>
-            <span style={{ fontSize:13, fontWeight:800, color:'white' }}>
+            <span style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:800, color:'white' }}>
               👨 <AnimCount target={stats.male||0}/>
             </span>
-            <span style={{ fontSize:13, fontWeight:800, color:'rgba(255,255,255,0.85)' }}>
+            <span style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:800, color:'rgba(255,255,255,0.85)' }}>
               👩 <AnimCount target={stats.female||0}/>
             </span>
           </div>
@@ -140,15 +140,15 @@ function StatCards({ stats, persons, bdays }) {
         glow="rgba(124,58,237,.45)" idx={1} onClick={() => navigate('/persons')}>
         <StatIcon icon="👨" anim="floatY 3.1s ease infinite 0.3s"/>
         <div style={{ flex:1, minWidth:0 }}>
-          <div style={{ fontSize:28, fontWeight:900, color:'white', lineHeight:1, letterSpacing:'-0.5px' }}>
+          <div style={{ fontSize:'calc(28px * var(--fs, 1))', fontWeight:900, color:'white', lineHeight:1, letterSpacing:'-0.5px' }}>
             <AnimCount target={stats.male||0}/>
           </div>
-          <div style={{ fontSize:11.5, fontWeight:700, color:'rgba(255,255,255,0.9)', marginTop:3 }}>
+          <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', fontWeight:700, color:'rgba(255,255,255,0.9)', marginTop:3 }}>
             Erkaklar · {stats.total ? Math.round(stats.male/stats.total*100) : 0}%
           </div>
           <div style={{ display:'flex', gap:8, marginTop:5 }}>
-            <span style={{ fontSize:11, fontWeight:700, color:'#a7f3d0' }}>💚 {maleAlive} tirik</span>
-            <span style={{ fontSize:11, fontWeight:700, color:'rgba(255,255,255,0.55)' }}>🌿 {maleDec} vafot</span>
+            <span style={{ fontSize:'calc(11px * var(--fs, 1))', fontWeight:700, color:'#a7f3d0' }}>💚 {maleAlive} tirik</span>
+            <span style={{ fontSize:'calc(11px * var(--fs, 1))', fontWeight:700, color:'rgba(255,255,255,0.55)' }}>🌿 {maleDec} vafot</span>
           </div>
         </div>
       </StatCardBase>
@@ -159,15 +159,15 @@ function StatCards({ stats, persons, bdays }) {
         glow="rgba(236,72,153,.45)" idx={2} onClick={() => navigate('/persons')}>
         <StatIcon icon="👩" anim="floatY 2.6s ease infinite 0.6s"/>
         <div style={{ flex:1, minWidth:0 }}>
-          <div style={{ fontSize:28, fontWeight:900, color:'white', lineHeight:1, letterSpacing:'-0.5px' }}>
+          <div style={{ fontSize:'calc(28px * var(--fs, 1))', fontWeight:900, color:'white', lineHeight:1, letterSpacing:'-0.5px' }}>
             <AnimCount target={stats.female||0}/>
           </div>
-          <div style={{ fontSize:11.5, fontWeight:700, color:'rgba(255,255,255,0.9)', marginTop:3 }}>
+          <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', fontWeight:700, color:'rgba(255,255,255,0.9)', marginTop:3 }}>
             Ayollar · {stats.total ? Math.round(stats.female/stats.total*100) : 0}%
           </div>
           <div style={{ display:'flex', gap:8, marginTop:5 }}>
-            <span style={{ fontSize:11, fontWeight:700, color:'#fbcfe8' }}>💚 {femaleAlive} tirik</span>
-            <span style={{ fontSize:11, fontWeight:700, color:'rgba(255,255,255,0.55)' }}>🌿 {femaleDec} vafot</span>
+            <span style={{ fontSize:'calc(11px * var(--fs, 1))', fontWeight:700, color:'#fbcfe8' }}>💚 {femaleAlive} tirik</span>
+            <span style={{ fontSize:'calc(11px * var(--fs, 1))', fontWeight:700, color:'rgba(255,255,255,0.55)' }}>🌿 {femaleDec} vafot</span>
           </div>
         </div>
       </StatCardBase>
@@ -212,7 +212,7 @@ function StatIcon({ icon, anim }) {
       style={{
         width:44, height:44, borderRadius:13, flexShrink:0,
         background:'rgba(255,255,255,0.22)', border:'1.5px solid rgba(255,255,255,0.3)',
-        display:'flex', alignItems:'center', justifyContent:'center', fontSize:22,
+        display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(22px * var(--fs, 1))',
         animation: hov ? anim : 'none',
       }}>{icon}</div>
   )
@@ -251,15 +251,15 @@ function BirthdayStatCard({ stats, bdays, idx }) {
       <div style={{
         width:44, height:44, borderRadius:13, flexShrink:0,
         background:'rgba(255,255,255,0.22)', border:'1.5px solid rgba(255,255,255,0.3)',
-        display:'flex', alignItems:'center', justifyContent:'center', fontSize:22,
+        display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(22px * var(--fs, 1))',
         animation: hov ? 'wiggle 2.5s ease infinite 1s' : 'none',
       }}>🎂</div>
       <div style={{ flex:1, minWidth:0 }}>
-        <div style={{ fontSize:28, fontWeight:900, color:'white', lineHeight:1, letterSpacing:'-0.5px' }}>
+        <div style={{ fontSize:'calc(28px * var(--fs, 1))', fontWeight:900, color:'white', lineHeight:1, letterSpacing:'-0.5px' }}>
           <AnimCount target={stats.this_month_birthdays||0}/>
         </div>
-        <div style={{ fontSize:11.5, fontWeight:700, color:'rgba(255,255,255,0.9)', marginTop:3 }}>Bu oy tug'ilgan</div>
-        <div style={{ fontSize:10, color:'rgba(255,255,255,0.6)', marginTop:1 }}>
+        <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', fontWeight:700, color:'rgba(255,255,255,0.9)', marginTop:3 }}>Bu oy tug'ilgan</div>
+        <div style={{ fontSize:'calc(10px * var(--fs, 1))', color:'rgba(255,255,255,0.6)', marginTop:1 }}>
           {thisMonthBdays.length ? 'Hover qiling →' : `${stats.alive} tirik a'zo`}
         </div>
       </div>
@@ -275,7 +275,7 @@ function BirthdayStatCard({ stats, bdays, idx }) {
           zIndex:999, animation:'slideUp 0.18s ease',
           minWidth:220,
         }}>
-          <div style={{ padding:'8px 12px', background:'linear-gradient(135deg,#f59e0b,#d97706)', fontSize:11, fontWeight:800, color:'#fff' }}>
+          <div style={{ padding:'8px 12px', background:'linear-gradient(135deg,#f59e0b,#d97706)', fontSize:'calc(11px * var(--fs, 1))', fontWeight:800, color:'#fff' }}>
             🎂 {thisMonthBdays.length} ta — bu oy tug'ilgan kunlar
           </div>
           {thisMonthBdays.slice(0,6).map(p => (
@@ -284,18 +284,18 @@ function BirthdayStatCard({ stats, bdays, idx }) {
               background: isDark ? '#1e293b' : '#ffffff',
               borderBottom: isDark ? '1px solid #334155' : '1px solid #fef3c7',
             }}>
-              <span style={{ fontSize:16 }}>{p.gender==='male'?'👨':'👩'}</span>
+              <span style={{ fontSize:'calc(16px * var(--fs, 1))' }}>{p.gender==='male'?'👨':'👩'}</span>
               <div style={{ flex:1, minWidth:0 }}>
-                <div style={{ fontWeight:700, fontSize:12, color: isDark ? '#f1f5f9' : '#1e293b', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{p.full_name}</div>
-                <div style={{ fontSize:10, fontWeight:600, color:'#f59e0b' }}>{fmtDate(p.birth_date)}</div>
+                <div style={{ fontWeight:700, fontSize:'calc(12px * var(--fs, 1))', color: isDark ? '#f1f5f9' : '#1e293b', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{p.full_name}</div>
+                <div style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:600, color:'#f59e0b' }}>{fmtDate(p.birth_date)}</div>
               </div>
               {daysUntil(p.birth_date) === 0 && (
-                <span style={{ fontSize:10, fontWeight:800, padding:'2px 6px', borderRadius:8, color:'#d97706', background: isDark?'#3d2200':'#fef3c7' }}>Bugun!</span>
+                <span style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:800, padding:'2px 6px', borderRadius:8, color:'#d97706', background: isDark?'#3d2200':'#fef3c7' }}>Bugun!</span>
               )}
             </div>
           ))}
           {thisMonthBdays.length > 6 && (
-            <div style={{ padding:'6px 12px', fontSize:11, fontWeight:700, textAlign:'center', color:'#f59e0b', background: isDark?'#1e293b':'#fff' }}>
+            <div style={{ padding:'6px 12px', fontSize:'calc(11px * var(--fs, 1))', fontWeight:700, textAlign:'center', color:'#f59e0b', background: isDark?'#1e293b':'#fff' }}>
               +{thisMonthBdays.length-6} ta ko'proq
             </div>
           )}
@@ -319,11 +319,11 @@ function CardHeader({ icon, grad, title, right, iconAnim }) {
       <div style={{ display:'flex', alignItems:'center', gap:9 }}>
         <div style={{
           width: 32, height: 32, borderRadius: 10, background: grad, flexShrink: 0,
-          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16,
+          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(16px * var(--fs, 1))',
           animation: iconAnim || 'none',
           boxShadow: `0 4px 12px ${grad.includes('f59e0b')?'rgba(245,158,11,0.35)':'rgba(99,102,241,0.3)'}`,
         }}>{icon}</div>
-        <span style={{ fontSize: 14, fontWeight: 800, color: 'var(--text-primary)' }}>{title}</span>
+        <span style={{ fontSize: 'calc(14px * var(--fs, 1))', fontWeight: 800, color: 'var(--text-primary)' }}>{title}</span>
       </div>
       {right}
     </div>
@@ -386,7 +386,7 @@ function ChartsRow({ stats }) {
                   contentStyle={{
                     background: isDark?'#1e293b':'white',
                     border:`1px solid ${isDark?'#334155':'#e2e8f0'}`,
-                    borderRadius:12, fontSize:13, fontWeight:700,
+                    borderRadius:12, fontSize:'calc(13px * var(--fs, 1))', fontWeight:700,
                   }}
                   formatter={(v,n)=>[`${v} kishi`,n]}/>
               </PieChart>
@@ -395,10 +395,10 @@ function ChartsRow({ stats }) {
               position:'absolute', inset:0, display:'flex', flexDirection:'column',
               alignItems:'center', justifyContent:'center', pointerEvents:'none', lineHeight:1.2,
             }}>
-              <div style={{ fontSize:20, fontWeight:900, color:'var(--text-primary)' }}>{stats.total}</div>
-              <div style={{ fontSize:9, color:'var(--text-secondary)', fontWeight:700 }}>jami</div>
-              <div style={{ fontSize:9, color:'#6366f1', fontWeight:800, marginTop:2 }}>{maleP}% ♂</div>
-              <div style={{ fontSize:9, color:'#ec4899', fontWeight:800 }}>{100-maleP}% ♀</div>
+              <div style={{ fontSize:'calc(20px * var(--fs, 1))', fontWeight:900, color:'var(--text-primary)' }}>{stats.total}</div>
+              <div style={{ fontSize:'calc(9px * var(--fs, 1))', color:'var(--text-secondary)', fontWeight:700 }}>jami</div>
+              <div style={{ fontSize:'calc(9px * var(--fs, 1))', color:'#6366f1', fontWeight:800, marginTop:2 }}>{maleP}% ♂</div>
+              <div style={{ fontSize:'calc(9px * var(--fs, 1))', color:'#ec4899', fontWeight:800 }}>{100-maleP}% ♀</div>
             </div>
           </div>
 
@@ -420,10 +420,10 @@ function ChartsRow({ stats }) {
                 onMouseEnter={e => e.currentTarget.style.transform='scale(1.03)'}
                 onMouseLeave={e => e.currentTarget.style.transform='scale(1)'}>
                 <div style={{ width:8, height:8, borderRadius:3, background:c, flexShrink:0 }}/>
-                <span style={{ fontSize:11.5, fontWeight:700, color:c, flex:1 }}>{icon} {label}</span>
-                <span style={{ fontSize:13, fontWeight:900, color:'var(--text-primary)' }}>{v}</span>
+                <span style={{ fontSize:'calc(11.5px * var(--fs, 1))', fontWeight:700, color:c, flex:1 }}>{icon} {label}</span>
+                <span style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:900, color:'var(--text-primary)' }}>{v}</span>
                 <span style={{
-                  fontSize:10, fontWeight:800, padding:'1px 5px', borderRadius:6,
+                  fontSize:'calc(10px * var(--fs, 1))', fontWeight:800, padding:'1px 5px', borderRadius:6,
                   background: isDark?`${c}25`:`${c}15`, color:c, minWidth:36, textAlign:'center',
                 }}>{pct}%</span>
               </div>
@@ -450,7 +450,7 @@ function ChartsRow({ stats }) {
           title="Oila holati" iconAnim="pulse-glow 2.5s ease infinite"
           right={
             <button onClick={() => navigate('/statistics')} style={{
-              fontSize: 11, fontWeight: 800, color: '#6366f1',
+              fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 800, color: '#6366f1',
               background: isDark?'#1e1b4b':'#eef2ff',
               border: 'none', borderRadius: 8, padding: '4px 10px', cursor: 'pointer',
               transition: 'all 0.15s',
@@ -477,8 +477,8 @@ function ChartsRow({ stats }) {
               position:'absolute', inset:0, display:'flex', flexDirection:'column',
               alignItems:'center', justifyContent:'center', pointerEvents:'none',
             }}>
-              <span style={{ fontSize:15, fontWeight:900, color:'#10b981', lineHeight:1 }}>{aliveP}%</span>
-              <span style={{ fontSize:8.5, color:'#94a3b8', fontWeight:700 }}>tirik</span>
+              <span style={{ fontSize:'calc(15px * var(--fs, 1))', fontWeight:900, color:'#10b981', lineHeight:1 }}>{aliveP}%</span>
+              <span style={{ fontSize:'calc(8.5px * var(--fs, 1))', color:'#94a3b8', fontWeight:700 }}>tirik</span>
             </div>
           </div>
 
@@ -487,11 +487,11 @@ function ChartsRow({ stats }) {
             {bars.map(b => (
               <div key={b.label}>
                 <div style={{ display:'flex', justifyContent:'space-between', marginBottom:3 }}>
-                  <span style={{ fontSize:12, fontWeight:700, color:'var(--text-secondary)' }}>{b.icon} {b.label}</span>
+                  <span style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, color:'var(--text-secondary)' }}>{b.icon} {b.label}</span>
                   <div style={{ display:'flex', gap:5, alignItems:'center' }}>
-                    <span style={{ fontSize:13, fontWeight:900, color:'var(--text-primary)' }}>{b.value}</span>
+                    <span style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:900, color:'var(--text-primary)' }}>{b.value}</span>
                     <span style={{
-                      fontSize:10, fontWeight:800, padding:'2px 6px', borderRadius:6,
+                      fontSize:'calc(10px * var(--fs, 1))', fontWeight:800, padding:'2px 6px', borderRadius:6,
                       background: isDark ? `${b.bar}25` : b.bg, color: isDark ? b.bar : b.tc,
                     }}>{b.pct}%</span>
                   </div>
@@ -526,9 +526,9 @@ function ChartsRow({ stats }) {
             }}
               onMouseEnter={e => e.currentTarget.style.transform='scale(1.06)'}
               onMouseLeave={e => e.currentTarget.style.transform='scale(1)'}>
-              <div style={{ fontSize:18, animation:s.anim }}>{s.icon}</div>
-              <div style={{ fontSize:16, fontWeight:900, color:s.color, lineHeight:1, margin:'3px 0' }}>{s.value}</div>
-              <div style={{ fontSize:9.5, color:isDark?'#64748b':'#94a3b8', fontWeight:700 }}>{s.label}</div>
+              <div style={{ fontSize:'calc(18px * var(--fs, 1))', animation:s.anim }}>{s.icon}</div>
+              <div style={{ fontSize:'calc(16px * var(--fs, 1))', fontWeight:900, color:s.color, lineHeight:1, margin:'3px 0' }}>{s.value}</div>
+              <div style={{ fontSize:'calc(9.5px * var(--fs, 1))', color:isDark?'#64748b':'#94a3b8', fontWeight:700 }}>{s.label}</div>
             </div>
           ))}
         </div>
@@ -766,7 +766,7 @@ function InteractiveWidget({ stats, persons }) {
         padding: '9px 16px',
         display:'flex', alignItems:'center', justifyContent:'space-between',
       }}>
-        <span style={{ fontSize:12, fontWeight:900, color:'white', letterSpacing:'.07em', textTransform:'uppercase' }}>
+        <span style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:900, color:'white', letterSpacing:'.07em', textTransform:'uppercase' }}>
           {mLabel}
         </span>
         <div style={{ display:'flex', gap:5 }}>
@@ -794,19 +794,19 @@ function InteractiveWidget({ stats, persons }) {
             <div style={{
               width:48, height:48, borderRadius:14, flexShrink:0,
               background:`${acc}20`, display:'flex', alignItems:'center', justifyContent:'center',
-              fontSize:24, border:`1.5px solid ${acc}35`,
+              fontSize:'calc(24px * var(--fs, 1))', border:`1.5px solid ${acc}35`,
               animation:'floatY2 3s ease infinite',
             }}>{card.icon}</div>
             <div style={{ flex:1 }}>
-              <div style={{ fontSize:10, fontWeight:900, color:acc, textTransform:'uppercase',
+              <div style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:900, color:acc, textTransform:'uppercase',
                 letterSpacing:'.08em', marginBottom:5 }}>{card.title}</div>
-              <p style={{ fontSize:14, fontWeight:600, lineHeight:1.55, color:isDark?'#e2e8f0':'#1e293b', margin:0 }}>
+              <p style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:600, lineHeight:1.55, color:isDark?'#e2e8f0':'#1e293b', margin:0 }}>
                 {card.text}
               </p>
               {card.personId && (
                 <button onClick={() => navigate(`/persons/${card.personId}`)}
                   style={{
-                    marginTop:10, fontSize:11.5, fontWeight:700, color:acc,
+                    marginTop:10, fontSize:'calc(11.5px * var(--fs, 1))', fontWeight:700, color:acc,
                     background:`${acc}14`, border:`1px solid ${acc}30`,
                     borderRadius:9, padding:'5px 13px', cursor:'pointer',
                     display:'inline-flex', alignItems:'center', gap:5,
@@ -824,8 +824,8 @@ function InteractiveWidget({ stats, persons }) {
         {card.type==='quiz' && (
           <div>
             <div style={{ display:'flex', gap:11, marginBottom:12 }}>
-              <span style={{ fontSize:22, flexShrink:0, animation:'bounceIn 0.4s ease' }}>{card.icon}</span>
-              <p style={{ fontSize:14, fontWeight:700, lineHeight:1.5, color:isDark?'#e2e8f0':'#1e293b', margin:0 }}>
+              <span style={{ fontSize:'calc(22px * var(--fs, 1))', flexShrink:0, animation:'bounceIn 0.4s ease' }}>{card.icon}</span>
+              <p style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:700, lineHeight:1.5, color:isDark?'#e2e8f0':'#1e293b', margin:0 }}>
                 {card.question}
               </p>
             </div>
@@ -845,14 +845,14 @@ function InteractiveWidget({ stats, persons }) {
                     onClick={() => { setSelected(oi); setRevealed(true) }}
                     style={{
                       background:bg, border:bdr, color:clr, borderRadius:11,
-                      padding:'9px 13px', textAlign:'left', fontSize:13, fontWeight:600,
+                      padding:'9px 13px', textAlign:'left', fontSize:'calc(13px * var(--fs, 1))', fontWeight:600,
                       display:'flex', alignItems:'center', gap:8, cursor: done?'default':'pointer',
                       transition:'transform 0.15s cubic-bezier(0.34,1.56,0.64,1)',
                     }}
                     onMouseEnter={e => { if (!done) e.currentTarget.style.transform='translateX(4px)' }}
                     onMouseLeave={e => { e.currentTarget.style.transform='none' }}>
                     <span style={{
-                      width:22, height:22, borderRadius:6, flexShrink:0, fontSize:10, fontWeight:900,
+                      width:22, height:22, borderRadius:6, flexShrink:0, fontSize:'calc(10px * var(--fs, 1))', fontWeight:900,
                       background: opt.correct&&revealed ? '#10b981' : isSel&&!opt.correct ? '#ef4444' : `${acc}20`,
                       color: opt.correct&&revealed ? 'white' : isSel&&!opt.correct ? 'white' : acc,
                       display:'flex', alignItems:'center', justifyContent:'center',
@@ -869,7 +869,7 @@ function InteractiveWidget({ stats, persons }) {
                 marginTop:10, padding:'9px 13px', borderRadius:12, animation:'revIn 0.28s',
                 background: selected!==null&&card.options?.[selected]?.correct ? '#d1fae5' : '#fef3c7',
                 border: `1px solid ${selected!==null&&card.options?.[selected]?.correct?'#10b981':'#f59e0b'}`,
-                fontSize:12.5, fontWeight:600, display:'flex', gap:7,
+                fontSize:'calc(12.5px * var(--fs, 1))', fontWeight:600, display:'flex', gap:7,
                 color: selected!==null&&card.options?.[selected]?.correct ? '#065f46' : '#92400e',
               }}>
                 <span style={{ flexShrink:0 }}>{selected!==null&&card.options?.[selected]?.correct ? '🎉' : '💡'}</span>
@@ -877,7 +877,7 @@ function InteractiveWidget({ stats, persons }) {
               </div>
             )}
             {!revealed && (
-              <p style={{ fontSize:11, color:'#94a3b8', margin:'8px 0 0', fontStyle:'italic' }}>
+              <p style={{ fontSize:'calc(11px * var(--fs, 1))', color:'#94a3b8', margin:'8px 0 0', fontStyle:'italic' }}>
                 Javobni tanlang 👆
               </p>
             )}
@@ -887,16 +887,16 @@ function InteractiveWidget({ stats, persons }) {
         {card.type==='riddle' && (
           <div>
             <div style={{ display:'flex', gap:11, marginBottom:12 }}>
-              <span style={{ fontSize:22, flexShrink:0 }}>{card.icon}</span>
+              <span style={{ fontSize:'calc(22px * var(--fs, 1))', flexShrink:0 }}>{card.icon}</span>
               <p style={{
-                fontSize:14, fontWeight:700, lineHeight:1.55,
+                fontSize:'calc(14px * var(--fs, 1))', fontWeight:700, lineHeight:1.55,
                 color:isDark?'#e2e8f0':'#1e293b', margin:0, whiteSpace:'pre-line',
               }}>{card.question}</p>
             </div>
             {!revealed ? (
               <button onClick={() => setRevealed(true)} style={{
                 background:`linear-gradient(135deg,${acc},${acc}bb)`, color:'white',
-                border:'none', borderRadius:12, padding:'10px 0', fontSize:13, fontWeight:700,
+                border:'none', borderRadius:12, padding:'10px 0', fontSize:'calc(13px * var(--fs, 1))', fontWeight:700,
                 cursor:'pointer', width:'100%', boxShadow:`0 4px 14px ${acc}40`,
                 transition:'all 0.18s',
               }}
@@ -908,7 +908,7 @@ function InteractiveWidget({ stats, persons }) {
               <div style={{
                 padding:'11px 15px', borderRadius:13, animation:'revIn 0.28s',
                 background:`${acc}14`, border:`1.5px solid ${acc}30`,
-                fontSize:13.5, fontWeight:600, lineHeight:1.55,
+                fontSize:'calc(13.5px * var(--fs, 1))', fontWeight:600, lineHeight:1.55,
                 color:isDark?'#e2e8f0':'#1e293b', whiteSpace:'pre-line',
               }}>
                 ✨ {card.answer}
@@ -924,7 +924,7 @@ function InteractiveWidget({ stats, persons }) {
         justifyContent:'space-between', borderTop:`1px solid ${acc}20`,
       }}>
         <button onClick={() => go(-1)} style={{
-          padding:'6px 14px', borderRadius:9, fontSize:12.5, fontWeight:600, cursor:'pointer',
+          padding:'6px 14px', borderRadius:9, fontSize:'calc(12.5px * var(--fs, 1))', fontWeight:600, cursor:'pointer',
           background: isDark?'#1e293b':'#f8fafc',
           border:`1px solid ${isDark?'#334155':'#e2e8f0'}`,
           color: isDark?'#94a3b8':'#64748b',
@@ -934,11 +934,11 @@ function InteractiveWidget({ stats, persons }) {
           onMouseLeave={e => { e.currentTarget.style.borderColor=isDark?'#334155':'#e2e8f0'; e.currentTarget.style.color=isDark?'#94a3b8':'#64748b' }}>
           ← Oldingi
         </button>
-        <span style={{ fontSize:11, color:isDark?'#64748b':'#9ca3af', fontWeight:700 }}>
+        <span style={{ fontSize:'calc(11px * var(--fs, 1))', color:isDark?'#64748b':'#9ca3af', fontWeight:700 }}>
           {idx+1} / {cards.length}
         </span>
         <button onClick={() => go(1)} style={{
-          padding:'6px 14px', borderRadius:9, fontSize:12.5, fontWeight:800, cursor:'pointer',
+          padding:'6px 14px', borderRadius:9, fontSize:'calc(12.5px * var(--fs, 1))', fontWeight:800, cursor:'pointer',
           background:`linear-gradient(135deg,${acc},${acc}bb)`, border:'none',
           color:'white', boxShadow:`0 3px 12px ${acc}40`, transition:'all 0.15s',
         }}
@@ -975,7 +975,7 @@ function BdayRow({ p, navigate, isDark }) {
         width:40, height:40, borderRadius:'50%', flexShrink:0, overflow:'hidden',
         border:`2.5px solid ${p.gender==='male'?'#6366f1':'#ec4899'}`,
         background: p.gender==='male'?'#eef2ff':'#fff0f8',
-        display:'flex', alignItems:'center', justifyContent:'center', fontSize:18,
+        display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(18px * var(--fs, 1))',
         transition:'transform 0.25s cubic-bezier(0.34,1.56,0.64,1)',
         transform: hov ? 'scale(1.12)' : 'scale(1)',
       }}>
@@ -984,13 +984,13 @@ function BdayRow({ p, navigate, isDark }) {
           : (p.gender==='male'?'👨':'👩')}
       </div>
       <div style={{ flex:1, minWidth:0 }}>
-        <div style={{ fontWeight:700, fontSize:13.5, color:'var(--text-primary)', marginBottom:2 }}>{p.full_name}</div>
-        <div style={{ fontSize:11.5, color:'var(--text-secondary)' }}>
+        <div style={{ fontWeight:700, fontSize:'calc(13.5px * var(--fs, 1))', color:'var(--text-primary)', marginBottom:2 }}>{p.full_name}</div>
+        <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', color:'var(--text-secondary)' }}>
           {fmtDate(p.birth_date)}{p.age!=null?` · ${p.age+1} yosh bo'ladi`:''}
         </div>
       </div>
       <span style={{
-        padding:'3px 10px', borderRadius:16, fontSize:11.5, fontWeight:800, flexShrink:0,
+        padding:'3px 10px', borderRadius:16, fontSize:'calc(11.5px * var(--fs, 1))', fontWeight:800, flexShrink:0,
         background: isToday?'#fef08a':days!==null&&days<=7?'#fef3c7':(isDark?'#1e293b':'#f1f5f9'),
         color: isToday?'#854d0e':days!==null&&days<=7?'#b45309':(isDark?'#94a3b8':'#64748b'),
         animation: isToday ? 'heartbeat 1.5s ease infinite' : 'none',
@@ -1024,13 +1024,13 @@ function QuickLinks({ navigate }) {
           style={{
             background: g, borderRadius:14, padding:'12px 10px',
             border:'none', cursor:'pointer', color:'white',
-            fontSize:12, fontWeight:800,
+            fontSize:'calc(12px * var(--fs, 1))', fontWeight:800,
             display:'flex', alignItems:'center', gap:7,
             boxShadow: hov===to ? '0 12px 30px rgba(0,0,0,0.22)' : '0 4px 14px rgba(0,0,0,0.14)',
             transition:'transform 0.25s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.25s',
             transform: hov===to ? 'translateY(-5px) scale(1.03)' : 'none',
           }}>
-          <span style={{ fontSize:22, animation: hov===to ? anim : 'none' }}>
+          <span style={{ fontSize:'calc(22px * var(--fs, 1))', animation: hov===to ? anim : 'none' }}>
             {l.split(' ')[0]}
           </span>
           <span style={{ lineHeight:1.3 }}>{l.split(' ').slice(1).join(' ')}</span>
@@ -1077,12 +1077,12 @@ export default function DashboardPage() {
         const soon   = sorted.filter(p => { const d = daysUntil(p.birth_date); return d > 0 && d <= 3 })
         if (today.length > 0) {
           toast(`🎂 Bugun: ${today.map(p => p.full_name).join(', ')} tug'ilgan kuni!`, {
-            duration: 6000, style: { fontWeight: 700, fontSize: 14 },
+            duration: 6000, style: { fontWeight: 700, fontSize: 'calc(14px * var(--fs, 1))' },
           })
         } else if (soon.length > 0) {
           const p = soon[0]; const d = daysUntil(p.birth_date)
           toast(`🎂 ${p.full_name} — ${d} kundan keyin tug'ilgan kuni`, {
-            duration: 5000, style: { fontWeight: 700, fontSize: 14 },
+            duration: 5000, style: { fontWeight: 700, fontSize: 'calc(14px * var(--fs, 1))' },
           })
         }
       }
@@ -1160,7 +1160,7 @@ export default function DashboardPage() {
 
         {/* ── Top bar ── */}
         <div className="dash-topbar">
-          <h1 className="dash-title" style={{ fontSize:20, fontWeight:900, margin:0, color:'var(--text-primary)', display:'flex', alignItems:'center', gap:8 }}>
+          <h1 className="dash-title" style={{ fontSize:'calc(20px * var(--fs, 1))', fontWeight:900, margin:0, color:'var(--text-primary)', display:'flex', alignItems:'center', gap:8 }}>
             <span style={{ animation:'floatY 2.5s ease infinite', display:'inline-block' }}>🏠</span>
             Bosh sahifa
           </h1>
@@ -1185,7 +1185,7 @@ export default function DashboardPage() {
               title="Bu oydagi tug'ilgan kunlar"
               right={
                 <span style={{
-                  fontSize:12, fontWeight:800, padding:'3px 10px', borderRadius:16,
+                  fontSize:'calc(12px * var(--fs, 1))', fontWeight:800, padding:'3px 10px', borderRadius:16,
                   background:'#fef3c7', color:'#d97706',
                   animation:'bounceIn 0.4s ease',
                 }}>{bdays.length} ta</span>
@@ -1196,7 +1196,7 @@ export default function DashboardPage() {
             ))}
             {bdays.length>4 && (
               <div style={{
-                padding:'9px 16px', fontSize:12.5, color:'#6366f1', fontWeight:700,
+                padding:'9px 16px', fontSize:'calc(12.5px * var(--fs, 1))', color:'#6366f1', fontWeight:700,
                 textAlign:'center', cursor:'pointer',
                 transition:'color 0.15s',
               }}
@@ -1227,7 +1227,7 @@ function TopBtn({ label, onClick, grad, disabled }) {
       onMouseLeave={() => setHov(false)}
       style={{
         padding: '6px 13px', borderRadius:10, border:'none', cursor: disabled?'default':'pointer',
-        fontSize:12, fontWeight:800, color:'white', background:grad,
+        fontSize:'calc(12px * var(--fs, 1))', fontWeight:800, color:'white', background:grad,
         opacity: disabled ? 0.5 : 1,
         transition:'transform 0.2s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.2s',
         transform: hov && !disabled ? 'translateY(-2px)' : 'none',

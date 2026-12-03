@@ -77,11 +77,11 @@ export default function AdminSettings() {
 
   const Input = ({ label, type = 'text', value, onChange, placeholder }) => (
     <div>
-      <label style={{ display:'block', fontSize:11, fontWeight:700, color:text2,
+      <label style={{ display:'block', fontSize:'calc(11px * var(--fs, 1))', fontWeight:700, color:text2,
         marginBottom:6, textTransform:'uppercase', letterSpacing:'0.08em' }}>{label}</label>
       <input type={type} value={value} onChange={onChange} placeholder={placeholder}
         style={{ width:'100%', background:inputBg, border:`1.5px solid ${inputBr}`,
-          borderRadius:12, padding:'11px 14px', fontSize:13, color:text1,
+          borderRadius:12, padding:'11px 14px', fontSize:'calc(13px * var(--fs, 1))', color:text1,
           outline:'none', boxSizing:'border-box', transition:'border-color 0.2s, box-shadow 0.2s' }}
         onFocus={e => { e.target.style.borderColor = curTheme.p; e.target.style.boxShadow = `0 0 0 3px ${curTheme.p}22` }}
         onBlur={e => { e.target.style.borderColor = inputBr; e.target.style.boxShadow = 'none' }}
@@ -94,7 +94,7 @@ export default function AdminSettings() {
       background: secondary ? 'transparent' : curTheme.grad,
       color: secondary ? curTheme.p : 'white',
       border: secondary ? `2px solid ${curTheme.p}` : 'none',
-      borderRadius:12, padding:'11px 24px', fontSize:13, fontWeight:700,
+      borderRadius:12, padding:'11px 24px', fontSize:'calc(13px * var(--fs, 1))', fontWeight:700,
       cursor: loading ? 'not-allowed' : 'pointer',
       opacity: loading ? 0.7 : 1,
       boxShadow: secondary ? 'none' : `0 4px 14px ${curTheme.p}44`,
@@ -116,20 +116,20 @@ export default function AdminSettings() {
           border:`1px solid ${border}` }}>
           <div style={{ width:72, height:72, borderRadius:'50%',
             background:curTheme.grad, display:'flex', alignItems:'center',
-            justifyContent:'center', fontSize:26, fontWeight:900, color:'white',
+            justifyContent:'center', fontSize:'calc(26px * var(--fs, 1))', fontWeight:900, color:'white',
             boxShadow:`0 8px 24px ${curTheme.p}55`, flexShrink:0 }}>
             {initials}
           </div>
           <div>
-            <div style={{ fontSize:18, fontWeight:800, color:text1 }}>
+            <div style={{ fontSize:'calc(18px * var(--fs, 1))', fontWeight:800, color:text1 }}>
               {profile.first_name || profile.last_name
                 ? `${profile.first_name} ${profile.last_name}`.trim()
                 : user?.username}
             </div>
-            <div style={{ fontSize:12, color:curTheme.p, fontWeight:700, marginTop:2 }}>
+            <div style={{ fontSize:'calc(12px * var(--fs, 1))', color:curTheme.p, fontWeight:700, marginTop:2 }}>
               {user?.is_superuser ? '⭐ Super Admin' : (user?.role || 'Admin')}
             </div>
-            <div style={{ fontSize:12, color:text2, marginTop:4 }}>{profile.email}</div>
+            <div style={{ fontSize:'calc(12px * var(--fs, 1))', color:text2, marginTop:4 }}>{profile.email}</div>
           </div>
         </div>
 
@@ -153,10 +153,10 @@ export default function AdminSettings() {
         <div style={{ background:curTheme.grad, borderRadius:20, padding:'20px 24px',
           display:'flex', alignItems:'center', gap:16,
           boxShadow:`0 8px 24px ${curTheme.p}40` }}>
-          <div style={{ fontSize:40 }}>🛡️</div>
+          <div style={{ fontSize:'calc(40px * var(--fs, 1))' }}>🛡️</div>
           <div>
-            <div style={{ color:'white', fontWeight:800, fontSize:16 }}>Xavfsizlik</div>
-            <div style={{ color:'rgba(255,255,255,0.75)', fontSize:12, marginTop:2 }}>
+            <div style={{ color:'white', fontWeight:800, fontSize:'calc(16px * var(--fs, 1))' }}>Xavfsizlik</div>
+            <div style={{ color:'rgba(255,255,255,0.75)', fontSize:'calc(12px * var(--fs, 1))', marginTop:2 }}>
               Parolingizni muntazam yangilab turing
             </div>
           </div>
@@ -173,14 +173,14 @@ export default function AdminSettings() {
               onChange={e => setPwd({...pwd, new2: e.target.value})} placeholder="••••••••" />
           </div>
           {pwd.new1 && pwd.new2 && pwd.new1 !== pwd.new2 && (
-            <div style={{ fontSize:12, color:'#ef4444', fontWeight:600,
+            <div style={{ fontSize:'calc(12px * var(--fs, 1))', color:'#ef4444', fontWeight:600,
               background:'#fef2f2', borderRadius:8, padding:'8px 12px',
               border:'1px solid #fecaca' }}>⚠️ Parollar mos kelmadi</div>
           )}
           {/* Strength bar */}
           {pwd.new1 && (
             <div>
-              <div style={{ fontSize:11, color:text2, marginBottom:4, fontWeight:600 }}>Parol kuchi</div>
+              <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:text2, marginBottom:4, fontWeight:600 }}>Parol kuchi</div>
               <div style={{ height:6, borderRadius:99, background:isDark?'#334155':'#e2e8f0', overflow:'hidden' }}>
                 <div style={{ height:'100%', borderRadius:99, transition:'all 0.3s',
                   width: pwd.new1.length >= 10 ? '100%' : pwd.new1.length >= 7 ? '60%' : '30%',
@@ -200,7 +200,7 @@ export default function AdminSettings() {
       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
         {/* Chap ustun: Rang temasi */}
         <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
-          <div style={{ fontSize:11, fontWeight:800, color:text2,
+          <div style={{ fontSize:'calc(11px * var(--fs, 1))', fontWeight:800, color:text2,
             textTransform:'uppercase', letterSpacing:'0.08em' }}>🎨 Rang temasi</div>
           <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:6 }}>
             {THEMES.map(t => {
@@ -216,17 +216,17 @@ export default function AdminSettings() {
                   transform: active ? 'scale(1.04)' : 'scale(1)',
                 }}>
                   <div style={{ width:30, height:30, borderRadius:'50%',
-                    background:t.grad, display:'flex', alignItems:'center', justifyContent:'center', fontSize:14 }}>
+                    background:t.grad, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(14px * var(--fs, 1))' }}>
                     {t.emoji}
                   </div>
-                  <span style={{ fontSize:10, fontWeight:800, color: active ? t.p : text2 }}>{t.name}</span>
+                  <span style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:800, color: active ? t.p : text2 }}>{t.name}</span>
                   {active && <div style={{ width:16, height:3, borderRadius:99, background:t.grad }} />}
                 </button>
               )
             })}
           </div>
 
-          <div style={{ fontSize:11, fontWeight:800, color:text2, marginTop:6,
+          <div style={{ fontSize:'calc(11px * var(--fs, 1))', fontWeight:800, color:text2, marginTop:6,
             textTransform:'uppercase', letterSpacing:'0.08em' }}>📐 Matn o'lchami</div>
           <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:8 }}>
             {FONT_SIZES.map((s, i) => {
@@ -243,8 +243,8 @@ export default function AdminSettings() {
                 }}>
                   <span style={{ fontSize:[16,22,30][i], fontWeight:900, lineHeight:1,
                     color: active ? curTheme.p : text2 }}>A</span>
-                  <span style={{ fontSize:10, fontWeight:800, color: active ? curTheme.p : text2 }}>{s.name}</span>
-                  <span style={{ fontSize:9, color:text2, background: isDark?'#1e293b':'#e2e8f0',
+                  <span style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:800, color: active ? curTheme.p : text2 }}>{s.name}</span>
+                  <span style={{ fontSize:'calc(9px * var(--fs, 1))', color:text2, background: isDark?'#1e293b':'#e2e8f0',
                     padding:'1px 6px', borderRadius:99 }}>{s.base}</span>
                 </button>
               )
@@ -256,14 +256,14 @@ export default function AdminSettings() {
         <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
           <div style={{ background:curTheme.grad, borderRadius:14, padding:'12px 16px',
             boxShadow:`0 6px 20px ${curTheme.p}45` }}>
-            <div style={{ color:'rgba(255,255,255,0.65)', fontSize:9, fontWeight:800,
+            <div style={{ color:'rgba(255,255,255,0.65)', fontSize:'calc(9px * var(--fs, 1))', fontWeight:800,
               textTransform:'uppercase', letterSpacing:'0.1em' }}>Aktiv dizayn</div>
-            <div style={{ color:'white', fontWeight:900, fontSize:16, marginTop:2 }}>
+            <div style={{ color:'white', fontWeight:900, fontSize:'calc(16px * var(--fs, 1))', marginTop:2 }}>
               {curTheme.emoji} {curTheme.name}
             </div>
           </div>
 
-          <div style={{ fontSize:11, fontWeight:800, color:text2,
+          <div style={{ fontSize:'calc(11px * var(--fs, 1))', fontWeight:800, color:text2,
             textTransform:'uppercase', letterSpacing:'0.08em' }}>🔤 Shrift turi</div>
           <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
             {FONTS.map(f => {
@@ -280,12 +280,12 @@ export default function AdminSettings() {
                   <div style={{ width:32, height:32, borderRadius:8, flexShrink:0,
                     background: active ? curTheme.grad : (isDark ? '#1e293b' : '#e2e8f0'),
                     display:'flex', alignItems:'center', justifyContent:'center' }}>
-                    <span style={{ fontFamily:f.family, fontWeight:900, fontSize:14,
+                    <span style={{ fontFamily:f.family, fontWeight:900, fontSize:'calc(14px * var(--fs, 1))',
                       color: active ? 'white' : text2 }}>Aa</span>
                   </div>
                   <div style={{ textAlign:'left' }}>
-                    <div style={{ fontSize:12, fontWeight:700, color: active ? curTheme.p : text1, fontFamily:f.family }}>{f.name}</div>
-                    <div style={{ fontSize:10, color:text2, fontFamily:f.family }}>Shajara daraxti</div>
+                    <div style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, color: active ? curTheme.p : text1, fontFamily:f.family }}>{f.name}</div>
+                    <div style={{ fontSize:'calc(10px * var(--fs, 1))', color:text2, fontFamily:f.family }}>Shajara daraxti</div>
                   </div>
                 </button>
               )
@@ -302,13 +302,13 @@ export default function AdminSettings() {
           {/* App card */}
           <div style={{ background:curTheme.grad, borderRadius:16, padding:'16px',
             boxShadow:`0 6px 20px ${curTheme.p}45` }}>
-            <div style={{ fontSize:28, marginBottom:4 }}>🌳</div>
-            <div style={{ color:'white', fontWeight:900, fontSize:16 }}>Shajara</div>
-            <div style={{ color:'rgba(255,255,255,0.7)', fontSize:11, marginTop:2 }}>Oila daraxti tizimi</div>
+            <div style={{ fontSize:'calc(28px * var(--fs, 1))', marginBottom:4 }}>🌳</div>
+            <div style={{ color:'white', fontWeight:900, fontSize:'calc(16px * var(--fs, 1))' }}>Shajara</div>
+            <div style={{ color:'rgba(255,255,255,0.7)', fontSize:'calc(11px * var(--fs, 1))', marginTop:2 }}>Oila daraxti tizimi</div>
             <div style={{ marginTop:10, display:'flex', gap:6, flexWrap:'wrap' }}>
               {['Django', 'React', 'React Flow', 'Bot'].map(tag => (
                 <span key={tag} style={{ background:'rgba(255,255,255,0.2)', color:'white',
-                  fontSize:10, fontWeight:700, padding:'2px 8px', borderRadius:99 }}>{tag}</span>
+                  fontSize:'calc(10px * var(--fs, 1))', fontWeight:700, padding:'2px 8px', borderRadius:99 }}>{tag}</span>
               ))}
             </div>
           </div>
@@ -324,20 +324,20 @@ export default function AdminSettings() {
               <div key={label} style={{ background:isDark?'#0f172a':'#f8fafc',
                 border:`1px solid ${border}`, borderRadius:12, padding:'12px',
                 display:'flex', flexDirection:'column', gap:4 }}>
-                <div style={{ fontSize:18 }}>{icon}</div>
-                <div style={{ fontSize:10, color:text2, fontWeight:700, textTransform:'uppercase' }}>{label}</div>
-                <div style={{ fontSize:12, fontWeight:800, color:text1 }}>{value}</div>
+                <div style={{ fontSize:'calc(18px * var(--fs, 1))' }}>{icon}</div>
+                <div style={{ fontSize:'calc(10px * var(--fs, 1))', color:text2, fontWeight:700, textTransform:'uppercase' }}>{label}</div>
+                <div style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:800, color:text1 }}>{value}</div>
               </div>
             ))}
           </div>
 
           {/* Dizayn xulosasi */}
           <div style={{ background:isDark?'#0f172a':'#f8fafc', border:`1px solid ${border}`, borderRadius:12, padding:12 }}>
-            <div style={{ fontSize:10, color:text2, fontWeight:700, marginBottom:8, textTransform:'uppercase' }}>Joriy dizayn</div>
+            <div style={{ fontSize:'calc(10px * var(--fs, 1))', color:text2, fontWeight:700, marginBottom:8, textTransform:'uppercase' }}>Joriy dizayn</div>
             {[['Tema', `${curTheme.emoji} ${curTheme.name}`], ['Shrift', FONTS.find(f=>f.id===fontId)?.name||'—'], ["O'lcham", FONT_SIZES.find(s=>s.id===fontSizeId)?.name||'—']].map(([k,v]) => (
               <div key={k} style={{ display:'flex', justifyContent:'space-between', padding:'5px 0', borderBottom:`1px solid ${isDark?'#1e293b':'#e2e8f0'}` }}>
-                <span style={{ fontSize:12, color:text2 }}>{k}</span>
-                <span style={{ fontSize:12, fontWeight:800, color:text1 }}>{v}</span>
+                <span style={{ fontSize:'calc(12px * var(--fs, 1))', color:text2 }}>{k}</span>
+                <span style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:800, color:text1 }}>{v}</span>
               </div>
             ))}
           </div>
@@ -347,22 +347,22 @@ export default function AdminSettings() {
         <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
           {user?.is_superuser && (
             <div style={{ background:isDark?'#0f172a':'#f8fafc', border:`1px solid ${border}`, borderRadius:16, padding:16 }}>
-              <div style={{ fontSize:11, color:text2, fontWeight:700, marginBottom:10,
+              <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:text2, fontWeight:700, marginBottom:10,
                 textTransform:'uppercase', letterSpacing:'0.08em' }}>🔒 Sayt kirish PIN kodi</div>
               <form onSubmit={savePin} style={{ display:'flex', flexDirection:'column', gap:10 }}>
-                <div style={{ fontSize:12, color:text2 }}>Aynan 4 ta raqam kiriting.</div>
+                <div style={{ fontSize:'calc(12px * var(--fs, 1))', color:text2 }}>Aynan 4 ta raqam kiriting.</div>
                 <input
                   type="password" inputMode="numeric" maxLength={4}
                   value={pin} onChange={e => setPin(e.target.value.replace(/\D/g,'').slice(0,4))}
                   placeholder="● ● ● ●"
-                  style={{ padding:'10px', borderRadius:10, fontSize:20, letterSpacing:'0.5em',
+                  style={{ padding:'10px', borderRadius:10, fontSize:'calc(20px * var(--fs, 1))', letterSpacing:'0.5em',
                     textAlign:'center', width:'100%', border:`1.5px solid ${inputBr}`,
                     background:inputBg, color:text1, outline:'none', boxSizing:'border-box' }}
                 />
                 <button type="submit" disabled={pinLoading || pin.length !== 4} style={{
                   padding:'10px', borderRadius:10, border:'none', cursor: pin.length===4 ? 'pointer' : 'not-allowed',
                   background: pin.length===4 ? 'linear-gradient(135deg,#6366f1,#4f46e5)' : (isDark?'#334155':'#e2e8f0'),
-                  color: pin.length===4 ? 'white' : text2, fontWeight:800, fontSize:13, transition:'all 0.2s',
+                  color: pin.length===4 ? 'white' : text2, fontWeight:800, fontSize:'calc(13px * var(--fs, 1))', transition:'all 0.2s',
                 }}>{pinLoading ? '⏳ Saqlanmoqda...' : '💾 PIN ni saqlash'}</button>
               </form>
             </div>
@@ -400,7 +400,7 @@ export default function AdminSettings() {
         .smt-tab {
           display: flex; align-items: center; gap: 5px;
           padding: 7px 14px; border-radius: 99px; border: none;
-          font-size: 12px; font-weight: 700; cursor: pointer;
+          font-size: calc(12px * var(--fs, 1)); font-weight: 700; cursor: pointer;
           white-space: nowrap; transition: all 0.2s;
           background: ${isDark ? '#1e293b' : '#e2e8f0'};
           color: ${text2};
@@ -413,7 +413,7 @@ export default function AdminSettings() {
         .settings-sidebar-btn {
           display: flex; align-items: center; gap: 12px;
           padding: 13px 16px; border-radius: 14px; border: none;
-          font-size: 13px; font-weight: 700; cursor: pointer;
+          font-size: calc(13px * var(--fs, 1)); font-weight: 700; cursor: pointer;
           transition: all 0.2s; width: 100%; text-align: left;
           background: transparent; color: ${text2};
         }
@@ -429,7 +429,7 @@ export default function AdminSettings() {
         .settings-sidebar-btn .s-icon {
           width: 34px; height: 34px; border-radius: 10px;
           display: flex; align-items: center; justify-content: center;
-          font-size: 16px; flex-shrink: 0;
+          font-size: calc(16px * var(--fs, 1)); flex-shrink: 0;
           background: rgba(255,255,255,0.18);
           transition: background 0.2s;
         }
@@ -453,17 +453,17 @@ export default function AdminSettings() {
           <div style={{ textAlign:'center', marginBottom:20, padding:'0 4px' }}>
             <div style={{ width:52, height:52, borderRadius:'50%',
               background:curTheme.grad, display:'flex', alignItems:'center',
-              justifyContent:'center', fontSize:20, fontWeight:900, color:'white',
+              justifyContent:'center', fontSize:'calc(20px * var(--fs, 1))', fontWeight:900, color:'white',
               margin:'0 auto 10px', boxShadow:`0 6px 18px ${curTheme.p}55` }}>
               {initials}
             </div>
-            <div style={{ fontSize:13, fontWeight:800, color:text1,
+            <div style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:800, color:text1,
               whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
               {profile.first_name || profile.last_name
                 ? `${profile.first_name} ${profile.last_name}`.trim()
                 : user?.username}
             </div>
-            <div style={{ fontSize:11, color:curTheme.p, fontWeight:700, marginTop:2 }}>
+            <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:curTheme.p, fontWeight:700, marginTop:2 }}>
               {user?.is_superuser ? '⭐ Super Admin' : 'Admin'}
             </div>
           </div>
@@ -484,9 +484,9 @@ export default function AdminSettings() {
           <div style={{ marginTop:'auto', padding:'12px 4px 0' }}>
             <div style={{ background:curTheme.grad, borderRadius:14, padding:'12px 14px',
               boxShadow:`0 4px 14px ${curTheme.p}40` }}>
-              <div style={{ color:'rgba(255,255,255,0.7)', fontSize:10, fontWeight:700,
+              <div style={{ color:'rgba(255,255,255,0.7)', fontSize:'calc(10px * var(--fs, 1))', fontWeight:700,
                 textTransform:'uppercase', letterSpacing:'0.1em' }}>Aktiv tema</div>
-              <div style={{ color:'white', fontWeight:900, fontSize:14, marginTop:3 }}>
+              <div style={{ color:'white', fontWeight:900, fontSize:'calc(14px * var(--fs, 1))', marginTop:3 }}>
                 {curTheme.emoji} {curTheme.name}
               </div>
             </div>
@@ -498,15 +498,15 @@ export default function AdminSettings() {
           {/* Header */}
           <div style={{ marginBottom:24, display:'flex', alignItems:'center', gap:12 }}>
             <div style={{ width:44, height:44, borderRadius:14, background:curTheme.grad,
-              display:'flex', alignItems:'center', justifyContent:'center', fontSize:20,
+              display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(20px * var(--fs, 1))',
               boxShadow:`0 4px 14px ${curTheme.p}44` }}>
               {TABS.find(t => t.id === activeTab)?.icon}
             </div>
             <div>
-              <h1 style={{ fontSize:20, fontWeight:900, color:text1, margin:0 }}>
+              <h1 style={{ fontSize:'calc(20px * var(--fs, 1))', fontWeight:900, color:text1, margin:0 }}>
                 {TABS.find(t => t.id === activeTab)?.label}
               </h1>
-              <div style={{ fontSize:12, color:text2, marginTop:2 }}>
+              <div style={{ fontSize:'calc(12px * var(--fs, 1))', color:text2, marginTop:2 }}>
                 {activeTab === 'profile'  && 'Shaxsiy ma\'lumotlaringizni tahrirlang'}
                 {activeTab === 'password' && 'Hisobingiz xavfsizligini kuchaytiring'}
                 {activeTab === 'theme'    && 'Interfeys ko\'rinishini o\'zgartiring'}

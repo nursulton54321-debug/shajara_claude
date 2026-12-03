@@ -114,10 +114,10 @@ export default function PersonsListPage() {
       {/* ── Header ── */}
       <div className="persons-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <div>
-          <h1 style={{ fontSize: 20, fontWeight: 900, color: text, margin: 0, letterSpacing: '-0.3px' }}>
+          <h1 style={{ fontSize: 'calc(20px * var(--fs, 1))', fontWeight: 900, color: text, margin: 0, letterSpacing: '-0.3px' }}>
             👥 Shaxslar
           </h1>
-          <div style={{ fontSize: 11, color: muted, marginTop: 2 }}>
+          <div style={{ fontSize: 'calc(11px * var(--fs, 1))', color: muted, marginTop: 2 }}>
             Jami: <AnimCount to={persons.length} /> ta shaxs
           </div>
         </div>
@@ -126,12 +126,12 @@ export default function PersonsListPage() {
           style={{
             background: 'linear-gradient(135deg,#3b82f6,#6366f1)',
             color: 'white', border: 'none', borderRadius: 12,
-            padding: '9px 16px', fontSize: 12, fontWeight: 800,
+            padding: '9px 16px', fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 800,
             cursor: 'pointer', boxShadow: '0 4px 14px rgba(99,102,241,0.35)',
             display: 'flex', alignItems: 'center', gap: 5,
             whiteSpace: 'nowrap',
           }}>
-          <span style={{ fontSize: 15 }}>＋</span> Qo'shish
+          <span style={{ fontSize: 'calc(15px * var(--fs, 1))' }}>＋</span> Qo'shish
         </button>
       </div>
 
@@ -146,7 +146,7 @@ export default function PersonsListPage() {
           style={{
             flex: 1, minWidth: 120,
             border: `1.5px solid ${border}`, borderRadius: 10,
-            padding: '8px 12px', fontSize: 13, outline: 'none',
+            padding: '8px 12px', fontSize: 'calc(13px * var(--fs, 1))', outline: 'none',
             background: inputBg, color: text,
           }}
         />
@@ -157,7 +157,7 @@ export default function PersonsListPage() {
           onChange={e => setGender(e.target.value)}
           style={{
             border: `1.5px solid ${border}`, borderRadius: 10,
-            padding: '8px 10px', fontSize: 12, outline: 'none',
+            padding: '8px 10px', fontSize: 'calc(12px * var(--fs, 1))', outline: 'none',
             background: inputBg, color: text, cursor: 'pointer',
           }}>
           <option value="">Barcha</option>
@@ -172,14 +172,14 @@ export default function PersonsListPage() {
             style={{
               display: 'flex', alignItems: 'center', gap: 5,
               border: `1.5px solid ${showSort ? '#6366f1' : border}`, borderRadius: 10,
-              padding: '8px 12px', fontSize: 12, fontWeight: 600,
+              padding: '8px 12px', fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 600,
               background: showSort ? (isDark ? '#1e1b4b' : '#eef2ff') : inputBg,
               color: showSort ? '#6366f1' : text, cursor: 'pointer', outline: 'none',
               whiteSpace: 'nowrap',
             }}>
             <span>{currentSort?.icon}</span>
             <span className="sort-label-text">{currentSort?.label}</span>
-            <span style={{ fontSize: 9, opacity: 0.6 }}>{showSort ? '▲' : '▼'}</span>
+            <span style={{ fontSize: 'calc(9px * var(--fs, 1))', opacity: 0.6 }}>{showSort ? '▲' : '▼'}</span>
           </button>
 
           {showSort && (
@@ -197,7 +197,7 @@ export default function PersonsListPage() {
                     display: 'flex', alignItems: 'center', gap: 9,
                     width: '100%', padding: '8px 12px', borderRadius: 9,
                     border: 'none', cursor: 'pointer', textAlign: 'left',
-                    fontSize: 12, fontWeight: sort === opt.value ? 800 : 500,
+                    fontSize: 'calc(12px * var(--fs, 1))', fontWeight: sort === opt.value ? 800 : 500,
                     background: sort === opt.value
                       ? (isDark ? '#1e1b4b' : '#eef2ff')
                       : 'transparent',
@@ -205,7 +205,7 @@ export default function PersonsListPage() {
                   }}>
                   <span>{opt.icon}</span>
                   <span>{opt.label}</span>
-                  {sort === opt.value && <span style={{ marginLeft: 'auto', fontSize: 14 }}>✓</span>}
+                  {sort === opt.value && <span style={{ marginLeft: 'auto', fontSize: 'calc(14px * var(--fs, 1))' }}>✓</span>}
                 </button>
               ))}
             </div>
@@ -215,7 +215,7 @@ export default function PersonsListPage() {
 
       {/* ── Results count ── */}
       {!loading && (
-        <div style={{ fontSize: 11, color: muted, marginBottom: 8 }}>
+        <div style={{ fontSize: 'calc(11px * var(--fs, 1))', color: muted, marginBottom: 8 }}>
           {sorted.length} ta natija
           {search && ` · "${search}"`}
           {' · '}<span style={{ fontWeight: 700, color: '#6366f1' }}>{currentSort?.label}</span>
@@ -231,8 +231,8 @@ export default function PersonsListPage() {
         </div>
       ) : sorted.length === 0 ? (
         <div style={{ textAlign: 'center', color: muted, padding: '60px 0' }}>
-          <div style={{ fontSize: 40, marginBottom: 12 }}>🔍</div>
-          <div style={{ fontSize: 14, fontWeight: 600 }}>Hech kim topilmadi</div>
+          <div style={{ fontSize: 'calc(40px * var(--fs, 1))', marginBottom: 12 }}>🔍</div>
+          <div style={{ fontSize: 'calc(14px * var(--fs, 1))', fontWeight: 600 }}>Hech kim topilmadi</div>
         </div>
       ) : (
         <div style={{
@@ -267,7 +267,7 @@ export default function PersonsListPage() {
                     ? 'linear-gradient(135deg,#3b82f6,#6366f1)'
                     : 'linear-gradient(135deg,#ec4899,#f43f5e)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  color: 'white', fontWeight: 800, fontSize: 17,
+                  color: 'white', fontWeight: 800, fontSize: 'calc(17px * var(--fs, 1))',
                   boxShadow: male
                     ? '0 3px 10px rgba(99,102,241,0.35)'
                     : '0 3px 10px rgba(236,72,153,0.35)',
@@ -279,30 +279,30 @@ export default function PersonsListPage() {
 
                 {/* Info */}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 800, fontSize: 14, color: text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontWeight: 800, fontSize: 'calc(14px * var(--fs, 1))', color: text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {p.full_name}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3, flexWrap: 'wrap' }}>
                     {/* Gender badge */}
                     <span style={{
-                      padding: '1px 7px', borderRadius: 20, fontSize: 10, fontWeight: 700,
+                      padding: '1px 7px', borderRadius: 20, fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 700,
                       background: male ? (isDark ? '#1e3a8a' : '#eff6ff') : (isDark ? '#500724' : '#fdf2f8'),
                       color: male ? (isDark ? '#93c5fd' : '#1d4ed8') : (isDark ? '#f9a8d4' : '#be185d'),
                     }}>
                       {male ? '👨' : '👩'} {male ? 'Erkak' : 'Ayol'}
                     </span>
                     {/* Year range */}
-                    <span style={{ fontSize: 11, color: muted }}>
+                    <span style={{ fontSize: 'calc(11px * var(--fs, 1))', color: muted }}>
                       {birthYear || '—'}{deathYear ? `–${deathYear}` : p.age != null ? ` · ${p.age}y` : ''}
                     </span>
                     {p.death_date && (
-                      <span style={{ fontSize: 10, fontWeight: 700, color: isDark ? '#94a3b8' : '#6b7280',
+                      <span style={{ fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#94a3b8' : '#6b7280',
                         background: isDark ? '#1f2937' : '#f3f4f6', padding: '1px 7px', borderRadius: 20 }}>
                         Vafot
                       </span>
                     )}
                     {p.birth_place && (
-                      <span className="persons-place" style={{ fontSize: 10, color: muted }}>
+                      <span className="persons-place" style={{ fontSize: 'calc(10px * var(--fs, 1))', color: muted }}>
                         📍 {p.birth_place}
                       </span>
                     )}

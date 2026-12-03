@@ -107,7 +107,7 @@ export default function UserLayout() {
         transform: 'translateY(-50%)',
         background: isDark ? '#0f172a' : '#1e293b',
         color: color,
-        fontSize: 14, fontWeight: 700,
+        fontSize: 'calc(14px * var(--fs, 1))', fontWeight: 700,
         padding: '7px 13px', borderRadius: 11,
         whiteSpace: 'nowrap', zIndex: 9999, pointerEvents: 'none',
         boxShadow: '0 8px 28px rgba(0,0,0,0.3)',
@@ -157,7 +157,7 @@ export default function UserLayout() {
             <a href="/" style={{ textDecoration:'none', flexShrink:0 }}>
               <div style={{
                 width: 36, height: 36, borderRadius: 11,
-                display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(19px * var(--fs, 1))',
                 background: 'linear-gradient(135deg,#3b82f6,#6366f1)',
                 boxShadow: '0 4px 12px rgba(99,102,241,0.4)',
                 cursor: 'pointer',
@@ -179,7 +179,7 @@ export default function UserLayout() {
               background: isDark ? '#1e293b' : '#ffffff',
               color: txt2,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 13, fontWeight: 900,
+              fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 900,
               cursor: 'pointer',
               zIndex: 50,
               boxShadow: isDark
@@ -216,16 +216,16 @@ export default function UserLayout() {
                 width:'100%', display:'flex', alignItems:'center', gap:8,
                 padding:'8px 12px', borderRadius:11,
                 background: srBg, border:`1px solid ${srBrd}`,
-                cursor:'pointer', color:txtM, fontSize:13,
+                cursor:'pointer', color:txtM, fontSize:'calc(13px * var(--fs, 1))',
                 transition:'border-color 0.15s, color 0.15s',
                 animation: 'labelIn 0.2s ease both',
               }}
                 onMouseEnter={e => { e.currentTarget.style.borderColor='#6366f1'; e.currentTarget.style.color='#6366f1' }}
                 onMouseLeave={e => { e.currentTarget.style.borderColor=srBrd; e.currentTarget.style.color=txtM }}>
-                <span style={{ fontSize:13 }}>🔍</span>
+                <span style={{ fontSize:'calc(13px * var(--fs, 1))' }}>🔍</span>
                 <span style={{ flex:1, textAlign:'left' }}>Qidirish...</span>
                 <kbd style={{
-                  fontSize:10, padding:'1px 5px', borderRadius:4,
+                  fontSize:'calc(10px * var(--fs, 1))', padding:'1px 5px', borderRadius:4,
                   background:kbdBg, border:`1px solid ${srBrd}`,
                   fontFamily:'monospace', color:'inherit',
                 }}>⌃K</kbd>
@@ -233,7 +233,7 @@ export default function UserLayout() {
             ) : (
               <button onClick={openSearch} style={{
                 width:38, height:38, borderRadius:11, border:`1px solid ${brd}`,
-                background: srBg, cursor:'pointer', fontSize:16,
+                background: srBg, cursor:'pointer', fontSize:'calc(16px * var(--fs, 1))',
                 display:'flex', alignItems:'center', justifyContent:'center',
                 transition:'background 0.15s',
               }}
@@ -264,7 +264,7 @@ export default function UserLayout() {
                     padding: collapsed ? '10px 0' : '9px 12px',
                     justifyContent: collapsed ? 'center' : 'flex-start',
                     color: isActive ? 'white' : txt2,
-                    fontSize: 13, fontWeight: isActive ? 700 : 500,
+                    fontSize: 'calc(13px * var(--fs, 1))', fontWeight: isActive ? 700 : 500,
                   })}
                   onClick={e => {
                     if (to === '/my-profile' && !user) {
@@ -280,7 +280,7 @@ export default function UserLayout() {
                     if (!e.currentTarget.classList.contains('active'))
                       e.currentTarget.style.background = 'transparent'
                   }}>
-                  <span style={{ fontSize:17, width:22, textAlign:'center', flexShrink:0 }}>{icon}</span>
+                  <span style={{ fontSize:'calc(17px * var(--fs, 1))', width:22, textAlign:'center', flexShrink:0 }}>{icon}</span>
                   {!collapsed && (
                     <span style={{ animation:'labelIn 0.2s ease both', whiteSpace:'nowrap' }}>{label}</span>
                   )}
@@ -330,15 +330,15 @@ export default function UserLayout() {
                   width:32, height:32, borderRadius:'50%', flexShrink:0,
                   background:'linear-gradient(135deg,#3b82f6,#6366f1)',
                   display:'flex', alignItems:'center', justifyContent:'center',
-                  color:'white', fontSize:12, fontWeight:800,
+                  color:'white', fontSize:'calc(12px * var(--fs, 1))', fontWeight:800,
                 }}>
                   {user?.first_name?.[0]?.toUpperCase() || 'U'}
                 </div>
                 <div style={{ minWidth:0 }}>
-                  <div style={{ fontSize:12.5, fontWeight:700, color:txt1, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                  <div style={{ fontSize:'calc(12.5px * var(--fs, 1))', fontWeight:700, color:txt1, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                     {user?.first_name} {user?.last_name}
                   </div>
-                  <div style={{ fontSize:10.5, color:txtM, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                  <div style={{ fontSize:'calc(10.5px * var(--fs, 1))', color:txtM, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                     @{user?.username}
                   </div>
                 </div>
@@ -352,7 +352,7 @@ export default function UserLayout() {
                   width:36, height:36, borderRadius:'50%',
                   background:'linear-gradient(135deg,#3b82f6,#6366f1)',
                   display:'flex', alignItems:'center', justifyContent:'center',
-                  color:'white', fontSize:13, fontWeight:800,
+                  color:'white', fontSize:'calc(13px * var(--fs, 1))', fontWeight:800,
                 }}>
                   {user?.first_name?.[0]?.toUpperCase() || 'U'}
                 </div>
@@ -369,13 +369,13 @@ export default function UserLayout() {
                 justifyContent: collapsed ? 'center' : 'space-between',
                 width:'100%', padding: collapsed ? '10px 0' : '8px 10px',
                 borderRadius:10, background:'transparent', border:'none',
-                cursor:'pointer', color:txt2, fontSize:12, fontWeight:600,
+                cursor:'pointer', color:txt2, fontSize:'calc(12px * var(--fs, 1))', fontWeight:600,
                 marginBottom:2, transition:'background 0.15s',
               }}
                 onMouseEnter={e => e.currentTarget.style.background = hov}
                 onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
                 <span style={{ display:'flex', alignItems:'center', gap: collapsed?0:7 }}>
-                  <span style={{ fontSize:17 }}>{isDark ? '☀️' : '🌙'}</span>
+                  <span style={{ fontSize:'calc(17px * var(--fs, 1))' }}>{isDark ? '☀️' : '🌙'}</span>
                   {!collapsed && (
                     <span style={{ animation:'labelIn 0.2s ease both' }}>
                       {isDark ? "Yorug' rejim" : 'Tungi rejim'}
@@ -527,9 +527,9 @@ export default function UserLayout() {
                     width:46, height:46, borderRadius:'50%', border:'none', cursor:'pointer',
                     background:'linear-gradient(135deg,#6366f1,#8b5cf6)',
                     display:'flex', alignItems:'center', justifyContent:'center',
-                    boxShadow:'0 6px 20px rgba(99,102,241,0.55)', fontSize:20, flexShrink:0,
+                    boxShadow:'0 6px 20px rgba(99,102,241,0.55)', fontSize:'calc(20px * var(--fs, 1))', flexShrink:0,
                   }}>🔑</button>
-                  <span style={{ fontSize:12, fontWeight:700, color:'white',
+                  <span style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, color:'white',
                     background:'rgba(0,0,0,0.6)', padding:'5px 11px', borderRadius:20,
                     backdropFilter:'blur(4px)', whiteSpace:'nowrap' }}>
                     Kirish / Ro'yxat
@@ -544,9 +544,9 @@ export default function UserLayout() {
                     width:46, height:46, borderRadius:'50%', border:'none', cursor:'pointer',
                     background:'linear-gradient(135deg,#4f46e5,#7c3aed)',
                     display:'flex', alignItems:'center', justifyContent:'center',
-                    boxShadow:'0 6px 20px rgba(79,70,229,0.55)', fontSize:20, flexShrink:0,
+                    boxShadow:'0 6px 20px rgba(79,70,229,0.55)', fontSize:'calc(20px * var(--fs, 1))', flexShrink:0,
                   }}>⚙️</button>
-                  <span style={{ fontSize:12, fontWeight:700, color:'white',
+                  <span style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, color:'white',
                     background:'rgba(0,0,0,0.6)', padding:'5px 11px', borderRadius:20,
                     backdropFilter:'blur(4px)', whiteSpace:'nowrap' }}>
                     {isAdmin() ? 'Admin panel' : 'Mening panelim'}
@@ -568,7 +568,7 @@ export default function UserLayout() {
                     <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.12L7.17 13.5l-2.95-.924c-.64-.203-.658-.64.136-.954l11.566-4.458c.537-.194 1.006.131.972.957z"/>
                   </svg>
                 </a>
-                <span style={{ fontSize:12, fontWeight:700, color:'white',
+                <span style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, color:'white',
                   background:'rgba(0,0,0,0.6)', padding:'5px 11px', borderRadius:20,
                   backdropFilter:'blur(4px)', whiteSpace:'nowrap' }}>
                   Telegram bot
@@ -582,9 +582,9 @@ export default function UserLayout() {
                     width:46, height:46, borderRadius:'50%', border:'none', cursor:'pointer',
                     background:'linear-gradient(135deg,#64748b,#475569)',
                     display:'flex', alignItems:'center', justifyContent:'center',
-                    boxShadow:'0 6px 20px rgba(100,116,139,0.5)', fontSize:20, flexShrink:0,
+                    boxShadow:'0 6px 20px rgba(100,116,139,0.5)', fontSize:'calc(20px * var(--fs, 1))', flexShrink:0,
                   }}>👤</button>
-                  <span style={{ fontSize:12, fontWeight:700, color:'white',
+                  <span style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, color:'white',
                     background:'rgba(0,0,0,0.6)', padding:'5px 11px', borderRadius:20,
                     backdropFilter:'blur(4px)', whiteSpace:'nowrap' }}>
                     Akkauntdan chiqish
@@ -598,9 +598,9 @@ export default function UserLayout() {
                   width:46, height:46, borderRadius:'50%', border:'none', cursor:'pointer',
                   background:'linear-gradient(135deg,#ef4444,#dc2626)',
                   display:'flex', alignItems:'center', justifyContent:'center',
-                  boxShadow:'0 6px 20px rgba(239,68,68,0.5)', fontSize:20, flexShrink:0,
+                  boxShadow:'0 6px 20px rgba(239,68,68,0.5)', fontSize:'calc(20px * var(--fs, 1))', flexShrink:0,
                 }}>🔒</button>
-                <span style={{ fontSize:12, fontWeight:700, color:'white',
+                <span style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, color:'white',
                   background:'rgba(0,0,0,0.6)', padding:'5px 11px', borderRadius:20,
                   backdropFilter:'blur(4px)', whiteSpace:'nowrap' }}>
                   Saytni qulflash
@@ -618,7 +618,7 @@ export default function UserLayout() {
               background: fabOpen
                 ? 'linear-gradient(135deg,#ef4444,#dc2626)'
                 : 'linear-gradient(135deg,#3b82f6,#6366f1)',
-              color:'white', fontSize:22, fontWeight:900,
+              color:'white', fontSize:'calc(22px * var(--fs, 1))', fontWeight:900,
               display:'flex', alignItems:'center', justifyContent:'center',
               boxShadow: fabOpen
                 ? '0 6px 24px rgba(239,68,68,0.55)'
@@ -647,8 +647,8 @@ export default function UserLayout() {
                   background: isActive ? 'rgba(99,102,241,0.1)' : 'transparent',
                   transition:'all 0.15s',
                 }}>
-                  <span style={{ fontSize:18, lineHeight:1 }}>{icon}</span>
-                  <span style={{ fontSize:8, fontWeight:700, whiteSpace:'nowrap' }}>{shortLabel}</span>
+                  <span style={{ fontSize:'calc(18px * var(--fs, 1))', lineHeight:1 }}>{icon}</span>
+                  <span style={{ fontSize:'calc(8px * var(--fs, 1))', fontWeight:700, whiteSpace:'nowrap' }}>{shortLabel}</span>
                 </div>
               </NavLink>
             )

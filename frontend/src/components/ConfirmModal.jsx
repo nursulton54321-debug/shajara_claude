@@ -68,7 +68,7 @@ export default function ConfirmModal({
               ? (isDark ? '#450a0a' : '#fef2f2')
               : (isDark ? '#1e1b4b' : '#eef2ff'),
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 28,
+            fontSize: 'calc(28px * var(--fs, 1))',
             boxShadow: danger
               ? '0 4px 20px rgba(239,68,68,0.2)'
               : '0 4px 20px rgba(99,102,241,0.2)',
@@ -76,10 +76,10 @@ export default function ConfirmModal({
             {icon}
           </div>
 
-          <div style={{ fontSize: 18, fontWeight: 900, color: txt, marginBottom: 10 }}>
+          <div style={{ fontSize: 'calc(18px * var(--fs, 1))', fontWeight: 900, color: txt, marginBottom: 10 }}>
             {title}
           </div>
-          <div style={{ fontSize: 14, color: mut, lineHeight: 1.6 }}>
+          <div style={{ fontSize: 'calc(14px * var(--fs, 1))', color: mut, lineHeight: 1.6 }}>
             {message}
           </div>
         </div>
@@ -91,7 +91,7 @@ export default function ConfirmModal({
             style={{
               flex: 1, padding: '12px', borderRadius: 14, border: `1.5px solid ${brd}`,
               background: 'transparent', cursor: 'pointer',
-              fontSize: 14, fontWeight: 700, color: mut,
+              fontSize: 'calc(14px * var(--fs, 1))', fontWeight: 700, color: mut,
               transition: 'all 0.15s',
             }}
             onMouseEnter={e => { e.currentTarget.style.background = isDark ? '#334155' : '#f8fafc' }}
@@ -102,7 +102,7 @@ export default function ConfirmModal({
             onClick={onConfirm}
             style={{
               flex: 1, padding: '12px', borderRadius: 14, border: 'none',
-              cursor: 'pointer', fontSize: 14, fontWeight: 800, color: 'white',
+              cursor: 'pointer', fontSize: 'calc(14px * var(--fs, 1))', fontWeight: 800, color: 'white',
               background: danger
                 ? 'linear-gradient(135deg,#ef4444,#dc2626)'
                 : 'linear-gradient(135deg,#6366f1,#7c3aed)',
