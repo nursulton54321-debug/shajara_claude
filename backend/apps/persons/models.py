@@ -360,3 +360,18 @@ class PushSubscription(models.Model):
 
     def __str__(self):
         return f"{self.user} — {self.endpoint[:60]}"
+
+
+class BackupLog(models.Model):
+    """Avtomatik/qo'lda olingan zahira nusxalar tarixi."""
+    created_at = models.DateTimeField(auto_now_add=True)
+    trigger    = models.CharField(max_length=20, default='auto')  # auto | manual
+    ok         = models.BooleanField(default=False)
+    persons    = models.PositiveIntegerField(default=0)
+    families   = models.PositiveIntegerField(default=0)
+    size_kb    = models.PositiveIntegerField(default=0)
+    sent_to    = models.PositiveIntegerField(default=0, help_text="Nechta adminga Telegram orqali yuborildi")
+    error      = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ['-created_at']

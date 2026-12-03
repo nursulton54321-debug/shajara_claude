@@ -20,6 +20,7 @@ from .export_import import (
     PersonImportCSVView,
     BackupZipView,
     ImportZipView,
+    BackupStatusView,
 )
 from .social import (
     AuditLogListView,

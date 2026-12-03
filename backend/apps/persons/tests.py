@@ -228,3 +228,63 @@ class RelationGenderRulesTests(TestCase):
         grandkid = Person.objects.create(first_name='Nevara', last_name='T', gender='female', father=self.kid)
         self.assertEqual(descendant_ids(self.dad.id), {self.kid.id, grandkid.id})
         self.assertEqual(descendant_ids(grandkid.id), set())
+
+
+class BackupTests(TestCase):
+    def setUp(self):
+        from apps.persons.models import Person, Family, Reminder
+        self.dad = Person.objects.create(first_name='Ota', last_name='B', gender='male',
+                                         birth_date=datetime.date(1960, 1, 2), photo_url='https://ik.example/a.jpg')
+        self.mom = Person.objects.create(first_name='Ona', last_name='B', gender='female', deceased=True)
+        self.kid = Person.objects.create(first_name='Bola', last_name='B', gender='male',
+                                         father=self.dad, mother=self.mom, child_number=1)
+        Family.objects.create(husband=self.dad, wife=self.mom, wedding_date=datetime.date(1985, 5, 5))
+        Reminder.objects.create(person=self.kid, type='award', date=datetime.date(2020, 3, 3), note='x')
+
+    def test_roundtrip_restores_everything_into_empty_db(self):
+        import io
+        from apps.persons.models import Person, Family, Reminder
+        from apps.persons.backup import build_backup_zip, restore_backup_zip
+        data, meta = build_backup_zip()
+        self.assertEqual((meta['persons'], meta['families'], meta['reminders']), (3, 1, 1))
+
+        Person.objects.all().delete()
+        self.assertEqual(Family.objects.count(), 0)
+        result = restore_backup_zip(io.BytesIO(data))
+
+        self.assertEqual(result['persons_created'], 3)
+        kid = Person.objects.get(first_name='Bola')
+        self.assertEqual(kid.father.first_name, 'Ota')
+        self.assertEqual(kid.mother.first_name, 'Ona')
+        self.assertTrue(Person.objects.get(first_name='Ona').deceased)
+        self.assertEqual(Person.objects.get(first_name='Ota').photo_url, 'https://ik.example/a.jpg')
+        fam = Family.objects.get()
+        self.assertEqual((fam.husband.first_name, fam.wedding_date), ('Ota', datetime.date(1985, 5, 5)))
+        self.assertEqual(Reminder.objects.filter(type='award').count(), 1)
+
+    def test_restore_twice_does_not_duplicate(self):
+        import io
+        from apps.persons.models import Person, Family
+        from apps.persons.backup import build_backup_zip, restore_backup_zip
+        data, _ = build_backup_zip()
+        restore_backup_zip(io.BytesIO(data))
+        self.assertEqual(Person.objects.count(), 3)
+        self.assertEqual(Family.objects.count(), 1)
+
+    @patch('apps.persons.backup.send_to_telegram', return_value=1)
+    @patch('apps.persons.backup._admin_chat_ids', return_value=[123])
+    def test_run_backup_and_due_logic(self, _ids, _send):
+        from apps.persons.backup import run_backup, backup_due
+        self.assertTrue(backup_due())
+        log = run_backup('manual')
+        self.assertTrue(log.ok, log.error)
+        self.assertEqual((log.persons, log.sent_to), (3, 1))
+        self.assertFalse(backup_due())
+
+    @patch('apps.persons.backup._admin_chat_ids', return_value=[])
+    def test_failed_backup_logged_and_retry_throttled(self, _ids):
+        from apps.persons.backup import run_backup, backup_due
+        log = run_backup('auto')
+        self.assertFalse(log.ok)
+        self.assertIn('admin', log.error)
+        self.assertFalse(backup_due())

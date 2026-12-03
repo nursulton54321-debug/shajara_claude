@@ -19,6 +19,8 @@ def health_check(request):
             bot_status = 'warmed_up'
     except Exception as e:
         bot_status = f'warn:{str(e)[:60]}'
+    from apps.persons.backup import maybe_auto_backup
+    maybe_auto_backup()
     return JsonResponse({'status': 'ok', 'bot': bot_status})
 
 
