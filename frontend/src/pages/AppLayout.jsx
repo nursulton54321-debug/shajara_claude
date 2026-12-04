@@ -10,7 +10,7 @@ import { getReminderStats } from '../api/reminders'
 const MAIN = [
   { to: '/',             label: 'Daraxt',      icon: '🌳', end: true },
   { to: '/dashboard',    label: 'Bosh sahifa', icon: '🏠' },
-  { to: '/persons',      label: 'Shaxslar',    icon: '👥', needsAuth: true },
+  { to: '/persons',      label: 'Shaxslar',    icon: '👥', needsAuth: true, end: true },
   { to: '/statistics',   label: 'Statistika',  icon: '📊', needsAuth: true },
   { to: '/relationship', label: 'Munosabat',   icon: '🔗' },
 ]
@@ -22,7 +22,6 @@ const PERSONAL = [
 
 const MANAGE = [
   { to: '/persons/add',     label: "Yangi shaxs",      icon: '➕' },
-  { to: '/admin/persons',   label: "Shaxslar ro'yxati", icon: '🗂️' },
   { to: '/admin/link',      label: "Ota-ona bog'lash", icon: '🧬' },
   { to: '/admin/reminders', label: 'Eslatmalar',       icon: '⏰' },
   { to: '/admin/invites',   label: 'Taklifnomalar',    icon: '📨' },

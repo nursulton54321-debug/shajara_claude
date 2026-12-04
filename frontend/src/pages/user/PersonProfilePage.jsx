@@ -362,7 +362,7 @@ function MiniTree({ person, isDark, goToProfile }) {
 }
 
 // ── Main ───────────────────────────────────────────────────────
-export default function PersonProfilePage({ isAdmin }) {
+export default function PersonProfilePage() {
   const { id }   = useParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -370,8 +370,8 @@ export default function PersonProfilePage({ isAdmin }) {
   const [loading, setLoading]   = useState(true)
   const [photoOpen, setPhotoOpen] = useState(false)
 
-  // base path — /admin/persons yoki /persons
-  const basePath = isAdmin ? '/admin/persons' : '/persons'
+  // Shaxslar sahifasi yagona
+  const basePath = '/persons'
   const { isDark } = useThemeStore()
 
   useEffect(() => {
@@ -845,7 +845,7 @@ export default function PersonProfilePage({ isAdmin }) {
                 <div style={{ fontSize: 'calc(13px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', marginBottom: 16 }}>
                   Ota-ona, turmush o'rtog'i va farzandlarni bog'lang
                 </div>
-                <button onClick={() => navigate(isAdmin ? '/admin/link' : `${basePath}/${id}/edit`)}
+                <button onClick={() => navigate(`${basePath}/${id}/edit`)}
                   style={{ padding: '8px 20px', borderRadius: 12, border: 'none', cursor: 'pointer',
                     background: `linear-gradient(135deg,${accent},${male ? '#7c3aed' : dead ? '#4b5563' : '#be185d'})`,
                     color: 'white', fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 700 }}>

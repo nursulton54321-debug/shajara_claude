@@ -102,12 +102,11 @@ function BirthPlaceInput({ value, onChange }) {
   )
 }
 
-export default function PersonFormPage({ isAdmin: isAdminProp }) {
+export default function PersonFormPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { isAdmin: checkAdmin, user } = useAuthStore()
-  // isAdmin: prop (admin route) yoki authStore (user route) — ikkalasini qamrab oladi
-  const isAdmin = isAdminProp || checkAdmin()
+  const isAdmin = checkAdmin()
   const isEdit = !!id
   const { isDark } = useThemeStore()
 
@@ -434,7 +433,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
 
       toast.dismiss(savingToast)
       toast.success(isEdit ? '✅ Ma\'lumotlar yangilandi!' : '✅ Shaxs qo\'shildi!', { duration: 3000 })
-      navigate(isAdmin ? '/admin/persons' : '/persons')
+      navigate('/persons')
     } catch (err) {
       toast.dismiss(savingToast)
       // Barcha server xatolarini O'zbek tilida aniq ko'rsatamiz
@@ -457,7 +456,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
       if (cancelled) return
       try {
         await deletePerson(id)
-        navigate(isAdmin ? '/admin/persons' : '/persons')
+        navigate('/persons')
       } catch {
         toast.error('❌ O\'chirishda xato yuz berdi')
       }
@@ -490,7 +489,7 @@ export default function PersonFormPage({ isAdmin: isAdminProp }) {
     )
   }
 
-  const backPath = isAdmin ? '/admin/persons' : '/persons'
+  const backPath = '/persons'
   const descendantIds = new Set()
   if (id) {
     let frontier = [parseInt(id)]

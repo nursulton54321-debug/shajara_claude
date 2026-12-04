@@ -2,6 +2,7 @@
 persons app uchun unit testlar.
 Ishga tushirish: python manage.py test apps.persons.tests
 """
+import io
 import datetime
 from django.test import TestCase
 from unittest.mock import patch, MagicMock
@@ -466,3 +467,95 @@ class UserRoleApiTests(TestCase):
         r = self.c.get('/api/auth/roles/')
         self.assertEqual(r.status_code, 200)
         self.assertEqual([x['value'] for x in r.data], ['admin', 'moderator', 'user'])
+
+
+class BackupCrossDatabaseRestoreTests(TestCase):
+    """
+    Nusxa BOSHQA bazadan olingan holat: foydalanuvchi ID lari mos kelmaydi.
+
+    Productionda aynan shu xato chiqqan edi:
+        insert or update on table "persons_person" violates foreign key
+        constraint ... Key (created_by_id)=(9) is not present in table "users_user"
+    """
+
+    def _zip_from_source(self):
+        """Manba bazada ma'lumot yaratib, ZIP qaytaradi va bazani tozalaydi."""
+        from apps.persons.backup import build_backup_zip
+        from apps.persons.models import Person, Family, Reminder
+        from apps.users.models import User
+
+        # ID lari katta foydalanuvchilar — maqsadli bazada bunday ID bo'lmaydi
+        author = User.objects.create_user('manba_admin', password='x', role='admin')
+        User.objects.filter(pk=author.pk).update(id=9)
+        author = User.objects.get(pk=9)
+
+        dad = Person.objects.create(first_name='Ota', last_name='X', gender='male',
+                                    created_by=author)
+        mom = Person.objects.create(first_name='Ona', last_name='X', gender='female',
+                                    created_by=author)
+        kid = Person.objects.create(first_name='Bola', last_name='X', gender='male',
+                                    father=dad, mother=mom, created_by=author,
+                                    linked_user=author)
+        Family.objects.create(husband=dad, wife=mom)
+        Reminder.objects.create(person=kid, type='award', date=datetime.date(2021, 1, 1))
+
+        raw, meta = build_backup_zip()
+        self.assertEqual(meta['persons'], 3)
+
+        Reminder.objects.all().delete()
+        Family.objects.all().delete()
+        Person.objects.all().delete()
+        User.objects.all().delete()
+        return raw
+
+    def test_restore_when_user_ids_do_not_match(self):
+        """Yo'q foydalanuvchiga ishora qilgan bog'lanish tiklashni to'xtatmasin."""
+        from apps.persons.backup import restore_backup_zip
+        from apps.persons.models import Person
+        from apps.users.models import User
+
+        raw = self._zip_from_source()
+
+        # Maqsadli baza: butunlay boshqa ID li admin
+        me = User.objects.create_user('men', password='x', role='admin', is_superuser=True)
+        self.assertNotEqual(me.pk, 9)
+
+        result = restore_backup_zip(io.BytesIO(raw), mode='merge', keep_user_ids=(me.pk,))
+
+        self.assertEqual(result['persons'], 3, result)
+        kid = Person.objects.get(first_name='Bola')
+        self.assertIsNotNone(kid.father, "ota-bola bog'lanishi saqlanishi kerak")
+        self.assertEqual(kid.father.first_name, 'Ota')
+        self.assertIsNotNone(kid.mother)
+
+        # manba_admin hisobi ham tiklanadi va bog'lanishlar o'shanga ko'chadi
+        author = User.objects.get(username='manba_admin')
+        self.assertEqual(kid.created_by_id, author.pk)
+        self.assertEqual(kid.linked_user_id, author.pk)
+
+    def test_restore_nulls_link_when_account_missing(self):
+        """Nusxada hisob bo'lmasa, bog'lanish bo'sh qolsin — shaxs yo'qolmasin."""
+        import json as _json
+        import zipfile as _zip
+        from apps.persons.backup import restore_backup_zip
+        from apps.persons.models import Person
+        from apps.users.models import User
+
+        raw = self._zip_from_source()
+
+        # ZIP dan foydalanuvchi qatorlarini olib tashlaymiz
+        src = _zip.ZipFile(io.BytesIO(raw))
+        rows = [r for r in _json.loads(src.read('data.json')) if r['model'] != 'users.user']
+        buf = io.BytesIO()
+        with _zip.ZipFile(buf, 'w') as out:
+            for name in src.namelist():
+                out.writestr(name, _json.dumps(rows) if name == 'data.json' else src.read(name))
+
+        User.objects.create_user('men', password='x', role='admin', is_superuser=True)
+        result = restore_backup_zip(io.BytesIO(buf.getvalue()), mode='merge')
+
+        self.assertEqual(result['persons'], 3, result)
+        kid = Person.objects.get(first_name='Bola')
+        self.assertIsNone(kid.created_by_id)
+        self.assertIsNone(kid.linked_user_id)
+        self.assertEqual(kid.father.first_name, 'Ota')

@@ -201,7 +201,7 @@ export default function BackupSection() {
           <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
             {[
               { v: 'merge', ic: '➕', title: "Qo'shish (xavfsiz)",
-                desc: "Bazadagi ma'lumotlar o'chirilmaydi. ZIP dagi yetishmayotgan yozuvlar qo'shiladi, mavjudlari yangilanadi." },
+                desc: "Bazadagi ma'lumotlar o'chirilmaydi, yetishmayotganlari qo'shiladi. Yozuvlar ID bo'yicha solishtiriladi — nusxa BOSHQA bazadan olingan bo'lsa, aniq natija uchun 'To'liq almashtirish'ni tanlang." },
               { v: 'replace', ic: '🔄', title: "To'liq almashtirish",
                 desc: "Hozirgi shajara butunlay o'chiriladi va ZIP dagi holat tiklanadi. Hisobingiz saqlanadi." },
             ].map(o => (

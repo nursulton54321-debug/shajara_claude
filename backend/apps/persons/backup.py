@@ -320,9 +320,43 @@ def restore_backup_zip(file_obj, mode='merge', keep_user_ids=()):
     return result
 
 
+def _model_label(model):
+    return f"{model._meta.app_label}.{model.__name__}"
+
+
+def _sanitize_fks(model, row, resolve):
+    """
+    Nusxadagi bog'lanish ID larini shu bazadagi haqiqiy ID larga moslaydi.
+
+    Nusxa boshqa bazadan olingan bo'lsa foydalanuvchi ID lari mos kelmaydi, merge
+    paytida esa ba'zi yozuvlar o'tkazib yuboriladi — natijada created_by yoki
+    father kabi maydonlar "yo'q yozuv" ga ishora qilib qoladi va Postgres uni
+    foreign key xatosi bilan rad etadi. Bu yerda mos kelmagan bog'lanish bo'sh
+    qoldiriladi; maydon majburiy bo'lsa, o'sha qator o'tkazib yuboriladi.
+
+    True — qator yozilishi mumkin, False — o'tkazib yuborilsin.
+    """
+    for field in model._meta.fields:
+        if not field.is_relation or not field.related_model:
+            continue
+        val = row['fields'].get(field.name)
+        if val is None:
+            continue
+        ok, new_val = resolve(_model_label(field.related_model), val)
+        if ok:
+            row['fields'][field.name] = new_val
+        elif field.null:
+            row['fields'][field.name] = None
+        else:
+            return False
+    return True
+
+
 def _restore_v3(zf, names, mode, keep_user_ids):
     """To'liq dump (ID lar saqlangan) — eng ishonchli tiklash."""
     from django.contrib.auth import get_user_model
+    from django.db import connection
+
     rows = json.loads(zf.read('data.json').decode('utf-8'))
 
     by_model = {}
@@ -338,61 +372,116 @@ def _restore_v3(zf, names, mode, keep_user_ids):
         for label in reversed(REPLACE_CLEAR_MODELS):
             apps.get_model(label).objects.all().delete()
 
-    # Foydalanuvchilar: username bo'yicha moslanadi (pk to'qnashuvi bo'lmasin)
     User = get_user_model()
     existing_users = {u.username: u for u in User.objects.all()}
+    keep = set(keep_user_ids or ())
+
+    # Nusxadagi foydalanuvchi ID → shu bazadagi ID. Boshqa jadvallardagi
+    # created_by/linked_user kabi bog'lanishlar shu xarita orqali tuzatiladi.
+    user_map = {u.pk: u.pk for u in existing_users.values()}
+
+    # Tiklash tugaganda qaysi ID lar haqiqatan mavjud bo'ladi: bazadagilar +
+    # nusxadagilar. Bog'lanishlarni shu ro'yxat bo'yicha tekshiramiz.
+    valid_pks = {}
+    for label in BACKUP_MODELS:
+        model = apps.get_model(label)
+        zip_pks = {r['pk'] for r in by_model.get(label.lower(), []) if r.get('pk') is not None}
+        valid_pks[label] = zip_pks | set(model.objects.values_list('pk', flat=True))
+
+    def resolve(target_label, value):
+        """(moslandi?, yangi_id) — noma'lum modelga tegmaymiz."""
+        if target_label == 'users.User':
+            new = user_map.get(value)
+            return (new is not None), new
+        if target_label in valid_pks:
+            return (value in valid_pks[target_label]), value
+        return True, value
 
     created, updated, skipped = 0, 0, 0
-    for label in BACKUP_MODELS:
-        model_rows = by_model.get(label.lower(), [])
-        if not model_rows:
-            continue
-        model = apps.get_model(label)
 
-        if label == 'users.User':
-            for row in model_rows:
-                fields = row['fields']
-                uname = fields.get('username')
-                current = existing_users.get(uname)
-                if current:
-                    # Mavjud hisob: rol/ism kabi maydonlar yangilanadi, parol tegilmaydi
-                    for f in ('first_name', 'last_name', 'email', 'role', 'phone'):
-                        if fields.get(f) is not None:
-                            setattr(current, f, fields[f])
-                    current.save()
-                    updated += 1
-                else:
+    # Django Postgresda FK larni DEFERRABLE qilib yaratadi: tekshiruvni
+    # tranzaksiya oxiriga surib, ota-ona va bola tartibidan qat'i nazar
+    # yozishga imkon beradi.
+    with connection.constraint_checks_disabled():
+        for label in BACKUP_MODELS:
+            model_rows = by_model.get(label.lower(), [])
+            if not model_rows:
+                continue
+            model = apps.get_model(label)
+
+            if label == 'users.User':
+                for row in model_rows:
+                    fields = row['fields']
+                    uname = fields.get('username')
+                    current = existing_users.get(uname)
+                    if current:
+                        # Mavjud hisob: parol tegilmaydi; amal bajarayotgan
+                        # adminning roli ham o'zgartirilmaydi (o'zini yo'qotmasin).
+                        safe = ('first_name', 'last_name', 'email', 'phone')
+                        changed = ['first_name', 'last_name', 'email', 'phone']
+                        for f in safe:
+                            if fields.get(f) is not None and hasattr(current, f):
+                                setattr(current, f, fields[f])
+                        if current.pk not in keep and fields.get('role'):
+                            current.role = fields['role']
+                            changed.append('role')
+                        changed = [f for f in changed if hasattr(current, f)]
+                        try:
+                            with transaction.atomic():
+                                current.save(update_fields=changed)
+                            updated += 1
+                        except Exception as e:
+                            logger.warning("Hisob yangilanmadi %s: %s", uname, e)
+                            skipped += 1
+                        user_map[row['pk']] = current.pk
+                        continue
+
+                    # groups / user_permissions bu bazada bo'lmasligi mumkin
+                    row['fields'].pop('groups', None)
+                    row['fields'].pop('user_permissions', None)
                     obj = next(serializers.deserialize('json', json.dumps([row]))).object
                     obj.pk = None if User.objects.filter(pk=row['pk']).exists() else row['pk']
-                    obj.save()
-                    existing_users[uname] = obj
-                    created += 1
-            continue
+                    try:
+                        with transaction.atomic():
+                            obj.save()
+                        existing_users[uname] = obj
+                        user_map[row['pk']] = obj.pk
+                        created += 1
+                    except Exception as e:
+                        logger.warning("Hisob tiklanmadi %s: %s", uname, e)
+                        skipped += 1
+                continue
 
-        # Sozlamalar — yagona qator: merge paytida ham har doim tiklanadi
-        always_overwrite = label in SINGLETON_MODELS
+            # Sozlamalar — yagona qator: merge paytida ham har doim tiklanadi
+            always_overwrite = label in SINGLETON_MODELS
 
-        for row in model_rows:
-            try:
-                deserialized = next(serializers.deserialize('json', json.dumps([row])))
-            except Exception:
-                skipped += 1
-                continue
-            obj = deserialized.object
-            exists = model.objects.filter(pk=obj.pk).exists()
-            if exists and mode == 'merge' and not always_overwrite:
-                skipped += 1
-                continue
-            if exists and always_overwrite:
-                updated += 1
-                deserialized.save()
-                continue
-            try:
-                deserialized.save()
-                created += 1
-            except Exception as e:
-                logger.warning("Tiklashda o'tkazib yuborildi %s#%s: %s", label, row.get('pk'), e)
-                skipped += 1
+            for row in model_rows:
+                if not _sanitize_fks(model, row, resolve):
+                    skipped += 1
+                    continue
+                try:
+                    deserialized = next(serializers.deserialize('json', json.dumps([row])))
+                except Exception:
+                    skipped += 1
+                    continue
+                obj = deserialized.object
+                exists = model.objects.filter(pk=obj.pk).exists()
+                if exists and mode == 'merge' and not always_overwrite:
+                    skipped += 1
+                    continue
+                try:
+                    # Har bir qator alohida savepoint ichida: bittasi xato
+                    # bo'lsa butun tiklash to'xtab qolmaydi.
+                    with transaction.atomic():
+                        deserialized.save()
+                    if exists:
+                        updated += 1
+                    else:
+                        created += 1
+                except Exception as e:
+                    logger.warning("Tiklashda o'tkazib yuborildi %s#%s: %s",
+                                   label, row.get('pk'), e)
+                    skipped += 1
 
     after = {label: apps.get_model(label).objects.count() for label in BACKUP_MODELS}
     return {

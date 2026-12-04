@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { getPersons } from '../../api/persons'
+import { getPersons, deletePerson } from '../../api/persons'
+import toast from 'react-hot-toast'
+import ConfirmModal from '../../components/ConfirmModal'
 import useAuthStore from '../../store/authStore'
 import useThemeStore from '../../store/themeStore'
 import AnimCount from '../../components/AnimCount'
@@ -59,7 +61,8 @@ export default function PersonsListPage() {
   const [error, setError]       = useState(null)
   const navigate      = useNavigate()
   const [params, setParams] = useSearchParams()
-  const { isAdmin }   = useAuthStore()
+  const { isAdmin, isEditor } = useAuthStore()
+  const [toDelete, setToDelete] = useState(null)   // o'chirish tasdiqi kutilmoqda
   const { isDark }    = useThemeStore()
 
   // URL params dan holat olamiz — sahifalar orasida saqlanadi
@@ -309,29 +312,73 @@ export default function PersonsListPage() {
                   </div>
                 </div>
 
-                {/* Edit button */}
-                <button
-                  onClick={e => { e.stopPropagation(); navigate(`/persons/${p.id}/edit`) }}
-                  style={{
-                    width: 34, height: 34, borderRadius: 10, border: 'none',
-                    background: isDark ? '#292524' : '#fffbeb',
-                    color: '#d97706', cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    flexShrink: 0, transition: 'transform 0.15s',
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.1)'}
-                  onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
-                  title="Tahrirlash">
-                  <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                  </svg>
-                </button>
+                {/* Tahrirlash / o'chirish — faqat tahrirlash huquqi borlarga */}
+                {isEditor() && (
+                  <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                    <button
+                      onClick={e => { e.stopPropagation(); navigate(`/persons/${p.id}/edit`) }}
+                      style={{
+                        width: 34, height: 34, borderRadius: 10, border: 'none',
+                        background: isDark ? '#292524' : '#fffbeb',
+                        color: '#d97706', cursor: 'pointer',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        transition: 'transform 0.15s',
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.1)'}
+                      onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
+                      title="Tahrirlash">
+                      <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
+                    </button>
+                    <button
+                      onClick={e => { e.stopPropagation(); setToDelete(p) }}
+                      style={{
+                        width: 34, height: 34, borderRadius: 10, border: 'none',
+                        background: isDark ? 'rgba(239,68,68,0.14)' : '#fef2f2',
+                        color: isDark ? '#f87171' : '#dc2626', cursor: 'pointer',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        transition: 'transform 0.15s',
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.1)'}
+                      onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
+                      title="O'chirish">
+                      <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+                )}
               </div>
             )
           })}
         </div>
       )}
+
+      {/* O'chirishni tasdiqlash */}
+      <ConfirmModal
+        open={!!toDelete}
+        danger
+        title="Shaxsni o'chirish"
+        message={toDelete
+          ? `"${toDelete.full_name}" o'chiriladi. Unga bog'langan farzandlar va oila yozuvlari ham o'zgaradi. Bu amalni qaytarib bo'lmaydi.`
+          : ''}
+        confirmLabel="Ha, o'chirish"
+        onCancel={() => setToDelete(null)}
+        onConfirm={async () => {
+          const p = toDelete
+          setToDelete(null)
+          try {
+            await deletePerson(p.id)
+            toast.success(`✅ "${p.full_name}" o'chirildi`)
+            load()
+          } catch (err) {
+            toast.error(err?.response?.data?.detail || "O'chirib bo'lmadi")
+          }
+        }}
+      />
 
       {/* Close sort dropdown on outside click */}
       {showSort && (

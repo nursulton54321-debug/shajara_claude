@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import axios from 'axios'
 import api from './api/axios'
@@ -30,13 +30,18 @@ const InvitePage        = lazy(() => import('./pages/InvitePage'))
 const PublicPersonPage  = lazy(() => import('./pages/PublicPersonPage'))
 const PublicTreePage    = lazy(() => import('./pages/PublicTreePage'))
 
-const AdminPersons   = lazy(() => import('./pages/admin/AdminPersons'))
 const AdminUsers     = lazy(() => import('./pages/admin/AdminUsers'))
 const AdminSettings  = lazy(() => import('./pages/admin/AdminSettings'))
 const AdminReminders = lazy(() => import('./pages/admin/AdminReminders'))
 const AdminLink      = lazy(() => import('./pages/admin/AdminLink'))
 const AdminAuditLog  = lazy(() => import('./pages/admin/AdminAuditLog'))
 const AdminInvites   = lazy(() => import('./pages/admin/AdminInvites'))
+
+/** /admin/persons/:id(/edit) → /persons/:id(/edit) */
+function RedirectPerson({ edit = false }) {
+  const { id } = useParams()
+  return <Navigate to={`/persons/${id}${edit ? '/edit' : ''}`} replace />
+}
 
 function PrivateRoute({ children, adminOnly = false, editorOnly = false }) {
   const { user, isAdmin, isEditor } = useAuthStore()
@@ -170,10 +175,11 @@ export default function App() {
         {/* Ilgari alohida admin dashboard bor edi — endi yagona bosh sahifa */}
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="stats" element={<Navigate to="/statistics" replace />} />
-        <Route path="persons" element={<AdminPersons />} />
-        <Route path="persons/add" element={<PrivateRoute editorOnly><PersonFormPage isAdmin /></PrivateRoute>} />
-        <Route path="persons/:id" element={<PersonProfilePage isAdmin />} />
-        <Route path="persons/:id/edit" element={<PrivateRoute editorOnly><PersonFormPage isAdmin /></PrivateRoute>} />
+        {/* Shaxslar sahifasi yagona — eski /admin/persons havolalari o'shanga olib boradi */}
+        <Route path="persons" element={<Navigate to="/persons" replace />} />
+        <Route path="persons/add" element={<Navigate to="/persons/add" replace />} />
+        <Route path="persons/:id" element={<RedirectPerson />} />
+        <Route path="persons/:id/edit" element={<RedirectPerson edit />} />
         <Route path="link"      element={<PrivateRoute editorOnly><AdminLink /></PrivateRoute>} />
         <Route path="reminders" element={<PrivateRoute editorOnly><AdminReminders /></PrivateRoute>} />
         <Route path="invites"   element={<PrivateRoute editorOnly><AdminInvites /></PrivateRoute>} />
