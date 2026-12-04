@@ -7,12 +7,13 @@ import useAuthStore from '../store/authStore'
 import AppShell from '../components/AppShell'
 import { getReminderStats } from '../api/reminders'
 
+// Tartib mantiqiy: umumiy ko'rinish → shajara → ro'yxat → tahlil
 const MAIN = [
-  { to: '/',             label: 'Daraxt',      icon: '🌳', end: true },
   { to: '/dashboard',    label: 'Bosh sahifa', icon: '🏠' },
+  { to: '/',             label: 'Shajara daraxti', icon: '🌳', end: true },
   { to: '/persons',      label: 'Shaxslar',    icon: '👥', needsAuth: true, end: true },
-  { to: '/statistics',   label: 'Statistika',  icon: '📊', needsAuth: true },
   { to: '/relationship', label: 'Munosabat',   icon: '🔗' },
+  { to: '/statistics',   label: 'Statistika',  icon: '📊', needsAuth: true },
 ]
 
 const PERSONAL = [
@@ -20,6 +21,7 @@ const PERSONAL = [
   { to: '/notifications', label: 'Bildirishnomalar', icon: '🔔', needsAuth: true },
 ]
 
+// Qo'shish → bog'lash → kuzatish → taklif qilish
 const MANAGE = [
   { to: '/persons/add',     label: "Yangi shaxs",      icon: '➕' },
   { to: '/admin/link',      label: "Ota-ona bog'lash", icon: '🧬' },
@@ -27,6 +29,7 @@ const MANAGE = [
   { to: '/admin/invites',   label: 'Taklifnomalar',    icon: '📨' },
 ]
 
+// Avval kim kirishi, keyin sayt sozlamalari, oxirida nima bo'lgani
 const ADMIN = [
   { to: '/admin/users',    label: 'Foydalanuvchilar', icon: '🧑‍💼' },
   { to: '/admin/settings', label: 'Sozlamalar',       icon: '⚙️' },

@@ -1,3 +1,4 @@
+import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -36,6 +37,14 @@ export default defineConfig(({ mode }) => ({
       },
     }),
   ],
+
+  // Barcha xabarlar markazdagi modal oynada chiqsin: react-hot-toast o'rniga
+  // o'z modulimiz ishlatiladi (chaqiruv API si bir xil).
+  resolve: {
+    alias: {
+      'react-hot-toast': fileURLToPath(new URL('./src/components/ui/notify.jsx', import.meta.url)),
+    },
+  },
 
   server: {
     port: 3000,

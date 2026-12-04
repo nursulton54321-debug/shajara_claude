@@ -84,12 +84,40 @@ api.interceptors.response.use(
       }
     }
 
-    // 5xx server xatolari uchun global toast
-    const status2 = error.response?.status
-    if (status2 >= 500) {
-      import('react-hot-toast').then(({ default: toast }) => {
-        toast.error('Server xatosi. Iltimos, keyinroq urinib ko\'ring.')
+    // Server uyquga ketgan / vaqtincha javob bermayapti.
+    // Render bepul tarifida servis faoliyatsizlikdan keyin o'chadi va birinchi
+    // so'rov 502/503/504 yoki umuman javobsiz qaytadi. Shunday holatda
+    // o'qish so'rovlarini bir necha marta qayta urinib ko'ramiz.
+    const cfg = error.config || {}
+    const st = error.response?.status
+    const method = (cfg.method || 'get').toLowerCase()
+    const retriable = !error.response || st === 502 || st === 503 || st === 504
+    const safeMethod = method === 'get' || method === 'head'
+
+    if (retriable && safeMethod && !isRefreshEndpoint) {
+      cfg.__retry = (cfg.__retry || 0) + 1
+      if (cfg.__retry <= 3) {
+        if (cfg.__retry === 1) {
+          import('react-hot-toast').then(({ default: t }) =>
+            t.loading('Server uyg\'onmoqda, biroz kuting…', { id: 'wakeup' }))
+        }
+        await new Promise(r => setTimeout(r, cfg.__retry * 2500))
+        return api(cfg)
+      }
+      import('react-hot-toast').then(({ default: t }) => {
+        t.dismiss('wakeup')
+        t.error('Serverga ulanib bo\'lmadi. Internetni tekshirib, qaytadan urinib ko\'ring.')
       })
+      return Promise.reject(error)
+    }
+    if (cfg.__retry) {
+      import('react-hot-toast').then(({ default: t }) => t.dismiss('wakeup'))
+    }
+
+    // Server ichki xatosi
+    if (st >= 500) {
+      import('react-hot-toast').then(({ default: t }) =>
+        t.error(`Server xatosi (${st}). Iltimos, keyinroq urinib ko\'ring.`))
     }
 
     return Promise.reject(error)

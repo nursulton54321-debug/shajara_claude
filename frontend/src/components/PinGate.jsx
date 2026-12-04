@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback, memo } from 'react'
 import { useNavigate } from 'react-router-dom'
+import AncestryCanvas from './AncestryCanvas'
 import useThemeStore from '../store/themeStore'
 import api from '../api/axios'
 
@@ -61,124 +62,6 @@ const PARTICLES = Array.from({ length: 26 }, (_, i) => ({
   dur:   `${7 + Math.random() * 9}s`,
   opacity: Math.random() * 0.45 + 0.12,
 }))
-
-/* ─── Network canvas (mouse hover) ──────────────────────────
-   memo: props yo'q → PinGate re-render bo'lganda qayta mount
-   qilinmaydi, rAF loop to'xtatilmaydi.                       */
-const NetworkCanvas = memo(function NetworkCanvas() {
-  const canvasRef = useRef(null)
-  const mouse     = useRef({ x: -9999, y: -9999 })
-  const dotsRef   = useRef([])
-  const rafRef    = useRef(null)
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-
-    function resize() {
-      canvas.width  = window.innerWidth
-      canvas.height = window.innerHeight
-    }
-    resize()
-    window.addEventListener('resize', resize)
-
-    // Spawn random dots
-    const COUNT = 55
-    dotsRef.current = Array.from({ length: COUNT }, () => ({
-      x:  Math.random() * window.innerWidth,
-      y:  Math.random() * window.innerHeight,
-      vx: (Math.random() - 0.5) * 0.35,
-      vy: (Math.random() - 0.5) * 0.35,
-    }))
-
-    const onMove = (e) => {
-      const src = e.touches ? e.touches[0] : e
-      mouse.current = { x: src.clientX, y: src.clientY }
-    }
-    window.addEventListener('mousemove', onMove, { passive: true })
-    window.addEventListener('touchmove', onMove, { passive: true })
-
-    function draw() {
-      const w = canvas.width, h = canvas.height
-      ctx.clearRect(0, 0, w, h)
-      const dots = dotsRef.current
-      const mx = mouse.current.x, my = mouse.current.y
-
-      // Move dots
-      dots.forEach(d => {
-        d.x += d.vx; d.y += d.vy
-        if (d.x < 0 || d.x > w) d.vx *= -1
-        if (d.y < 0 || d.y > h) d.vy *= -1
-      })
-
-      // Draw connections
-      const LINK_D   = 140   // dot–dot max distance
-      const MOUSE_D  = 180   // mouse–dot max distance
-
-      for (let i = 0; i < dots.length; i++) {
-        const a = dots[i]
-
-        // Dot–dot lines
-        for (let j = i + 1; j < dots.length; j++) {
-          const b  = dots[j]
-          const dx = a.x - b.x, dy = a.y - b.y
-          const d  = Math.sqrt(dx*dx + dy*dy)
-          if (d > LINK_D) continue
-          const alpha = (1 - d / LINK_D) * 0.18
-          ctx.beginPath()
-          ctx.moveTo(a.x, a.y)
-          ctx.lineTo(b.x, b.y)
-          ctx.strokeStyle = `rgba(139,92,246,${alpha})`
-          ctx.lineWidth = 0.8
-          ctx.stroke()
-        }
-
-        // Mouse–dot lines (highlighted)
-        const mdx = a.x - mx, mdy = a.y - my
-        const md  = Math.sqrt(mdx*mdx + mdy*mdy)
-        if (md < MOUSE_D) {
-          const alpha = (1 - md / MOUSE_D) * 0.65
-          ctx.beginPath()
-          ctx.moveTo(a.x, a.y)
-          ctx.lineTo(mx, my)
-          ctx.strokeStyle = `rgba(167,139,250,${alpha})`
-          ctx.lineWidth = 1.1
-          ctx.stroke()
-        }
-      }
-
-      // Draw dots
-      dots.forEach(d => {
-        const mdx = d.x - mx, mdy = d.y - my
-        const md  = Math.sqrt(mdx*mdx + mdy*mdy)
-        const near = md < MOUSE_D
-        ctx.beginPath()
-        ctx.arc(d.x, d.y, near ? 2.2 : 1.4, 0, Math.PI * 2)
-        ctx.fillStyle = near ? 'rgba(196,181,253,0.75)' : 'rgba(139,92,246,0.35)'
-        ctx.fill()
-      })
-
-      rafRef.current = requestAnimationFrame(draw)
-    }
-    draw()
-
-    return () => {
-      cancelAnimationFrame(rafRef.current)
-      window.removeEventListener('resize', resize)
-      window.removeEventListener('mousemove', onMove)
-      window.removeEventListener('touchmove', onMove)
-    }
-  }, [])
-
-  return (
-    <canvas ref={canvasRef} style={{
-      position: 'absolute', inset: 0,
-      width: '100%', height: '100%',
-      pointerEvents: 'none', zIndex: 1,
-    }} />
-  )
-})
 
 export default function PinGate({ children }) {
   const { init } = useThemeStore()
@@ -309,8 +192,12 @@ export default function PinGate({ children }) {
       <div className="pg-orb pg-orb3" />
       <div className="pg-orb pg-orb4" />
 
-      {/* Network canvas (mouse hover) */}
-      <NetworkCanvas />
+      {/* Shimoliy shafaq qatlami */}
+      <div className="pg-aurora" />
+      <div className="pg-aurora pg-aurora2" />
+
+      {/* O'sib boruvchi shajara */}
+      <AncestryCanvas />
 
       {/* Floating particles */}
       {PARTICLES.map(p => (
@@ -319,123 +206,6 @@ export default function PinGate({ children }) {
           opacity: p.opacity, animationDuration: p.dur, animationDelay: p.delay,
         }} />
       ))}
-
-      {/* Animated tree SVG */}
-      <div className="pg-tree-wrap">
-        <svg viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet"
-          style={{ width:'100%', height:'100%' }}>
-          <defs>
-            {/* Erkak glow — ko'k */}
-            <filter id="glowM">
-              <feGaussianBlur stdDeviation="3" result="blur"/>
-              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-            </filter>
-            {/* Ayol glow — pushti */}
-            <filter id="glowF">
-              <feGaussianBlur stdDeviation="3" result="blur"/>
-              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-            </filter>
-            {/* Kuchli glow (hover/pulse uchun) */}
-            <filter id="glowBig">
-              <feGaussianBlur stdDeviation="6" result="blur"/>
-              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-            </filter>
-            {/* Har bir node uchun clipPath (SVG defs ichida) */}
-            {NODES.map((n, i) => (
-              <clipPath key={`cp${i}`} id={`nc${i}`}>
-                <circle cx={n.x} cy={n.y} r={n.r - 0.5} />
-              </clipPath>
-            ))}
-            {/* Erkak gradient */}
-            <radialGradient id="gradM" cx="40%" cy="35%" r="65%">
-              <stop offset="0%"   stopColor="#818cf8"/>
-              <stop offset="100%" stopColor="#3730a3"/>
-            </radialGradient>
-            {/* Ayol gradient */}
-            <radialGradient id="gradF" cx="40%" cy="35%" r="65%">
-              <stop offset="0%"   stopColor="#f9a8d4"/>
-              <stop offset="100%" stopColor="#be185d"/>
-            </radialGradient>
-          </defs>
-
-          {/* Base lines */}
-          {EDGES.map(([x1,y1,x2,y2], i) => (
-            <line key={`b${i}`} x1={x1} y1={y1} x2={x2} y2={y2}
-              stroke="rgba(99,102,241,0.22)" strokeWidth="1.5"
-              strokeLinecap="round" className="pg-edge-base"
-              style={{ animationDelay: `${0.1 + i * 0.08}s` }} />
-          ))}
-
-          {/* Flowing dash lines */}
-          {EDGES.map(([x1,y1,x2,y2], i) => (
-            <line key={`g${i}`} x1={x1} y1={y1} x2={x2} y2={y2}
-              stroke="rgba(167,139,250,0.55)" strokeWidth="1.2"
-              strokeLinecap="round" strokeDasharray="4 60"
-              className="pg-edge-flow"
-              style={{ animationDelay: `${i * 0.3}s`, animationDuration: `${2 + (i%4)*0.4}s` }} />
-          ))}
-
-          {/* Nodes — shaxs ikonkasi (bosh + gavda, clipPath bilan) */}
-          {NODES.map((n, i) => {
-            const male    = n.gender === 'm'
-            const grad    = male ? 'url(#gradM)' : 'url(#gradF)'
-            const haloClr = male ? 'rgba(99,102,241,0.18)' : 'rgba(236,72,153,0.18)'
-            const ringClr = male ? 'rgba(129,140,248,0.5)' : 'rgba(244,114,182,0.5)'
-            const glowId  = male ? 'url(#glowM)' : 'url(#glowF)'
-            const r = n.r
-
-            // Shaxs ikonkasi o'lchovlari
-            const headR  = r * 0.30          // bosh radiusi
-            const headY  = n.y - r * 0.16    // bosh markazi (yuqoriroq)
-            const bodyR  = r * 0.50          // gavda (yelkalar) doirasi radiusi
-            const bodyY  = n.y + r * 0.78    // gavda doirasi markazi (pastroq, kesib ko'rsatiladi)
-
-            return (
-              <g key={`n${i}`} className="pg-node-g" style={{ animationDelay: n.delay }}>
-
-                {/* Pulsirlovchi halo */}
-                <circle cx={n.x} cy={n.y} r={r + 10}
-                  fill={haloClr}
-                  className="pg-node-halo"
-                  style={{ animationDelay: n.delay, animationDuration: `${2.4 + i%3*0.6}s` }} />
-
-                {/* Tashqi halqa (ring) */}
-                <circle cx={n.x} cy={n.y} r={r + 2.5}
-                  fill="none" stroke={ringClr} strokeWidth="1.2"
-                  className="pg-node-ring-small"
-                  style={{ animationDelay: n.delay }} />
-
-                {/* Asosiy doira (gradient fon) */}
-                <circle cx={n.x} cy={n.y} r={r}
-                  fill={grad} filter={glowId}
-                  className="pg-node"
-                  style={{ animationDelay: n.delay }} />
-
-                {/* Shaxs silueti — clipPath bilan node ichiga kesib ko'rsatiladi */}
-                <g clipPath={`url(#nc${i})`}>
-                  {/* Yengil ichki glow overlay */}
-                  <circle cx={n.x - r*0.25} cy={n.y - r*0.3} r={r * 0.55}
-                    fill="rgba(255,255,255,0.06)" />
-
-                  {/* Bosh (head) */}
-                  <circle cx={n.x} cy={headY} r={headR}
-                    fill="rgba(255,255,255,0.92)" />
-
-                  {/* Gavda / yelkalar — katta doira pastdan kesib ko'rsatiladi */}
-                  <circle cx={n.x} cy={bodyY} r={bodyR}
-                    fill="rgba(255,255,255,0.88)" />
-                </g>
-
-              </g>
-            )
-          })}
-
-          {/* Root ring */}
-          <circle cx="500" cy="80" r="32" fill="none"
-            stroke="rgba(167,139,250,0.5)" strokeWidth="2"
-            className="pg-node-ring" />
-        </svg>
-      </div>
 
       {/* Card */}
       <div style={{
@@ -505,6 +275,34 @@ export default function PinGate({ children }) {
    CSS
 ══════════════════════════════════════════════════════════ */
 const CSS = `
+.pg-aurora {
+  position: absolute; left: -25%; top: -35%;
+  width: 150%; height: 120%; z-index: 0; pointer-events: none;
+  background:
+    conic-gradient(from 0deg at 50% 50%,
+      rgba(99,102,241,0)    0deg,
+      rgba(99,102,241,0.17) 55deg,
+      rgba(168,85,247,0.13) 130deg,
+      rgba(56,189,248,0.10) 215deg,
+      rgba(99,102,241,0)    320deg);
+  filter: blur(70px);
+  animation: pgAurora 46s linear infinite;
+  mix-blend-mode: screen;
+}
+.pg-aurora2 {
+  left: -35%; top: -10%; height: 130%;
+  animation-duration: 72s; animation-direction: reverse;
+  filter: blur(96px); opacity: 0.72;
+}
+@keyframes pgAurora {
+  from { transform: rotate(0deg)   scale(1) }
+  50%  { transform: rotate(180deg) scale(1.12) }
+  to   { transform: rotate(360deg) scale(1) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-aurora { animation: none }
+}
+
 .pg-bg {
   position: absolute; inset: 0;
   background: radial-gradient(ellipse at 20% 30%, #1a0a3d 0%, #0a051a 40%, #070412 100%);
@@ -553,20 +351,6 @@ const CSS = `
   100% { transform: translateY(-100vh) scale(0.3); opacity: 0 }
 }
 
-.pg-tree-wrap {
-  position: absolute; inset: 0;
-  display: flex; align-items: center; justify-content: center;
-  opacity: 0.5; pointer-events: none; z-index: 0;
-}
-.pg-edge-base {
-  stroke-dasharray: 300; stroke-dashoffset: 300;
-  animation: drawLine 1.2s ease forwards;
-}
-@keyframes drawLine { to { stroke-dashoffset: 0 } }
-.pg-edge-flow { animation: flowDash linear infinite; }
-@keyframes flowDash { from{stroke-dashoffset:64} to{stroke-dashoffset:0} }
-.pg-node-halo { animation: haloPulse ease-in-out infinite alternate; }
-@keyframes haloPulse { from{opacity:0.15} to{opacity:0.6} }
 
 /* Node group fade-in */
 .pg-node-g {
@@ -611,12 +395,16 @@ const CSS = `
 .pg-card {
   position: relative; z-index: 2;
   width: 100%; max-width: 420px;
-  background: rgba(10,8,30,0.85);
+  background: linear-gradient(150deg, rgba(67,56,202,0.42), rgba(9,7,26,0.80) 52%, rgba(109,40,217,0.40));
   border-radius: 28px; padding: 32px 30px 28px;
-  border: 1px solid rgba(167,139,250,0.2);
-  box-shadow: 0 0 0 1px rgba(99,102,241,0.15), 0 40px 80px rgba(0,0,0,0.7),
-              inset 0 1px 0 rgba(255,255,255,0.05);
-  backdrop-filter: blur(28px);
+  border: 1px solid rgba(196,181,253,0.26);
+  box-shadow: 0 0 0 1px rgba(99,102,241,0.18), 0 44px 100px rgba(0,0,0,0.72),
+              0 0 70px rgba(79,70,229,0.18),
+              inset 0 1px 0 rgba(255,255,255,0.18),
+              inset 0 -1px 0 rgba(255,255,255,0.05);
+  backdrop-filter: blur(34px) saturate(180%);
+  -webkit-backdrop-filter: blur(34px) saturate(180%);
+  overflow: hidden;
   animation: cardIn 0.4s cubic-bezier(0.34,1.4,0.64,1);
   transition: box-shadow 0.3s;
 }

@@ -7,6 +7,24 @@ import { fs, C, useChartTheme } from '../../components/charts/ChartKit'
 import { fmtDateTime } from '../../utils/date'
 
 const NL2 = String.fromCharCode(10, 10)
+
+/** Serverdan kelgan xatoni o'qiladigan matnga aylantiradi (holat kodi bilan). */
+function backupError(err, fallback) {
+  const st = err?.response?.status
+  const data = err?.response?.data
+  if (!err?.response) {
+    return 'Serverga ulanib bo' + String.fromCharCode(39) + 'lmadi. Fayl katta bo' + String.fromCharCode(39) +
+      'lsa internet uzilib qolgan bo' + String.fromCharCode(39) + 'lishi mumkin — qaytadan urinib ko' +
+      String.fromCharCode(39) + 'ring.'
+  }
+  if (st === 413) return 'Fayl server qabul qiladigan hajmdan katta (413).'
+  if (st === 401 || st === 403) return 'Ruxsat yo' + String.fromCharCode(39) + 'q — admin sifatida qayta kiring.'
+  if (st === 504 || st === 502) return 'Server javob bermadi (' + st + '). Fayl katta bo' +
+    String.fromCharCode(39) + 'lgani uchun vaqt tugagan bo' + String.fromCharCode(39) +
+    'lishi mumkin. Biroz kutib, qaytadan urining.'
+  const detail = typeof data === 'string' ? data.slice(0, 200) : (data?.error || data?.detail)
+  return detail ? detail + ' (' + st + ')' : fallback + ' (' + st + ')'
+}
 const TRIGGER = { auto: '🤖 Avtomatik', manual: '👆 Qo\'lda' }
 
 function timeAgo(iso) {
@@ -74,14 +92,20 @@ export default function BackupSection() {
     if (!file) return
     if (!file.name.toLowerCase().endsWith('.zip')) { toast.error('ZIP fayl yuklang'); return }
     setBusy('preview')
-    const id = toast.loading('🔍 ZIP tekshirilmoqda...')
+    const id = toast.loading('🔍 ZIP yuborilmoqda…')
     try {
-      const r = await previewBackup(file)
+      const r = await previewBackup(file, e => {
+        if (!e.total) return
+        const pct = Math.round((e.loaded / e.total) * 100)
+        toast.loading(pct < 100
+          ? `📤 Fayl yuborilmoqda — ${pct}%`
+          : '🔍 Server ZIP ni tekshirmoqda…', { id })
+      })
       toast.dismiss(id)
       setPending({ file, info: r.data })
       setMode('merge')
     } catch (er) {
-      toast.error(`❌ ${er?.response?.data?.error || "ZIP ni o'qib bo'lmadi"}`, { id })
+      toast.error(backupError(er, "ZIP ni o'qib bo'lmadi"), { id })
     } finally { setBusy(null) }
   }
 
@@ -97,7 +121,13 @@ export default function BackupSection() {
     setBusy('restore')
     const id = toast.loading(mode === 'replace' ? '♻️ Almashtirilmoqda...' : '♻️ Tiklanmoqda...')
     try {
-      const r = await importBackup(file, mode)
+      const r = await importBackup(file, mode, e => {
+        if (!e.total) return
+        const pct = Math.round((e.loaded / e.total) * 100)
+        toast.loading(pct < 100
+          ? `📤 Fayl yuborilmoqda — ${pct}%`
+          : '♻️ Server ma' + String.fromCharCode(39) + 'lumotlarni tiklamoqda…', { id })
+      })
       const d = r.data
       setResult(d)
       setPending(null)
@@ -108,7 +138,7 @@ export default function BackupSection() {
         { id, duration: 7000 })
       load()
     } catch (er) {
-      toast.error(`❌ ${er?.response?.data?.error || 'Tiklashda xato'}`, { id, duration: 8000 })
+      toast.error(backupError(er, 'Tiklashda xato'), { id, duration: 12000 })
     } finally { setBusy(null) }
   }
 

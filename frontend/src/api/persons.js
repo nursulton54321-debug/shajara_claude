@@ -41,18 +41,26 @@ export const importCSV = (file) => {
   return api.post('/persons/import/csv/', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
 }
 
-export const importBackup = (file, mode = 'merge') => {
+export const importBackup = (file, mode = 'merge', onProgress) => {
   const fd = new FormData()
   fd.append('file', file)
   fd.append('mode', mode)
-  return api.post('/persons/import/backup/', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+  return api.post('/persons/import/backup/', fd, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 0,
+    onUploadProgress: onProgress,
+  })
 }
 
 // Tiklashdan oldin ZIP ichini ko'rish
-export const previewBackup = (file) => {
+export const previewBackup = (file, onProgress) => {
   const fd = new FormData()
   fd.append('file', file)
-  return api.post('/persons/backup/preview/', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+  return api.post('/persons/backup/preview/', fd, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 0,
+    onUploadProgress: onProgress,
+  })
 }
 
 // 5.2 Did You Know

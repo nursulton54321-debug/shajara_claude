@@ -154,3 +154,9 @@ LOGGING = {
         'apps':   {'handlers': ['console'], 'level': 'INFO',    'propagate': False},
     },
 }
+
+# ── Zahira ZIP yuklash uchun chegaralar ──────────────────────────
+# To'liq zahira nusxasi rasmlar bilan birga o'nlab megabayt bo'lishi mumkin.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 200 * 1024 * 1024   # 200 MB
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024     # 5 MB dan kattasi vaqtincha faylga
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 10000
