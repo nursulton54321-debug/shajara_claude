@@ -25,6 +25,7 @@ urlpatterns = [
     path('me/change-password/', views.ChangePasswordView.as_view()),
     path('users/', views.UserListView.as_view()),
     path('users/<int:pk>/', views.UserDetailView.as_view()),
+    path('roles/', views.UserRolesView.as_view()),
     # 4.1 Invite register
     path('invite-register/', views.InviteRegisterView.as_view()),
     # Site PIN

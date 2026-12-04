@@ -58,10 +58,20 @@ class LoginSerializer(serializers.Serializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
+    role_label = serializers.ReadOnlyField()
+    can_edit = serializers.ReadOnlyField()
+    linked_person_name = serializers.SerializerMethodField()
+
     class Meta:
         model = User
-        fields = ['id', 'username', 'first_name', 'last_name', 'email', 'role', 'phone', 'date_joined', 'is_superuser']
-        read_only_fields = ['is_superuser', 'date_joined']
+        fields = ['id', 'username', 'first_name', 'last_name', 'email', 'role', 'role_label',
+                  'can_edit', 'phone', 'date_joined', 'last_login', 'is_active', 'is_superuser',
+                  'linked_person_name']
+        read_only_fields = ['is_superuser', 'date_joined', 'last_login']
+
+    def get_linked_person_name(self, obj):
+        person = getattr(obj, 'linked_person', None)
+        return person.full_name if person else None
 
 
 class ChangePasswordSerializer(serializers.Serializer):

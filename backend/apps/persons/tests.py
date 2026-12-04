@@ -288,3 +288,181 @@ class BackupTests(TestCase):
         self.assertFalse(log.ok)
         self.assertIn('admin', log.error)
         self.assertFalse(backup_due())
+
+
+class FullBackupTests(TestCase):
+    """v3 to'liq zahira: hamma jadval, ID lar va bog'lanishlar tiklanishi shart."""
+
+    def setUp(self):
+        from apps.persons.models import Person, Family, Reminder, Invite, ShareLink
+        from apps.users.models import User, SiteSetting
+        self.admin = User.objects.create_user('bosh', password='x', role='admin', is_superuser=True)
+        self.mod = User.objects.create_user('mod', password='x', role='moderator', first_name='Mod')
+        SiteSetting.objects.update_or_create(pk=1, defaults={'site_pin': '7788'})
+
+        self.dad = Person.objects.create(first_name='Ota', last_name='B', gender='male',
+                                         birth_date=datetime.date(1960, 1, 2), birth_place='Toshkent',
+                                         phone='+998901112233', created_by=self.admin)
+        self.mom = Person.objects.create(first_name='Ona', last_name='B', gender='female', deceased=True)
+        self.kid = Person.objects.create(first_name='Bola', last_name='B', gender='male',
+                                         father=self.dad, mother=self.mom, child_number=1,
+                                         linked_user=self.mod)
+        # Ismi va sanasi bir xil ikki shaxs — eski format ularni bitta qilib qo'ygan edi
+        self.tw1 = Person.objects.create(first_name='Egizak', last_name='B', gender='male')
+        self.tw2 = Person.objects.create(first_name='Egizak', last_name='B', gender='male')
+        Family.objects.create(husband=self.dad, wife=self.mom, wedding_date=datetime.date(1985, 5, 5))
+        Reminder.objects.create(person=self.kid, type='award', date=datetime.date(2020, 3, 3), note='x')
+        Invite.objects.create(created_by=self.admin, note='qarindosh uchun')
+        ShareLink.objects.create(created_by=self.admin)
+
+    def _wipe(self):
+        from apps.persons.models import Person, Family, Reminder, Invite, ShareLink
+        for m in (ShareLink, Invite, Reminder, Family, Person):
+            m.objects.all().delete()
+
+    def test_full_roundtrip_after_total_data_loss(self):
+        import io
+        from apps.persons.models import Person, Family, Reminder, Invite, ShareLink
+        from apps.persons.backup import build_backup_zip, restore_backup_zip
+        data, meta = build_backup_zip()
+        self.assertEqual(meta['format_version'], 3)
+        self.assertEqual(meta['persons'], 5)
+        self.assertGreaterEqual(meta['users'], 2)
+
+        self._wipe()
+        self.assertEqual(Person.objects.count(), 0)
+
+        result = restore_backup_zip(io.BytesIO(data))
+        self.assertEqual(result['format'], 3)
+        self.assertEqual(Person.objects.count(), 5, "egizaklar ham alohida tiklanishi kerak")
+        self.assertEqual(Family.objects.count(), 1)
+        self.assertEqual(Reminder.objects.count(), 1)
+        self.assertEqual(Invite.objects.count(), 1)
+        self.assertEqual(ShareLink.objects.count(), 1)
+
+        kid = Person.objects.get(pk=self.kid.pk)
+        self.assertEqual(kid.father_id, self.dad.pk)
+        self.assertEqual(kid.mother_id, self.mom.pk)
+        self.assertEqual(kid.linked_user_id, self.mod.pk, 'linked_user tiklanishi kerak')
+        dad = Person.objects.get(pk=self.dad.pk)
+        self.assertEqual((dad.birth_place, dad.phone, dad.created_by_id),
+                         ('Toshkent', '+998901112233', self.admin.pk))
+
+    def test_restore_twice_does_not_duplicate(self):
+        import io
+        from apps.persons.models import Person, Family
+        from apps.persons.backup import build_backup_zip, restore_backup_zip
+        data, _ = build_backup_zip()
+        restore_backup_zip(io.BytesIO(data))
+        restore_backup_zip(io.BytesIO(data))
+        self.assertEqual(Person.objects.count(), 5)
+        self.assertEqual(Family.objects.count(), 1)
+
+    def test_replace_mode_returns_tree_to_snapshot_state(self):
+        import io
+        from apps.persons.models import Person
+        from apps.persons.backup import build_backup_zip, restore_backup_zip
+        data, _ = build_backup_zip()
+        # Zahiradan keyin kimdir noto'g'ri odam qo'shdi va boshqasini o'chirdi
+        Person.objects.create(first_name='Begona', last_name='X', gender='male')
+        Person.objects.filter(pk=self.tw2.pk).delete()
+
+        restore_backup_zip(io.BytesIO(data), mode='replace')
+        self.assertEqual(Person.objects.count(), 5)
+        self.assertFalse(Person.objects.filter(first_name='Begona').exists())
+        self.assertTrue(Person.objects.filter(pk=self.tw2.pk).exists())
+
+    def test_accounts_and_site_pin_survive(self):
+        import io
+        from apps.users.models import User, SiteSetting
+        from apps.persons.backup import build_backup_zip, restore_backup_zip
+        data, _ = build_backup_zip()
+        SiteSetting.objects.filter(pk=1).update(site_pin='0000')
+        User.objects.filter(username='mod').update(role='user', first_name='')
+
+        restore_backup_zip(io.BytesIO(data))
+        self.assertEqual(SiteSetting.get().site_pin, '7788')
+        mod = User.objects.get(username='mod')
+        self.assertEqual((mod.role, mod.first_name), ('moderator', 'Mod'))
+        self.assertTrue(mod.check_password('x'), 'parol tegilmasligi kerak')
+
+    def test_old_v2_zip_still_restores(self):
+        import io, json, zipfile
+        from apps.persons.models import Person
+        from apps.persons.backup import build_backup_zip, restore_backup_zip
+        data, _ = build_backup_zip()
+        # v3 ZIP dan data.json ni olib tashlab, eski formatni taqlid qilamiz
+        src = zipfile.ZipFile(io.BytesIO(data))
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w') as out:
+            for n in src.namelist():
+                if n != 'data.json':
+                    out.writestr(n, src.read(n))
+        self._wipe()
+        result = restore_backup_zip(io.BytesIO(buf.getvalue()))
+        self.assertEqual(result['format'], 2)
+        self.assertGreaterEqual(Person.objects.count(), 4)
+
+
+class RolePermissionTests(TestCase):
+    def test_role_properties(self):
+        from apps.users.models import User
+        admin = User.objects.create_user('a1', password='x', role='admin')
+        mod = User.objects.create_user('m1', password='x', role='moderator')
+        plain = User.objects.create_user('u1', password='x', role='user')
+        su = User.objects.create_user('s1', password='x', role='user', is_superuser=True)
+
+        self.assertEqual([admin.is_admin, admin.can_edit], [True, True])
+        self.assertEqual([mod.is_admin, mod.is_moderator, mod.can_edit], [False, True, True])
+        self.assertEqual([plain.is_admin, plain.can_edit], [False, False])
+        self.assertTrue(su.is_admin, 'superuser har doim admin huquqiga ega')
+        self.assertEqual(su.role_label, 'Super admin')
+        self.assertEqual(mod.role_label, 'Moderator')
+
+
+class UserRoleApiTests(TestCase):
+    """Rol berish API'si — o'zini yo'qotib qo'yish mumkin bo'lmasin."""
+
+    def setUp(self):
+        from rest_framework.test import APIClient
+        from apps.users.models import User
+        self.boss = User.objects.create_user('boss', password='Parol12345', role='admin', is_superuser=True)
+        self.admin2 = User.objects.create_user('admin2', password='Parol12345', role='admin')
+        self.plain = User.objects.create_user('oddiy', password='Parol12345', role='user')
+        self.c = APIClient()
+        self.c.force_authenticate(self.admin2)
+
+    def test_admin_can_promote_user_to_moderator(self):
+        r = self.c.patch(f'/api/auth/users/{self.plain.pk}/', {'role': 'moderator'}, format='json')
+        self.assertEqual(r.status_code, 200, r.data)
+        self.plain.refresh_from_db()
+        self.assertEqual(self.plain.role, 'moderator')
+        self.assertTrue(self.plain.can_edit)
+
+    def test_cannot_change_own_role(self):
+        r = self.c.patch(f'/api/auth/users/{self.admin2.pk}/', {'role': 'user'}, format='json')
+        self.assertEqual(r.status_code, 403)
+        self.admin2.refresh_from_db()
+        self.assertEqual(self.admin2.role, 'admin')
+
+    def test_cannot_touch_superuser_as_plain_admin(self):
+        r = self.c.patch(f'/api/auth/users/{self.boss.pk}/', {'role': 'user'}, format='json')
+        self.assertEqual(r.status_code, 403)
+        r = self.c.delete(f'/api/auth/users/{self.boss.pk}/')
+        self.assertEqual(r.status_code, 403)
+        self.assertTrue(type(self.boss).objects.filter(pk=self.boss.pk).exists())
+
+    def test_unknown_role_rejected(self):
+        r = self.c.patch(f'/api/auth/users/{self.plain.pk}/', {'role': 'xoja'}, format='json')
+        self.assertEqual(r.status_code, 400)
+
+    def test_plain_user_cannot_list_users(self):
+        from rest_framework.test import APIClient
+        c = APIClient(); c.force_authenticate(self.plain)
+        self.assertEqual(c.get('/api/auth/users/').status_code, 403)
+        self.assertEqual(c.get('/api/auth/roles/').status_code, 403)
+
+    def test_roles_endpoint_lists_three_roles(self):
+        r = self.c.get('/api/auth/roles/')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual([x['value'] for x in r.data], ['admin', 'moderator', 'user'])

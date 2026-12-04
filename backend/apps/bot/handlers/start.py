@@ -27,9 +27,17 @@ async def _get_tg_user(telegram_id: int):
 
 
 def _is_admin(tg_user: TelegramUser) -> bool:
-    if not tg_user.user:
+    """To'liq huquqli admin (rol = admin yoki superuser)."""
+    if not tg_user or not tg_user.user:
         return False
-    return tg_user.user.is_superuser or tg_user.user.role == 'admin'
+    return tg_user.user.is_admin
+
+
+def _can_edit(tg_user: TelegramUser) -> bool:
+    """Shajarani tahrirlay oladimi — admin yoki moderator."""
+    if not tg_user or not tg_user.user:
+        return False
+    return tg_user.user.can_edit
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):

@@ -1,5 +1,9 @@
 """
-Zahira nusxa: ZIP yaratish, admin(lar)ning Telegramiga yuborish, ZIP dan tiklash.
+Zahira nusxa: butun bazani ZIP ga yig'ish, admin(lar)ning Telegramiga yuborish va tiklash.
+
+Format v3 — `data.json` ichida Django serializer formatidagi TO'LIQ dump
+(barcha jadvallar, ID lar saqlanadi) + `photos/` ichida rasm fayllari.
+Eski v2 ZIP lar ham tiklanadi (persons.json / families.json / reminders.json).
 
 Avtomatik zahira /api/health/ ga ulangan: keep-alive cron har 5 daqiqada uradi,
 oxirgi muvaffaqiyatli zahiradan AUTO_INTERVAL o'tgan bo'lsa fonda yangisi olinadi.
@@ -12,43 +16,100 @@ import threading
 import zipfile
 from datetime import timedelta
 
+from django.apps import apps
 from django.conf import settings
+from django.core import serializers
 from django.db import close_old_connections, transaction
 from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
-FORMAT_VERSION = 2
+FORMAT_VERSION = 3
 AUTO_INTERVAL = timedelta(hours=24)
 RETRY_AFTER = timedelta(hours=1)
 _auto_lock = threading.Lock()
+
+# Zahiraga tushadigan jadvallar — tiklash shu tartibda bajariladi (bog'liqlik tartibi).
+BACKUP_MODELS = [
+    'users.SiteSetting',
+    'users.User',
+    'persons.Person',
+    'persons.Family',
+    'persons.Reminder',
+    'persons.Invite',
+    'persons.ShareLink',
+    'bot.TelegramUser',
+    'bot.BotInvite',
+    'users.TelegramChat',
+    'persons.AuditLog',
+]
+# Qayta tiklashda mazmuni yo'q (vaqtinchalik yoki qurilmaga bog'liq) jadvallar
+# zahiraga umuman qo'shilmaydi: OTPCode, PushSubscription, BackupLog, Session.
+
+# Yagona qatorli (singleton) jadvallar — tiklashda har doim ustiga yoziladi.
+SINGLETON_MODELS = {'users.SiteSetting'}
+
+# AuditLog juda katta bo'lib ketmasligi uchun oxirgi shuncha yozuv olinadi.
+AUDIT_LIMIT = 5000
+
+# "Replace" rejimida tozalanadigan jadvallar (teskari tartibda o'chiriladi).
+# User atayin yo'q — hisoblar o'chirilmaydi, faqat yangilanadi/qo'shiladi.
+REPLACE_CLEAR_MODELS = [
+    'persons.AuditLog',
+    'persons.ShareLink',
+    'persons.Invite',
+    'persons.Reminder',
+    'persons.Family',
+    'persons.Person',
+]
 
 
 def _d(v):
     return v.isoformat() if v else None
 
 
+def _qs(label):
+    model = apps.get_model(label)
+    qs = model.objects.all()
+    if label == 'persons.AuditLog':
+        ids = list(model.objects.order_by('-id').values_list('id', flat=True)[:AUDIT_LIMIT])
+        qs = model.objects.filter(id__in=ids)
+    return qs.order_by('pk')
+
+
+# ── ZIP yaratish ─────────────────────────────────────────────────
 def build_backup_zip():
-    """(zip_bytes, stats) — shaxslar, oilalar, eslatmalar va mavjud rasm fayllari."""
+    """(zip_bytes, meta) — barcha jadvallar, rasm fayllari va o'qish uchun qulay persons.json."""
     from apps.persons.models import Person, Family, Reminder
 
+    counts, dump = {}, []
+    for label in BACKUP_MODELS:
+        try:
+            rows = json.loads(serializers.serialize('json', _qs(label)))
+        except Exception as e:  # jadval hali yaratilmagan bo'lsa ham zahira to'xtamasin
+            logger.warning("Zahira: %s o'tkazib yuborildi (%s)", label, e)
+            continue
+        counts[label] = len(rows)
+        dump.extend(rows)
+
     persons = list(Person.objects.all().order_by('id'))
-    persons_data = []
+    photo_names = {}
     for p in persons:
-        photo_file = None
         if p.photo:
             try:
-                photo_file = f"photos/{os.path.basename(p.photo.name)}"
+                photo_names[p.id] = p.photo.name
             except Exception:
                 pass
-        persons_data.append({
-            'id': p.id, 'first_name': p.first_name, 'last_name': p.last_name,
-            'middle_name': p.middle_name, 'full_name': p.full_name, 'gender': p.gender,
-            'birth_date': _d(p.birth_date), 'death_date': _d(p.death_date),
-            'deceased': p.deceased, 'birth_place': p.birth_place, 'phone': p.phone,
-            'child_number': p.child_number, 'father_id': p.father_id, 'mother_id': p.mother_id,
-            'photo_url': p.photo_url, 'photo_file': photo_file,
-        })
+
+    # Inson o'qiy oladigan qisqa ko'rinish (v2 bilan mos — eski tiklagichlar ham o'qiydi)
+    persons_data = [{
+        'id': p.id, 'first_name': p.first_name, 'last_name': p.last_name,
+        'middle_name': p.middle_name, 'full_name': p.full_name, 'gender': p.gender,
+        'birth_date': _d(p.birth_date), 'death_date': _d(p.death_date),
+        'deceased': p.deceased, 'birth_place': p.birth_place, 'phone': p.phone,
+        'child_number': p.child_number, 'father_id': p.father_id, 'mother_id': p.mother_id,
+        'photo_url': p.photo_url, 'photo_file': photo_names.get(p.id),
+    } for p in persons]
 
     families_data = [{
         'id': f.id, 'husband_id': f.husband_id, 'wife_id': f.wife_id,
@@ -64,35 +125,52 @@ def build_backup_zip():
 
     now = timezone.localtime()
     meta = {
-        'format_version': FORMAT_VERSION, 'created_at': now.isoformat(),
-        'persons': len(persons_data), 'families': len(families_data), 'reminders': len(reminders_data),
+        'format_version': FORMAT_VERSION,
+        'created_at': now.isoformat(),
+        'persons': len(persons_data),
+        'families': len(families_data),
+        'reminders': len(reminders_data),
+        'users': counts.get('users.User', 0),
+        'rows': len(dump),
+        'counts': counts,
     }
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
         zf.writestr('meta.json', json.dumps(meta, ensure_ascii=False, indent=2))
+        zf.writestr('data.json', json.dumps(dump, ensure_ascii=False, indent=1))
         zf.writestr('persons.json', json.dumps(persons_data, ensure_ascii=False, indent=2))
         zf.writestr('families.json', json.dumps(families_data, ensure_ascii=False, indent=2))
         zf.writestr('reminders.json', json.dumps(reminders_data, ensure_ascii=False, indent=2))
-        zf.writestr('README.txt', (
-            f"Shajara zahira nusxasi — {now:%Y-%m-%d %H:%M}\n{'=' * 40}\n\n"
-            f"persons.json   — {len(persons_data)} ta shaxs\n"
-            f"families.json  — {len(families_data)} ta oila\n"
-            f"reminders.json — {len(reminders_data)} ta eslatma\n"
-            f"photos/        — serverda mavjud rasmlar (ImageKit havolalari persons.json da)\n\n"
-            f"Tiklash: Admin panel → Sozlamalar → Zahiradan tiklash (shu ZIP ni yuklang).\n"
-        ))
+
+        written = set()
         for p in persons:
-            if not p.photo:
+            name = photo_names.get(p.id)
+            if not name or name in written:
                 continue
             try:
-                if os.path.exists(p.photo.path):
-                    zf.write(p.photo.path, f"photos/{os.path.basename(p.photo.path)}")
+                with p.photo.open('rb') as fh:
+                    zf.writestr(f"photos/{name}", fh.read())
+                written.add(name)
             except Exception:
                 pass
+
+        rows_txt = '\n'.join(f"  {k:24s} {v}" for k, v in counts.items())
+        zf.writestr('README.txt', (
+            f"Shajara — to'liq zahira nusxasi\n{'=' * 44}\n"
+            f"Sana: {now:%Y-%m-%d %H:%M}\nFormat: v{FORMAT_VERSION}\n\n"
+            f"data.json — bazaning to'liq nusxasi (ID lar saqlangan):\n{rows_txt}\n\n"
+            f"photos/   — {len(written)} ta rasm fayli\n\n"
+            f"TIKLASH: Sayt → Admin panel → Sozlamalar → Zahira → \"ZIP dan tiklash\".\n"
+            f"  • Qo'shish (merge) — yo'q ma'lumotlar qo'shiladi, borlari tegilmaydi.\n"
+            f"  • To'liq tiklash (replace) — shajara ma'lumotlari shu nusxadagi holatga qaytariladi.\n\n"
+            f"DIQQAT: fayl ichida foydalanuvchi hisoblari (parol xeshlari bilan) ham bor.\n"
+            f"Uni boshqalarga yubormang.\n"
+        ))
     return buf.getvalue(), meta
 
 
+# ── Telegramga yuborish ──────────────────────────────────────────
 def _admin_chat_ids():
     from apps.bot.models import TelegramUser
     from django.db.models import Q
@@ -111,9 +189,11 @@ def send_to_telegram(data: bytes, meta: dict, chat_ids) -> int:
     created = meta['created_at'][:16].replace('T', ' ')
     fname = f"shajara-backup-{meta['created_at'][:10]}.zip"
     caption = (
-        f"🗄 Shajara zahira nusxasi\n📅 {created}\n"
-        f"👥 {meta['persons']} shaxs · 💍 {meta['families']} oila · 🔔 {meta['reminders']} eslatma\n\n"
-        f"Saqlab qo'ying. Tiklash: Admin panel → Sozlamalar → Zahiradan tiklash."
+        f"🗄 Shajara to'liq zahira nusxasi\n📅 {created}\n"
+        f"👥 {meta['persons']} shaxs · 💍 {meta['families']} oila · "
+        f"🔔 {meta['reminders']} eslatma · 🔑 {meta.get('users', 0)} hisob\n\n"
+        f"Shu faylni saqlab qo'ying — undan butun shajarani tiklash mumkin.\n"
+        f"Tiklash: Admin panel → Sozlamalar → Zahira."
     )
     sent, last_err = 0, ''
     for chat_id in chat_ids:
@@ -122,7 +202,7 @@ def send_to_telegram(data: bytes, meta: dict, chat_ids) -> int:
                 f"https://api.telegram.org/bot{token}/sendDocument",
                 data={'chat_id': chat_id, 'caption': caption},
                 files={'document': (fname, data, 'application/zip')},
-                timeout=60,
+                timeout=120,
             )
             if r.ok and r.json().get('ok'):
                 sent += 1
@@ -138,20 +218,19 @@ def send_to_telegram(data: bytes, meta: dict, chat_ids) -> int:
 def run_backup(trigger='auto'):
     """Zahira oladi va adminlarga yuboradi. BackupLog qaytaradi."""
     from apps.persons.models import BackupLog
-    log = BackupLog(trigger=trigger)
     try:
         data, meta = build_backup_zip()
-        log.persons, log.families, log.size_kb = meta['persons'], meta['families'], len(data) // 1024
         chat_ids = _admin_chat_ids()
         if not chat_ids:
-            raise RuntimeError("Telegram'ga ulangan admin topilmadi")
-        log.sent_to = send_to_telegram(data, meta, chat_ids)
-        log.ok = True
+            raise RuntimeError("Telegramda tasdiqlangan admin topilmadi")
+        sent = send_to_telegram(data, meta, chat_ids)
+        return BackupLog.objects.create(
+            trigger=trigger, ok=True, persons=meta['persons'], families=meta['families'],
+            size_kb=len(data) // 1024, sent_to=sent,
+        )
     except Exception as e:
-        log.error = str(e)[:500]
-        logger.error(f"[Backup] xato: {e}", exc_info=True)
-    log.save()
-    return log
+        logger.exception("Zahira xatosi")
+        return BackupLog.objects.create(trigger=trigger, ok=False, error=str(e)[:500])
 
 
 def backup_due() -> bool:
@@ -188,47 +267,177 @@ def maybe_auto_backup():
     threading.Thread(target=_worker, daemon=True, name='auto-backup').start()
 
 
+# ── Tiklash ──────────────────────────────────────────────────────
 def _parse_date(v):
     from django.utils.dateparse import parse_date
     return parse_date(v) if v else None
 
 
-@transaction.atomic
-def restore_backup_zip(file_obj):
-    """ZIP dan tiklaydi. Mavjud (ism+familiya+otasining ismi+tug'ilgan sana bir xil) shaxslar takrorlanmaydi."""
-    from apps.persons.models import Person, Family, Reminder
-    from apps.persons.services import normalize_gender
+def _restore_photos(zf, names):
+    """ZIP ichidagi photos/… fayllarini MEDIA_ROOT ga yozadi (nomi saqlanadi)."""
+    from django.core.files.storage import default_storage
     from django.core.files.base import ContentFile
+    saved = 0
+    for entry in names:
+        if not entry.startswith('photos/') or entry.endswith('/'):
+            continue
+        target = entry[len('photos/'):]
+        if not target or '..' in target:
+            continue
+        if default_storage.exists(target):
+            continue
+        try:
+            default_storage.save(target, ContentFile(zf.read(entry)))
+            saved += 1
+        except Exception:
+            logger.warning("Rasm tiklanmadi: %s", entry)
+    return saved
+
+
+@transaction.atomic
+def restore_backup_zip(file_obj, mode='merge', keep_user_ids=()):
+    """
+    ZIP dan tiklaydi.
+
+    mode='merge'   — yo'q yozuvlar qo'shiladi, mavjudlari tegilmaydi (xavfsiz).
+    mode='replace' — shajara jadvallari tozalanib, nusxadagi holat to'liq tiklanadi.
+                     Foydalanuvchi hisoblari o'chirilmaydi, faqat yangilanadi/qo'shiladi.
+    keep_user_ids  — replace paytida ham o'chirilmaydigan foydalanuvchilar (amalni
+                     bajarayotgan admin o'zini yo'qotib qo'ymasligi uchun).
+    """
+    if mode not in ('merge', 'replace'):
+        raise ValueError("mode faqat 'merge' yoki 'replace' bo'lishi mumkin")
 
     with zipfile.ZipFile(file_obj, 'r') as zf:
         names = set(zf.namelist())
-        if 'persons.json' not in names:
-            raise ValueError("ZIP ichida persons.json topilmadi")
-        persons_data = json.loads(zf.read('persons.json').decode('utf-8'))
-        families_data = json.loads(zf.read('families.json').decode('utf-8')) if 'families.json' in names else []
-        reminders_data = json.loads(zf.read('reminders.json').decode('utf-8')) if 'reminders.json' in names else []
+        if 'data.json' in names:
+            result = _restore_v3(zf, names, mode, keep_user_ids)
+        elif 'persons.json' in names:
+            result = _restore_v2(zf, names, mode)
+        else:
+            raise ValueError("ZIP ichida data.json ham, persons.json ham topilmadi")
+        result['photos'] = _restore_photos(zf, names)
+    return result
 
-        id_map, created = {}, 0
-        for pd in persons_data:
-            gender = normalize_gender(pd.get('gender')) or 'male'
-            p, was_created = Person.objects.get_or_create(
-                first_name=pd.get('first_name', ''), last_name=pd.get('last_name', ''),
-                middle_name=pd.get('middle_name') or '', birth_date=_parse_date(pd.get('birth_date')),
-                defaults={
-                    'gender': gender,
-                    'death_date': _parse_date(pd.get('death_date')),
-                    'deceased': bool(pd.get('deceased')) or bool(pd.get('death_date')),
-                    'birth_place': pd.get('birth_place') or '',
-                    'phone': pd.get('phone') or '',
-                    'child_number': pd.get('child_number') or None,
-                    'photo_url': pd.get('photo_url') or '',
-                },
-            )
-            created += was_created
-            id_map[pd['id']] = p
-            photo_name = os.path.basename(pd.get('photo_file') or '')
-            if photo_name and not p.photo and f"photos/{photo_name}" in names:
-                p.photo.save(photo_name, ContentFile(zf.read(f"photos/{photo_name}")), save=True)
+
+def _restore_v3(zf, names, mode, keep_user_ids):
+    """To'liq dump (ID lar saqlangan) — eng ishonchli tiklash."""
+    from django.contrib.auth import get_user_model
+    rows = json.loads(zf.read('data.json').decode('utf-8'))
+
+    by_model = {}
+    for row in rows:
+        by_model.setdefault(row['model'], []).append(row)
+
+    before = {}
+    for label in BACKUP_MODELS:
+        model = apps.get_model(label)
+        before[label] = model.objects.count()
+
+    if mode == 'replace':
+        for label in reversed(REPLACE_CLEAR_MODELS):
+            apps.get_model(label).objects.all().delete()
+
+    # Foydalanuvchilar: username bo'yicha moslanadi (pk to'qnashuvi bo'lmasin)
+    User = get_user_model()
+    existing_users = {u.username: u for u in User.objects.all()}
+
+    created, updated, skipped = 0, 0, 0
+    for label in BACKUP_MODELS:
+        model_rows = by_model.get(label.lower(), [])
+        if not model_rows:
+            continue
+        model = apps.get_model(label)
+
+        if label == 'users.User':
+            for row in model_rows:
+                fields = row['fields']
+                uname = fields.get('username')
+                current = existing_users.get(uname)
+                if current:
+                    # Mavjud hisob: rol/ism kabi maydonlar yangilanadi, parol tegilmaydi
+                    for f in ('first_name', 'last_name', 'email', 'role', 'phone'):
+                        if fields.get(f) is not None:
+                            setattr(current, f, fields[f])
+                    current.save()
+                    updated += 1
+                else:
+                    obj = next(serializers.deserialize('json', json.dumps([row]))).object
+                    obj.pk = None if User.objects.filter(pk=row['pk']).exists() else row['pk']
+                    obj.save()
+                    existing_users[uname] = obj
+                    created += 1
+            continue
+
+        # Sozlamalar — yagona qator: merge paytida ham har doim tiklanadi
+        always_overwrite = label in SINGLETON_MODELS
+
+        for row in model_rows:
+            try:
+                deserialized = next(serializers.deserialize('json', json.dumps([row])))
+            except Exception:
+                skipped += 1
+                continue
+            obj = deserialized.object
+            exists = model.objects.filter(pk=obj.pk).exists()
+            if exists and mode == 'merge' and not always_overwrite:
+                skipped += 1
+                continue
+            if exists and always_overwrite:
+                updated += 1
+                deserialized.save()
+                continue
+            try:
+                deserialized.save()
+                created += 1
+            except Exception as e:
+                logger.warning("Tiklashda o'tkazib yuborildi %s#%s: %s", label, row.get('pk'), e)
+                skipped += 1
+
+    after = {label: apps.get_model(label).objects.count() for label in BACKUP_MODELS}
+    return {
+        'format': 3, 'mode': mode,
+        'persons': after.get('persons.Person', 0),
+        'persons_created': after.get('persons.Person', 0) - (before.get('persons.Person', 0) if mode == 'merge' else 0),
+        'families_created': after.get('persons.Family', 0) - (before.get('persons.Family', 0) if mode == 'merge' else 0),
+        'reminders_created': after.get('persons.Reminder', 0) - (before.get('persons.Reminder', 0) if mode == 'merge' else 0),
+        'users': after.get('users.User', 0),
+        'rows_written': created, 'rows_updated': updated, 'rows_skipped': skipped,
+        'counts': after,
+    }
+
+
+def _restore_v2(zf, names, mode):
+    """Eski format — ism + tug'ilgan sana bo'yicha moslab qo'shadi."""
+    from apps.persons.models import Person, Family, Reminder
+    from apps.persons.services import normalize_gender
+
+    persons_data = json.loads(zf.read('persons.json').decode('utf-8'))
+    families_data = json.loads(zf.read('families.json').decode('utf-8')) if 'families.json' in names else []
+    reminders_data = json.loads(zf.read('reminders.json').decode('utf-8')) if 'reminders.json' in names else []
+
+    if mode == 'replace':
+        for label in reversed(REPLACE_CLEAR_MODELS):
+            apps.get_model(label).objects.all().delete()
+
+    id_map, created = {}, 0
+    for pd in persons_data:
+        gender = normalize_gender(pd.get('gender')) or 'male'
+        p, was_created = Person.objects.get_or_create(
+            first_name=pd.get('first_name', ''), last_name=pd.get('last_name', ''),
+            middle_name=pd.get('middle_name') or '', birth_date=_parse_date(pd.get('birth_date')),
+            defaults={
+                'gender': gender,
+                'death_date': _parse_date(pd.get('death_date')),
+                'deceased': bool(pd.get('deceased')) or bool(pd.get('death_date')),
+                'birth_place': pd.get('birth_place') or '',
+                'phone': pd.get('phone') or '',
+                'child_number': pd.get('child_number') or None,
+                'photo_url': pd.get('photo_url') or '',
+            },
+        )
+        created += was_created
+        id_map[pd['id']] = p
 
     for pd in persons_data:
         p = id_map[pd['id']]
@@ -269,6 +478,8 @@ def restore_backup_zip(file_obj):
         rem_created += was_created
 
     return {
+        'format': 2, 'mode': mode,
         'persons': len(persons_data), 'persons_created': created,
         'families_created': fam_created, 'reminders_created': rem_created,
+        'rows_written': created + fam_created + rem_created, 'rows_updated': 0, 'rows_skipped': 0,
     }

@@ -57,15 +57,38 @@ class TelegramChat(models.Model):
 
 
 class User(AbstractUser):
-    ROLE_CHOICES = [('admin', 'Admin'), ('user', 'Foydalanuvchi')]
-    role  = models.CharField(max_length=10, choices=ROLE_CHOICES, default='user')
+    ROLE_ADMIN     = 'admin'
+    ROLE_MODERATOR = 'moderator'
+    ROLE_USER      = 'user'
+    ROLE_CHOICES = [
+        (ROLE_ADMIN,     'Admin'),
+        (ROLE_MODERATOR, 'Moderator'),
+        (ROLE_USER,      'Foydalanuvchi'),
+    ]
+    role  = models.CharField(max_length=16, choices=ROLE_CHOICES, default=ROLE_USER)
     phone = models.CharField(max_length=20, blank=True)
     # 4.1 — qaysi invite orqali ro'yxatdan o'tgan
     invite_token = models.CharField(max_length=64, blank=True)
 
     @property
     def is_admin(self):
-        return self.role == 'admin'
+        """To'liq huquq: rol admin yoki superuser."""
+        return self.role == self.ROLE_ADMIN or self.is_superuser
+
+    @property
+    def is_moderator(self):
+        return self.role == self.ROLE_MODERATOR
+
+    @property
+    def can_edit(self):
+        """Shajara ma'lumotlarini tahrirlay oladimi (admin yoki moderator)."""
+        return self.is_admin or self.is_moderator
+
+    @property
+    def role_label(self):
+        if self.is_superuser:
+            return 'Super admin'
+        return dict(self.ROLE_CHOICES).get(self.role, 'Foydalanuvchi')
 
     def __str__(self):
         return f"{self.get_full_name()} ({self.role})"

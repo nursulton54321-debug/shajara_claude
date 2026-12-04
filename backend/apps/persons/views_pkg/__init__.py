@@ -21,6 +21,7 @@ from .export_import import (
     BackupZipView,
     ImportZipView,
     BackupStatusView,
+    BackupPreviewView,
 )
 from .social import (
     AuditLogListView,

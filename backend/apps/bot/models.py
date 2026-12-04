@@ -49,15 +49,23 @@ class TelegramUser(models.Model):
 
     @property
     def is_admin(self):
-        return self.user and (self.user.is_superuser or self.user.role == 'admin')
+        return bool(self.user and self.user.is_admin)
+
+    @property
+    def is_moderator(self):
+        return bool(self.user and self.user.is_moderator)
+
+    @property
+    def can_edit(self):
+        return bool(self.user and self.user.can_edit)
 
     @property
     def role_label(self):
-        if self.user and self.user.is_superuser:
+        if not self.user:
+            return 'user'
+        if self.user.is_superuser:
             return 'superadmin'
-        if self.user and self.user.role == 'admin':
-            return 'admin'
-        return 'user'
+        return self.user.role
 
     def approve(self, approved_by=None):
         """Foydalanuvchini tasdiqlash va Django User yaratish (sync)."""

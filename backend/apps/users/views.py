@@ -11,6 +11,7 @@ from .permissions import IsAdmin
 from apps.persons.models import Invite, Person
 from .telegram_otp import send_otp as _send_telegram_otp
 from .sms_otp import send_sms
+from apps.persons.audit import log_action
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
@@ -48,14 +49,73 @@ class MeView(APIView):
         return Response(UserSerializer(request.user).data)
 
 class UserListView(generics.ListAPIView):
-    queryset = User.objects.all()
+    queryset = User.objects.select_related('linked_person').order_by('-is_superuser', 'role', 'username')
     serializer_class = UserSerializer
     permission_classes = [IsAdmin]
 
+
 class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = User.objects.all()
+    """Foydalanuvchini ko'rish / tahrirlash / o'chirish — himoya qoidalari bilan."""
+    queryset = User.objects.select_related('linked_person')
     serializer_class = UserSerializer
     permission_classes = [IsAdmin]
+
+    def _guard(self, target, *, deleting=False):
+        """Ruxsat berilmagan amal uchun xato matni, aks holda None."""
+        me = self.request.user
+        if target.pk == me.pk:
+            return "O'z hisobingizni o'zgartira olmaysiz — boshqa admin buni qilishi kerak."
+        if target.is_superuser and not me.is_superuser:
+            return "Bosh adminni faqat bosh adminning o'zi o'zgartira oladi."
+        if deleting and target.is_superuser:
+            return "Bosh admin hisobini o'chirib bo'lmaydi."
+        return None
+
+    def update(self, request, *args, **kwargs):
+        target = self.get_object()
+        err = self._guard(target)
+        if err:
+            return Response({'detail': err}, status=status.HTTP_403_FORBIDDEN)
+
+        new_role = request.data.get('role')
+        if new_role and new_role not in dict(User.ROLE_CHOICES):
+            return Response({'role': "Noma'lum rol"}, status=status.HTTP_400_BAD_REQUEST)
+        # Oxirgi admin rolini tushirib yuborishdan saqlanamiz
+        if new_role and new_role != 'admin' and target.role == 'admin':
+            others = User.objects.filter(role='admin', is_active=True).exclude(pk=target.pk).count()
+            if others == 0 and not User.objects.filter(is_superuser=True, is_active=True).exclude(pk=target.pk).exists():
+                return Response({'detail': "Saytda kamida bitta admin qolishi kerak."},
+                                status=status.HTTP_400_BAD_REQUEST)
+
+        response = super().update(request, *args, **kwargs)
+        if new_role:
+            log_action(request, 'update', target, model_name='User',
+                       changes={'role': [target.role, new_role]})
+        return response
+
+    def destroy(self, request, *args, **kwargs):
+        target = self.get_object()
+        err = self._guard(target, deleting=True)
+        if err:
+            return Response({'detail': err}, status=status.HTTP_403_FORBIDDEN)
+        log_action(request, 'delete', model_name='User', changes={'repr': target.username})
+        return super().destroy(request, *args, **kwargs)
+
+
+class UserRolesView(APIView):
+    """Mavjud rollar ro'yxati — UI tanlovi uchun."""
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        descriptions = {
+            'admin': "To'liq huquq: sozlamalar, foydalanuvchilar, zahira nusxa",
+            'moderator': "Shajarani tahrirlaydi: shaxs qo'shish, o'zgartirish, bog'lash",
+            'user': "Faqat ko'radi — o'zgartira olmaydi",
+        }
+        return Response([
+            {'value': v, 'label': l, 'description': descriptions.get(v, '')}
+            for v, l in User.ROLE_CHOICES
+        ])
 
 
 class MeUpdateView(APIView):

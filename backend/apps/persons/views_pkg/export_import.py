@@ -1,5 +1,9 @@
+import logging
+
 from ._base import *
 from apps.persons.services import normalize_gender
+
+logger = logging.getLogger(__name__)
 
 
 class PersonExportCSVView(APIView):
@@ -84,7 +88,8 @@ class PersonImportCSVView(APIView):
 
 
 class BackupZipView(APIView):
-    permission_classes = [IsAuthenticated]
+    """To'liq zahira ZIP — hisoblar ham ichida, shuning uchun faqat admin."""
+    permission_classes = [IsAdmin]
 
     def get(self, request):
         from apps.persons.backup import build_backup_zip
@@ -107,12 +112,19 @@ class ImportZipView(APIView):
             return Response({'error': 'Fayl yuklanmadi'}, status=400)
         if not file.name.lower().endswith('.zip'):
             return Response({'error': 'ZIP fayl yuklang'}, status=400)
+        mode = (request.data.get('mode') or 'merge').lower()
+        if mode not in ('merge', 'replace'):
+            return Response({'error': "mode faqat 'merge' yoki 'replace'"}, status=400)
         try:
-            result = restore_backup_zip(io.BytesIO(file.read()))
+            result = restore_backup_zip(io.BytesIO(file.read()), mode=mode,
+                                        keep_user_ids=(request.user.id,))
         except zipfile.BadZipFile:
             return Response({'error': "Noto'g'ri ZIP fayl"}, status=400)
         except ValueError as e:
             return Response({'error': str(e)}, status=400)
+        except Exception as e:
+            logger.exception("Zahiradan tiklash xatosi")
+            return Response({'error': f"Tiklashda xato: {e}"[:300]}, status=400)
         log_action(request, 'import', model_name='Backup', changes=result)
         return Response(result)
 
@@ -142,3 +154,32 @@ class BackupStatusView(APIView):
         if not log.ok:
             return Response({'ok': False, 'error': log.error})  # 200: xato matnini UI o'zi ko'rsatadi (global 5xx toast takrorlanmasin)
         return Response({'ok': True, 'persons': log.persons, 'families': log.families, 'sent_to': log.sent_to})
+
+
+class BackupPreviewView(APIView):
+    """Yuklangan ZIP ichida nima borligini tiklashdan OLDIN ko'rsatadi."""
+    permission_classes = [IsAdmin]
+    parser_classes = [MultiPartParser]
+
+    def post(self, request):
+        import json as _json
+        file = request.FILES.get('file')
+        if not file:
+            return Response({'error': 'Fayl yuklanmadi'}, status=400)
+        try:
+            with zipfile.ZipFile(io.BytesIO(file.read())) as zf:
+                names = zf.namelist()
+                meta = _json.loads(zf.read('meta.json')) if 'meta.json' in names else {}
+                photos = sum(1 for n in names if n.startswith('photos/') and not n.endswith('/'))
+        except zipfile.BadZipFile:
+            return Response({'error': "Noto'g'ri ZIP fayl"}, status=400)
+        except Exception as e:
+            return Response({'error': str(e)[:200]}, status=400)
+        return Response({
+            'format_version': meta.get('format_version', 2),
+            'created_at': meta.get('created_at'),
+            'persons': meta.get('persons', 0), 'families': meta.get('families', 0),
+            'reminders': meta.get('reminders', 0), 'users': meta.get('users', 0),
+            'counts': meta.get('counts', {}), 'photos': photos,
+            'full': 'data.json' in names,
+        })
