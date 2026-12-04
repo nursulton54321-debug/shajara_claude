@@ -9,7 +9,10 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 django.setup()
 
 from telegram import Update
-from telegram.ext import Application, CallbackQueryHandler, MessageHandler, filters, ContextTypes
+from telegram.ext import (
+    Application, CallbackQueryHandler, MessageHandler, filters, ContextTypes,
+    CommandHandler as CmdHandler,
+)
 from django.conf import settings
 
 from apps.bot.handlers.start import get_start_conversation, approve_callback, reject_callback, receive_name_db
@@ -31,6 +34,12 @@ from apps.bot.handlers.menu import (
     user_send_msg_text_handler,
     edit_photo_handler, edit_photo_delete_callback,
     reminders_filter_callback, reminders_person_callback,
+)
+from apps.bot.handlers.admin_tools import (
+    handle_backup, handle_roles,
+    backup_make_callback, backup_restore_callback, backup_mode_callback,
+    backup_document_handler, cancel_restore,
+    role_open_callback, role_set_callback, role_back_callback,
 )
 
 logging.basicConfig(
@@ -110,6 +119,17 @@ def build_app():
     app.add_handler(CallbackQueryHandler(user_warn_callback,  pattern=r'^uwarn_\d+$'))
     app.add_handler(CallbackQueryHandler(user_block_callback, pattern=r'^ublock_\d+$'))
 
+
+    # Admin vositalari — zahira nusxa va rollar
+    app.add_handler(CmdHandler('cancel_restore', cancel_restore))
+    app.add_handler(CallbackQueryHandler(backup_make_callback,    pattern=r'^bk_make$'))
+    app.add_handler(CallbackQueryHandler(backup_restore_callback, pattern=r'^bk_restore$'))
+    app.add_handler(CallbackQueryHandler(backup_mode_callback,    pattern=r'^bkrest_'))
+    app.add_handler(CallbackQueryHandler(role_back_callback,      pattern=r'^urole_back$'))
+    app.add_handler(CallbackQueryHandler(role_open_callback,      pattern=r'^urole_\d+$'))
+    app.add_handler(CallbackQueryHandler(role_set_callback,       pattern=r'^usetrole_\d+_'))
+    app.add_handler(MessageHandler(filters.Document.ALL, backup_document_handler))
+
     # Rasm yuborish — tahrirlash oqimida
     app.add_handler(MessageHandler(filters.PHOTO, _dispatch_photo))
 
@@ -180,6 +200,8 @@ async def _dispatch_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         '🔗 Invite link':         handle_invite,
         "🌐 Veb saytga o'tish":   handle_web,
         '👤 Mening profilim':     handle_my_profile,
+        '🎭 Rollar':              handle_roles,
+        '🛡️ Zahira nusxa':        handle_backup,
     }
     fn = handlers.get(text)
     if fn:

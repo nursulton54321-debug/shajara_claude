@@ -25,6 +25,7 @@ def admin_menu_keyboard():
             [KeyboardButton("➕ Shaxs qo'shish"), KeyboardButton("📊 Dashboard")],
             [KeyboardButton("📈 Statistika"),     KeyboardButton("🔔 Eslatmalar")],
             [KeyboardButton("👤 Foydalanuvchilar"), KeyboardButton("🔗 Invite link")],
+            [KeyboardButton("🎭 Rollar"), KeyboardButton("🛡️ Zahira nusxa")],
             [KeyboardButton("🌐 Veb saytga o'tish")],
         ],
         resize_keyboard=True,

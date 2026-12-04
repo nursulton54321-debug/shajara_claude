@@ -137,6 +137,13 @@ def _register_handlers(app):
         reminders_filter_callback, reminders_person_callback,
     )
 
+    from apps.bot.handlers.admin_tools import (
+        handle_backup, handle_roles,
+        backup_make_callback, backup_restore_callback, backup_mode_callback,
+        backup_document_handler, cancel_restore,
+        role_open_callback, role_set_callback, role_back_callback,
+    )
+
     from telegram.ext import CommandHandler as CmdHandler
     app.add_handler(get_start_conversation())
     app.add_handler(get_add_person_conversation())
@@ -162,6 +169,16 @@ def _register_handlers(app):
     app.add_handler(CallbackQueryHandler(user_msg_callback,   pattern=r'^umsg_\d+$'))
     app.add_handler(CallbackQueryHandler(user_warn_callback,  pattern=r'^uwarn_\d+$'))
     app.add_handler(CallbackQueryHandler(user_block_callback, pattern=r'^ublock_\d+$'))
+
+    # Admin vositalari — zahira nusxa va rollar
+    app.add_handler(CmdHandler('cancel_restore', cancel_restore))
+    app.add_handler(CallbackQueryHandler(backup_make_callback,    pattern=r'^bk_make$'))
+    app.add_handler(CallbackQueryHandler(backup_restore_callback, pattern=r'^bk_restore$'))
+    app.add_handler(CallbackQueryHandler(backup_mode_callback,    pattern=r'^bkrest_'))
+    app.add_handler(CallbackQueryHandler(role_back_callback,      pattern=r'^urole_back$'))
+    app.add_handler(CallbackQueryHandler(role_open_callback,      pattern=r'^urole_\d+$'))
+    app.add_handler(CallbackQueryHandler(role_set_callback,       pattern=r'^usetrole_\d+_'))
+    app.add_handler(MessageHandler(filters.Document.ALL, backup_document_handler))
     app.add_handler(MessageHandler(filters.PHOTO, _dispatch_photo))
     app.add_handler(MessageHandler(
         filters.TEXT & ~filters.COMMAND & filters.Regex(r'^(?!.*➕ Shaxs)'),
@@ -256,12 +273,15 @@ async def _dispatch_text(update, context):
         if text:
             context.user_data.setdefault('persons_filter', {})['search'] = text
         await persons_filter_list(update, context); return
+    from apps.bot.handlers.admin_tools import handle_roles, handle_backup
     handlers = {
         '👥 Shaxslar': handle_persons, '📈 Statistika': handle_stats,
         '📊 Dashboard': handle_dashboard, '👤 Foydalanuvchilar': handle_users,
         '🔔 Eslatmalar': handle_reminders, '🌳 Shajara daraxti': handle_tree,
         '🔗 Invite link': handle_invite, "🌐 Veb saytga o'tish": handle_web,
         '👤 Mening profilim': handle_my_profile,
+        '🎭 Rollar':              handle_roles,
+        '🛡️ Zahira nusxa':        handle_backup,
     }
     fn = handlers.get(text)
     if fn:
