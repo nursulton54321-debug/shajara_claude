@@ -41,10 +41,18 @@ export const importCSV = (file) => {
   return api.post('/persons/import/csv/', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
 }
 
-export const importBackup = (file) => {
+export const importBackup = (file, mode = 'merge') => {
   const fd = new FormData()
   fd.append('file', file)
+  fd.append('mode', mode)
   return api.post('/persons/import/backup/', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+}
+
+// Tiklashdan oldin ZIP ichini ko'rish
+export const previewBackup = (file) => {
+  const fd = new FormData()
+  fd.append('file', file)
+  return api.post('/persons/backup/preview/', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
 }
 
 // 5.2 Did You Know

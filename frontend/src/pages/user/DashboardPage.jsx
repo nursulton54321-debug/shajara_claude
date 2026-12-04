@@ -155,7 +155,7 @@ export default function DashboardPage() {
   return (
     <div style={{ minHeight: '100%', background: t.page, paddingBottom: 90 }}>
       <style>{QUIZ_KEYFRAMES + `
-        .db-body { padding: 18px 20px; display:flex; flex-direction:column; gap:18px; max-width: 1400px; margin: 0 auto; }
+        .db-body { padding: 18px 20px; display:flex; flex-direction:column; gap:18px; }
         .db-kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap:14px; }
         .db-actions { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap:12px; }
         .db-main { display:grid; grid-template-columns: minmax(0,3fr) minmax(0,2fr); gap:18px; }
@@ -180,7 +180,7 @@ export default function DashboardPage() {
       }}>
         <div style={{ position: 'absolute', right: -40, top: -60, width: 240, height: 240, borderRadius: '50%', background: 'rgba(255,255,255,0.07)' }} />
         <div style={{ position: 'absolute', right: 120, bottom: -80, width: 160, height: 160, borderRadius: '50%', background: 'rgba(255,255,255,0.05)' }} />
-        <div style={{ position: 'relative', maxWidth: 1400, margin: '0 auto', display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end', justifyContent: 'space-between' }}>
+        <div style={{ position: 'relative', display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end', justifyContent: 'space-between' }}>
           <div>
             <div style={{ fontSize: fs(14), opacity: 0.8, fontWeight: 600 }}>
               {WEEKDAYS[now.getDay()]}, {now.getDate()}-{MONTHS[now.getMonth()]} {now.getFullYear()}

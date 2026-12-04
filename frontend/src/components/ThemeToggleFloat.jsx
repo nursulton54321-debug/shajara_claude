@@ -2,8 +2,8 @@ import { useState } from 'react'
 import useThemeStore from '../store/themeStore'
 import { useLocation } from 'react-router-dom'
 
-/* Foydalanuvchi layoutida allaqachon toggle bor — u yerda ikkilanmasin */
-const SKIP_PATHS = ['/']  // UserLayout sahifalarida sidebar toggle bor
+/* Yon panelli sahifalarda toggle bor — faqat ochiq (public) sahifalarda ko'rinadi */
+
 
 export default function ThemeToggleFloat() {
   const { isDark, toggle } = useThemeStore()
@@ -11,7 +11,7 @@ export default function ThemeToggleFloat() {
   const [pressed, setPressed] = useState(false)
   const location = useLocation()
 
-  /* Admin va UserLayout sahifalarida ko'rsatmaymiz */
+  /* Yon panel bor sahifalarda ko'rsatmaymiz */
   const isUserLayout = !location.pathname.startsWith('/admin')
     && !location.pathname.startsWith('/login')
     && !location.pathname.startsWith('/register')
@@ -19,8 +19,8 @@ export default function ThemeToggleFloat() {
     && !location.pathname.startsWith('/p/')
     && !location.pathname.startsWith('/s/')
 
-  if (isUserLayout) return null  /* UserLayout sidebar toggle yetarli */
-  if (location.pathname.startsWith('/admin')) return null  /* Admin sidebar toggle bor */
+  if (isUserLayout) return null
+  if (location.pathname.startsWith("/admin")) return null
 
   return (
     <>

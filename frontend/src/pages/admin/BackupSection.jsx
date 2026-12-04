@@ -2,10 +2,11 @@
 // Avtomatik (har 24 soatda Telegramga) zahira holati, qo'lda zahira olish, yuklab olish va tiklash.
 import { useEffect, useRef, useState, useCallback } from 'react'
 import toast from 'react-hot-toast'
-import { getBackupStatus, runBackupNow, exportBackup, importBackup } from '../../api/persons'
+import { getBackupStatus, runBackupNow, exportBackup, importBackup, previewBackup } from '../../api/persons'
 import { fs, C, useChartTheme } from '../../components/charts/ChartKit'
 import { fmtDateTime } from '../../utils/date'
 
+const NL2 = String.fromCharCode(10, 10)
 const TRIGGER = { auto: '🤖 Avtomatik', manual: '👆 Qo\'lda' }
 
 function timeAgo(iso) {
@@ -24,6 +25,9 @@ export default function BackupSection() {
   const [err, setErr] = useState(null)
   const [busy, setBusy] = useState(null)   // 'run' | 'download' | 'restore'
   const fileRef = useRef(null)
+  const [pending, setPending] = useState(null)  // { file, info } — tiklash tasdiqlanishini kutmoqda
+  const [mode, setMode] = useState('merge')     // 'merge' | 'replace'
+  const [result, setResult] = useState(null)    // oxirgi tiklash natijasi
 
   const load = useCallback(async () => {
     setErr(null)
@@ -63,23 +67,48 @@ export default function BackupSection() {
     finally { setBusy(null) }
   }
 
-  const restore = async (e) => {
+  /* ── Tiklash: avval ZIP ichini ko'rsatamiz, keyin rejim tanlanadi ── */
+  const pickFile = async (e) => {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
-    if (!window.confirm(
-      `"${file.name}" faylidan tiklansinmi?\n\n` +
-      "• Bazada yo'q shaxslar, oilalar va eslatmalar qo'shiladi.\n" +
-      "• Mavjud ma'lumotlar o'chirilmaydi va takrorlanmaydi (ism + tug'ilgan sana bo'yicha solishtiriladi)."
+    if (!file.name.toLowerCase().endsWith('.zip')) { toast.error('ZIP fayl yuklang'); return }
+    setBusy('preview')
+    const id = toast.loading('🔍 ZIP tekshirilmoqda...')
+    try {
+      const r = await previewBackup(file)
+      toast.dismiss(id)
+      setPending({ file, info: r.data })
+      setMode('merge')
+    } catch (er) {
+      toast.error(`❌ ${er?.response?.data?.error || "ZIP ni o'qib bo'lmadi"}`, { id })
+    } finally { setBusy(null) }
+  }
+
+  const doRestore = async () => {
+    if (!pending) return
+    const { file } = pending
+    if (mode === 'replace' && !window.confirm(
+      "TO'LIQ ALMASHTIRISH" + NL2 +
+      "Bazadagi hozirgi barcha shaxslar, oilalar, eslatmalar, taklifnomalar va havolalar " +
+      "O'CHIRILADI va ZIP dagi holat bilan almashtiriladi." + NL2 +
+      "Bu amalni qaytarib bo'lmaydi. Davom etamizmi?"
     )) return
     setBusy('restore')
-    const id = toast.loading('♻️ Tiklanmoqda...')
+    const id = toast.loading(mode === 'replace' ? '♻️ Almashtirilmoqda...' : '♻️ Tiklanmoqda...')
     try {
-      const r = await importBackup(file)
+      const r = await importBackup(file, mode)
       const d = r.data
-      toast.success(`✅ Tiklandi: ${d.persons_created} yangi shaxs, ${d.families_created} oila, ${d.reminders_created} eslatma`, { id, duration: 6000 })
+      setResult(d)
+      setPending(null)
+      toast.success(
+        mode === 'replace'
+          ? `✅ Almashtirildi: ${d.persons} shaxs, ${d.rows_written} yozuv`
+          : `✅ Tiklandi: ${d.persons_created} yangi shaxs, ${d.families_created} oila, ${d.reminders_created} eslatma`,
+        { id, duration: 7000 })
+      load()
     } catch (er) {
-      toast.error(`❌ ${er?.response?.data?.error || 'Tiklashda xato'}`, { id })
+      toast.error(`❌ ${er?.response?.data?.error || 'Tiklashda xato'}`, { id, duration: 8000 })
     } finally { setBusy(null) }
   }
 
@@ -126,10 +155,113 @@ export default function BackupSection() {
           {busy === 'download' ? '⏳' : '⬇️'} ZIP yuklab olish
         </button>
         <button onClick={() => fileRef.current?.click()} disabled={!!busy} style={btn('linear-gradient(135deg,#64748b,#475569)', !!busy)}>
-          {busy === 'restore' ? '⏳' : '♻️'} ZIP dan tiklash
+          {busy === 'restore' || busy === 'preview' ? '⏳' : '♻️'} ZIP dan tiklash
         </button>
-        <input ref={fileRef} type="file" accept=".zip" style={{ display: 'none' }} onChange={restore} />
+        <input ref={fileRef} type="file" accept=".zip" style={{ display: 'none' }} onChange={pickFile} />
       </div>
+
+      {/* ── Tiklashni tasdiqlash: ZIP ichidagi ma'lumotlar ── */}
+      {pending && (
+        <div style={{ ...card, borderColor: C.accent }}>
+          <div style={{ fontSize: fs(16), fontWeight: 900, color: t.text, marginBottom: 4 }}>
+            🔍 ZIP ichida nima bor
+          </div>
+          <div style={{ fontSize: fs(13), color: t.muted, marginBottom: 12, wordBreak: 'break-all' }}>
+            {pending.file.name} · {(pending.file.size / 1048576).toFixed(2)} MB
+            {pending.info.created_at && <> · olingan: {fmtDateTime(pending.info.created_at)}</>}
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px,1fr))', gap: 10 }}>
+            {[
+              ['👥', 'Shaxs', pending.info.persons],
+              ['💍', 'Oila', pending.info.families],
+              ['⏰', 'Eslatma', pending.info.reminders],
+              ['🔑', 'Hisob', pending.info.users],
+              ['🖼️', 'Rasm', pending.info.photos],
+            ].map(([ic, label, v]) => (
+              <div key={label} style={{ background: t.sunken, borderRadius: 12, padding: '10px 12px' }}>
+                <div style={{ fontSize: fs(20), fontWeight: 900, color: t.text }}>{ic} {v ?? 0}</div>
+                <div style={{ fontSize: fs(12.5), color: t.muted, fontWeight: 600 }}>{label}</div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{
+            marginTop: 12, padding: '10px 13px', borderRadius: 12, fontSize: fs(13), lineHeight: 1.55,
+            background: pending.info.full ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)',
+            border: `1px solid ${pending.info.full ? 'rgba(16,185,129,0.35)' : 'rgba(245,158,11,0.35)'}`,
+            color: t.text,
+          }}>
+            {pending.info.full
+              ? "✅ To'liq zahira (format 3): barcha jadvallar, hisoblar, bog'lanishlar va ID lar saqlangan — baza aynan shu holatga qaytadi."
+              : "⚠️ Eski format (2): faqat shaxslar, oilalar va eslatmalar bor. Hisoblar, taklifnomalar va bog'lanishlar tiklanmaydi."}
+          </div>
+
+          {/* Rejim tanlash */}
+          <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {[
+              { v: 'merge', ic: '➕', title: "Qo'shish (xavfsiz)",
+                desc: "Bazadagi ma'lumotlar o'chirilmaydi. ZIP dagi yetishmayotgan yozuvlar qo'shiladi, mavjudlari yangilanadi." },
+              { v: 'replace', ic: '🔄', title: "To'liq almashtirish",
+                desc: "Hozirgi shajara butunlay o'chiriladi va ZIP dagi holat tiklanadi. Hisobingiz saqlanadi." },
+            ].map(o => (
+              <button key={o.v} type="button" onClick={() => setMode(o.v)} style={{
+                textAlign: 'left', padding: '11px 13px', borderRadius: 12, cursor: 'pointer',
+                border: `1.5px solid ${mode === o.v ? (o.v === 'replace' ? '#ef4444' : C.alive) : t.border}`,
+                background: mode === o.v ? (o.v === 'replace' ? 'rgba(239,68,68,0.10)' : 'rgba(16,185,129,0.10)') : t.sunken,
+                color: t.text,
+              }}>
+                <div style={{ fontSize: fs(14), fontWeight: 800 }}>
+                  {mode === o.v ? '◉' : '○'} {o.ic} {o.title}
+                </div>
+                <div style={{ fontSize: fs(12.5), color: t.muted, marginTop: 3, lineHeight: 1.5 }}>{o.desc}</div>
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
+            <button onClick={() => setPending(null)} disabled={busy === 'restore'} style={{
+              padding: '12px 18px', borderRadius: 12, cursor: 'pointer', flex: '1 1 140px',
+              border: `1.5px solid ${t.border}`, background: 'transparent', color: t.muted,
+              fontSize: fs(14), fontWeight: 800,
+            }}>Bekor qilish</button>
+            <button onClick={doRestore} disabled={busy === 'restore'}
+              style={btn(mode === 'replace'
+                ? 'linear-gradient(135deg,#dc2626,#b91c1c)'
+                : 'linear-gradient(135deg,#059669,#047857)', busy === 'restore')}>
+              {busy === 'restore' ? '⏳ Bajarilmoqda...' : (mode === 'replace' ? '🔄 Almashtirish' : "➕ Qo'shib tiklash")}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Oxirgi tiklash natijasi */}
+      {result && (
+        <div style={{ ...card, borderColor: C.alive }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+            <div style={{ flex: 1, fontSize: fs(16), fontWeight: 900, color: t.text }}>✅ Tiklash yakunlandi</div>
+            <button onClick={() => setResult(null)} style={{
+              border: 'none', background: 'transparent', color: t.muted, cursor: 'pointer', fontSize: fs(18),
+            }}>×</button>
+          </div>
+          <div style={{ fontSize: fs(13.5), color: t.muted, lineHeight: 1.7 }}>
+            Rejim: <b style={{ color: t.text }}>{result.mode === 'replace' ? "to'liq almashtirish" : "qo'shish"}</b> ·
+            format {result.format} · bazada <b style={{ color: t.text }}>{result.persons}</b> shaxs
+            {result.rows_written != null && <> · yozilgan {result.rows_written}</>}
+            {result.rows_updated ? <> · yangilangan {result.rows_updated}</> : null}
+          </div>
+          {result.counts && (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+              {Object.entries(result.counts).map(([k, v]) => (
+                <span key={k} style={{
+                  fontSize: fs(12), fontWeight: 700, padding: '4px 10px', borderRadius: 99,
+                  background: t.sunken, color: t.muted,
+                }}>{k.split('.').pop()}: {v}</span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Tarix */}
       <div style={card}>

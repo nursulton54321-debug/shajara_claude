@@ -503,9 +503,9 @@ export default function AdminReminders() {
           <>
             {/* Desktop table */}
             <div className="rem-table-wrap" style={{ background:cardBg, borderRadius:16,
-              border:`1px solid ${brd}`, overflow:'hidden',
+              border:`1px solid ${brd}`, overflowX:'auto', WebkitOverflowScrolling:'touch',
               boxShadow:'0 2px 12px rgba(0,0,0,0.06)' }}>
-              <table style={{ width:'100%', borderCollapse:'collapse' }}>
+              <table style={{ width:'100%', borderCollapse:'collapse', minWidth:880 }}>
                 <thead>
                   <tr style={{ background: isDark ? '#0f172a' : '#f8fafc',
                     borderBottom:`1px solid ${brd}` }}>

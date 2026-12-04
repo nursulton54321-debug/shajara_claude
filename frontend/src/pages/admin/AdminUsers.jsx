@@ -4,9 +4,30 @@ import toast from 'react-hot-toast'
 import { fmtDate } from '../../utils/date'
 import useThemeStore from '../../store/themeStore'
 import useAuthStore from '../../store/authStore'
+import { getRoles, listUsers, updateUserRole, deleteUser } from '../../api/users'
+import { useBreakpoints } from '../../hooks/useMediaQuery'
+
+/* Rol ko'rinishi — butun sahifada bir xil */
+const ROLE_STYLE = {
+  admin:     { icon: '🛡️', grad: 'linear-gradient(135deg,#f59e0b,#d97706)', hue: '#f59e0b' },
+  moderator: { icon: '✍️', grad: 'linear-gradient(135deg,#0ea5e9,#0284c7)', hue: '#0ea5e9' },
+  user:      { icon: '👤', grad: 'linear-gradient(135deg,#6366f1,#8b5cf6)', hue: '#6366f1' },
+}
+const roleStyle = r => ROLE_STYLE[r] || ROLE_STYLE.user
+
+/** Serverdan kelgan xato matnini o'qiladigan holga keltiradi. */
+function errText(err, fallback = 'Xatolik yuz berdi') {
+  const d = err?.response?.data
+  if (!d) return fallback
+  if (typeof d === 'string') return d
+  if (d.detail) return d.detail
+  if (d.role) return Array.isArray(d.role) ? d.role[0] : String(d.role)
+  const first = Object.values(d)[0]
+  return Array.isArray(first) ? first[0] : (first ? String(first) : fallback)
+}
 
 /* ── Yangi foydalanuvchi qo'shish modal ── */
-function AddUserModal({ onClose, onAdded, isDark }) {
+function AddUserModal({ onClose, onAdded, isDark, roles }) {
   const [form, setForm] = useState({
     first_name: '', last_name: '', username: '', password: '', role: 'user'
   })
@@ -27,20 +48,15 @@ function AddUserModal({ onClose, onAdded, isDark }) {
     setLoading(true); setError('')
     try {
       const res = await api.post('/auth/register/', form)
-      // Rol admin bo'lsa alohida patch qilamiz (register read_only)
-      if (form.role === 'admin' && res.data?.id) {
-        await api.patch(`/auth/users/${res.data.id}/`, { role: 'admin' })
+      // Register rolni o'rnatmaydi — alohida patch qilamiz
+      if (form.role !== 'user' && res.data?.id) {
+        await updateUserRole(res.data.id, form.role)
       }
       toast.success(`✅ ${form.username} qo'shildi`)
       onAdded()
       onClose()
     } catch (err) {
-      const d = err?.response?.data
-      setError(
-        typeof d === 'string' ? d
-        : d?.username?.[0] || d?.password?.[0] || d?.detail
-        || "Xatolik yuz berdi"
-      )
+      setError(errText(err))
     } finally { setLoading(false) }
   }
 
@@ -55,6 +71,7 @@ function AddUserModal({ onClose, onAdded, isDark }) {
       position:'fixed', inset:0, zIndex:99999,
       background:'rgba(0,0,0,0.55)', backdropFilter:'blur(8px)',
       display:'flex', alignItems:'center', justifyContent:'center', padding:16,
+      overflowY:'auto',
     }}>
       <div style={{
         width:'100%', maxWidth:440, background:bg, borderRadius:22,
@@ -75,7 +92,7 @@ function AddUserModal({ onClose, onAdded, isDark }) {
             }}>👤</div>
             <div>
               <div style={{ fontSize:'calc(17px * var(--fs, 1))', fontWeight:900, color:txt }}>Yangi foydalanuvchi</div>
-              <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', color:muted }}>Superadmin tomonidan qo'shiladi</div>
+              <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', color:muted }}>Admin tomonidan qo'shiladi</div>
             </div>
           </div>
           <button onClick={onClose} style={{
@@ -85,11 +102,11 @@ function AddUserModal({ onClose, onAdded, isDark }) {
         </div>
 
         <form onSubmit={submit} style={{ display:'flex', flexDirection:'column', gap:11 }}>
-          <div style={{ display:'flex', gap:10 }}>
+          <div style={{ display:'flex', gap:10, flexWrap:'wrap' }}>
             <input placeholder="Ism" value={form.first_name}
-              onChange={e => set('first_name', e.target.value)} style={inp} />
+              onChange={e => set('first_name', e.target.value)} style={{ ...inp, flex:'1 1 120px' }} />
             <input placeholder="Familiya" value={form.last_name}
-              onChange={e => set('last_name', e.target.value)} style={inp} />
+              onChange={e => set('last_name', e.target.value)} style={{ ...inp, flex:'1 1 120px' }} />
           </div>
           <input placeholder="Username *" value={form.username} required
             onChange={e => set('username', e.target.value)} style={inp} />
@@ -98,22 +115,29 @@ function AddUserModal({ onClose, onAdded, isDark }) {
             autoComplete="new-password" style={inp} />
 
           {/* Rol tanlash */}
-          <div style={{ display:'flex', gap:8 }}>
-            {[
-              { v:'user',  label:'👤 Foydalanuvchi', grad:'linear-gradient(135deg,#475569,#334155)', active:'linear-gradient(135deg,#6366f1,#4f46e5)' },
-              { v:'admin', label:'🛡️ Admin',          grad:'linear-gradient(135deg,#475569,#334155)', active:'linear-gradient(135deg,#f59e0b,#d97706)' },
-            ].map(({ v, label, grad, active }) => (
-              <button key={v} type="button" onClick={() => set('role', v)}
-                style={{
-                  flex:1, padding:'10px 0', borderRadius:11, border:'none', cursor:'pointer',
-                  background: form.role===v ? active : grad,
-                  color:'white', fontSize:'calc(12.5px * var(--fs, 1))', fontWeight:700,
-                  boxShadow: form.role===v ? '0 4px 16px rgba(99,102,241,0.35)' : 'none',
-                  transition:'all 0.18s',
-                }}>
-                {label}
-              </button>
-            ))}
+          <div style={{ display:'flex', flexDirection:'column', gap:7 }}>
+            {roles.map(r => {
+              const st = roleStyle(r.value)
+              const on = form.role === r.value
+              return (
+                <button key={r.value} type="button" onClick={() => set('role', r.value)}
+                  style={{
+                    textAlign:'left', padding:'10px 13px', borderRadius:12, cursor:'pointer',
+                    border:`1.5px solid ${on ? st.hue : brd}`,
+                    background: on ? `${st.hue}1f` : bg2,
+                    color: txt, transition:'all 0.16s',
+                  }}>
+                  <div style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:800 }}>
+                    {st.icon} {r.label}
+                  </div>
+                  {r.description && (
+                    <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:muted, marginTop:2 }}>
+                      {r.description}
+                    </div>
+                  )}
+                </button>
+              )
+            })}
           </div>
 
           {error && (
@@ -154,28 +178,57 @@ function AddUserModal({ onClose, onAdded, isDark }) {
 /* ══════════════════════════════════════════════════════════ */
 export default function AdminUsers() {
   const [users, setUsers]     = useState([])
+  const [roles, setRoles]     = useState([
+    { value:'admin', label:'Admin', description:'' },
+    { value:'moderator', label:'Moderator', description:'' },
+    { value:'user', label:'Foydalanuvchi', description:'' },
+  ])
   const [showAdd, setShowAdd] = useState(false)
+  const [saving, setSaving]   = useState(null)   // o'zgarayotgan foydalanuvchi id
+  const [q, setQ]             = useState('')
   const { isDark } = useThemeStore()
   const { user: me } = useAuthStore()
+  const { isMobile } = useBreakpoints()
 
-  const isSuperuser = me?.is_superuser
+  const load = () => listUsers().then(r => setUsers(r.data)).catch(err => toast.error(errText(err)))
 
-  const load = () => api.get('/auth/users/').then(r => setUsers(r.data))
-  useEffect(() => { load() }, [])
-
-  const toggleRole = async (u) => {
-    const newRole = u.role === 'admin' ? 'user' : 'admin'
-    if (!confirm(`"${u.username}"ni ${newRole === 'admin' ? 'Admin' : 'Foydalanuvchi'}ga o'tkazasizmi?`)) return
-    await api.patch(`/auth/users/${u.id}/`, { role: newRole })
-    toast.success("Rol o'zgartirildi")
+  useEffect(() => {
     load()
+    getRoles().then(r => { if (Array.isArray(r.data) && r.data.length) setRoles(r.data) }).catch(() => {})
+  }, [])
+
+  /** Rolni o'zgartirish mumkinmi — serverdagi himoyalar bilan bir xil mantiq. */
+  const roleLocked = (u) => {
+    if (u.id === me?.id) return "O'z rolingizni o'zgartira olmaysiz"
+    if (u.is_superuser && !me?.is_superuser) return 'Bosh adminni faqat bosh admin o\'zgartiradi'
+    return null
+  }
+
+  const changeRole = async (u, role) => {
+    if (role === u.role) return
+    const lbl = roles.find(r => r.value === role)?.label || role
+    if (!confirm(`"${u.username}" uchun rol → ${lbl}. Davom etamizmi?`)) return
+    setSaving(u.id)
+    try {
+      await updateUserRole(u.id, role)
+      toast.success(`Rol o'zgartirildi: ${lbl}`)
+      load()
+    } catch (err) {
+      toast.error(errText(err, "Rolni o'zgartirib bo'lmadi"))
+    } finally { setSaving(null) }
   }
 
   const handleDelete = async (u) => {
-    if (!confirm(`"${u.username}"ni o'chirish?`)) return
-    await api.delete(`/auth/users/${u.id}/`)
-    toast.success("O'chirildi")
-    load()
+    if (u.is_superuser) { toast.error("Bosh admin hisobini o'chirib bo'lmaydi"); return }
+    if (u.id === me?.id) { toast.error("O'z hisobingizni o'chira olmaysiz"); return }
+    if (!confirm(`"${u.username}"ni o'chirish? Bu amalni qaytarib bo'lmaydi.`)) return
+    try {
+      await deleteUser(u.id)
+      toast.success("O'chirildi")
+      load()
+    } catch (err) {
+      toast.error(errText(err, "O'chirib bo'lmadi"))
+    }
   }
 
   const bg      = isDark ? '#1e293b' : '#ffffff'
@@ -186,178 +239,263 @@ export default function AdminUsers() {
   const text3   = isDark ? '#64748b' : '#94a3b8'
   const hov     = isDark ? '#334155' : '#f8fafc'
 
+  const needle = q.trim().toLowerCase()
+  const shown = needle
+    ? users.filter(u => `${u.username} ${u.first_name||''} ${u.last_name||''} ${u.email||''}`
+        .toLowerCase().includes(needle))
+    : users
+
+  /* Rol tanlash select — jadval va kartada bir xil */
+  const RoleSelect = ({ u }) => {
+    const locked = roleLocked(u)
+    const st = roleStyle(u.role)
+    return (
+      <div style={{ display:'flex', flexDirection:'column', gap:3, minWidth:150 }}>
+        <select
+          value={u.role || 'user'}
+          disabled={!!locked || saving === u.id}
+          title={locked || 'Rolni tanlang'}
+          onChange={e => changeRole(u, e.target.value)}
+          style={{
+            width:'100%', padding:'7px 10px', borderRadius:10, cursor: locked ? 'not-allowed' : 'pointer',
+            border:`1.5px solid ${locked ? border : st.hue + '66'}`,
+            background: locked ? bgSubtle : `${st.hue}14`,
+            color: locked ? text3 : text1, fontWeight:700,
+            fontSize:'calc(12.5px * var(--fs, 1))', outline:'none',
+            opacity: saving === u.id ? 0.6 : 1,
+          }}>
+          {roles.map(r => (
+            <option key={r.value} value={r.value}>{roleStyle(r.value).icon} {r.label}</option>
+          ))}
+        </select>
+        {locked && (
+          <span style={{ fontSize:'calc(10.5px * var(--fs, 1))', color:text3 }}>🔒 {locked}</span>
+        )}
+      </div>
+    )
+  }
+
+  const Avatar = ({ u, size = 34 }) => (
+    <div style={{
+      width:size, height:size, borderRadius:'50%', flexShrink:0,
+      background: roleStyle(u.role).grad,
+      display:'flex', alignItems:'center', justifyContent:'center',
+      color:'white', fontSize:`calc(${size*0.38}px * var(--fs, 1))`, fontWeight:800,
+    }}>
+      {u.first_name?.[0] || u.username?.[0]?.toUpperCase() || '?'}
+    </div>
+  )
+
+  const fullName = u => (u.first_name || u.last_name)
+    ? `${u.first_name || ''} ${u.last_name || ''}`.trim() : '—'
+
+  const DeleteBtn = ({ u, wide }) => (
+    <button onClick={() => handleDelete(u)} disabled={u.is_superuser || u.id === me?.id}
+      title={u.is_superuser ? "Bosh adminni o'chirib bo'lmaydi" : "O'chirish"}
+      style={{
+        fontSize:'calc(12px * var(--fs, 1))', padding: wide ? '8px 14px' : '6px 12px',
+        borderRadius:9, border:'none',
+        cursor: (u.is_superuser || u.id === me?.id) ? 'not-allowed' : 'pointer',
+        opacity: (u.is_superuser || u.id === me?.id) ? 0.4 : 1,
+        background: isDark?'rgba(239,68,68,0.12)':'#fef2f2',
+        color: isDark?'#f87171':'#dc2626', fontWeight:600,
+      }}>
+      🗑 {wide ? "O'chirish" : ''}
+    </button>
+  )
+
   return (
-    <div style={{ padding:24, color:text1 }}>
+    <div style={{ padding: isMobile ? 14 : 24, color:text1 }}>
+      <style>{`
+        .au-head { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:18px; }
+        .au-stats { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap:12px; margin-top:16px; }
+        .au-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+        .au-table { width:100%; border-collapse:collapse; min-width:860px; }
+      `}</style>
+
       {showAdd && (
         <AddUserModal
           isDark={isDark}
+          roles={roles}
           onClose={() => setShowAdd(false)}
           onAdded={load}
         />
       )}
 
       {/* Header */}
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20 }}>
+      <div className="au-head">
         <div>
-          <h1 style={{ fontSize:'calc(22px * var(--fs, 1))', fontWeight:900, color:text1, margin:0 }}>👥 Foydalanuvchilar</h1>
+          <h1 style={{ fontSize:'calc(22px * var(--fs, 1))', fontWeight:900, color:text1, margin:0 }}>
+            👥 Foydalanuvchilar va rollar
+          </h1>
           <div style={{ fontSize:'calc(12.5px * var(--fs, 1))', color:text3, marginTop:3 }}>
-            Jami: {users.length} ta foydalanuvchi
+            Jami {users.length} ta hisob — rolni o'zgartirish uchun ro'yxatdan tanlang
           </div>
         </div>
 
-        {/* Faqat superuser qo'sha oladi */}
-        {isSuperuser && (
+        <div style={{ display:'flex', gap:10, flexWrap:'wrap', alignItems:'center' }}>
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="🔍 Qidirish…"
+            style={{
+              padding:'9px 13px', borderRadius:11, minWidth:170, flex:'1 1 170px',
+              border:`1.5px solid ${isDark?'#334155':'#e2e8f0'}`,
+              background:bgSubtle, color:text1, outline:'none',
+              fontSize:'calc(13px * var(--fs, 1))',
+            }} />
           <button onClick={() => setShowAdd(true)} style={{
-            display:'flex', alignItems:'center', gap:8,
             padding:'10px 18px', borderRadius:12, border:'none', cursor:'pointer',
-            background:'linear-gradient(135deg,#6366f1,#8b5cf6)',
+            background:'linear-gradient(135deg,#6366f1,#8b5cf6)', whiteSpace:'nowrap',
             color:'white', fontSize:'calc(13px * var(--fs, 1))', fontWeight:800,
             boxShadow:'0 4px 18px rgba(99,102,241,0.45)',
-            transition:'all 0.2s',
-          }}
-            onMouseEnter={e => { e.currentTarget.style.transform='translateY(-2px)'; e.currentTarget.style.boxShadow='0 8px 24px rgba(99,102,241,0.55)' }}
-            onMouseLeave={e => { e.currentTarget.style.transform='none'; e.currentTarget.style.boxShadow='0 4px 18px rgba(99,102,241,0.45)' }}>
-            ＋ Yangi foydalanuvchi
-          </button>
-        )}
+          }}>＋ Yangi foydalanuvchi</button>
+        </div>
       </div>
 
-      {/* Table */}
+      {/* Rollar izohi */}
       <div style={{
-        background:bg, borderRadius:16, border:`1px solid ${border}`,
-        overflow:'hidden', boxShadow:'0 2px 16px rgba(0,0,0,0.06)',
+        display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(230px,1fr))', gap:10, marginBottom:16,
       }}>
-        <table style={{ width:'100%', borderCollapse:'collapse', fontSize:'calc(13px * var(--fs, 1))' }}>
-          <thead>
-            <tr style={{ background:bgSubtle }}>
-              {['#','Foydalanuvchi','Email','Rol',"Qo'shilgan sana",'Amallar'].map(h => (
-                <th key={h} style={{
-                  textAlign:'left', padding:'12px 16px', fontWeight:700,
-                  color:text2, borderBottom:`1px solid ${border}`, fontSize:'calc(12px * var(--fs, 1))',
-                }}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((u, i) => (
-              <tr key={u.id}
-                style={{ borderTop: i>0 ? `1px solid ${border}` : 'none', transition:'background 0.15s' }}
-                onMouseEnter={e => e.currentTarget.style.background=hov}
-                onMouseLeave={e => e.currentTarget.style.background='transparent'}>
-
-                {/* № */}
-                <td style={{ padding:'12px 16px', color:text3, fontSize:'calc(12px * var(--fs, 1))', width:40 }}>
-                  {i + 1}
-                </td>
-
-                {/* Avatar + ism */}
-                <td style={{ padding:'12px 16px' }}>
-                  <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                    <div style={{
-                      width:34, height:34, borderRadius:'50%', flexShrink:0,
-                      background: u.role==='admin'
-                        ? 'linear-gradient(135deg,#f59e0b,#d97706)'
-                        : 'linear-gradient(135deg,#6366f1,#8b5cf6)',
-                      display:'flex', alignItems:'center', justifyContent:'center',
-                      color:'white', fontSize:'calc(13px * var(--fs, 1))', fontWeight:800,
-                    }}>
-                      {u.first_name?.[0] || u.username?.[0]?.toUpperCase() || '?'}
-                    </div>
-                    <div>
-                      <div style={{ fontWeight:700, color:text1, fontSize:'calc(13px * var(--fs, 1))' }}>
-                        {u.first_name || u.last_name
-                          ? `${u.first_name} ${u.last_name}`.trim()
-                          : '—'}
-                      </div>
-                      <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:text3 }}>@{u.username}</div>
-                    </div>
-                  </div>
-                </td>
-
-                {/* Email */}
-                <td style={{ padding:'12px 16px', color:text2 }}>{u.email || '—'}</td>
-
-                {/* Rol */}
-                <td style={{ padding:'12px 16px' }}>
-                  <span style={{
-                    fontSize:'calc(11px * var(--fs, 1))', padding:'4px 11px', borderRadius:20, fontWeight:700,
-                    background: u.role==='admin'
-                      ? (isDark?'rgba(245,158,11,0.15)':'#fef3c7')
-                      : (isDark?'#1e293b':'#f1f5f9'),
-                    color: u.role==='admin'
-                      ? (isDark?'#fbbf24':'#d97706')
-                      : text2,
-                    border: `1px solid ${u.role==='admin'
-                      ? (isDark?'rgba(245,158,11,0.3)':'#fde68a')
-                      : (isDark?'#334155':'#e2e8f0')}`,
-                  }}>
-                    {u.role==='admin' ? '🛡️ Admin' : '👤 Foydalanuvchi'}
-                  </span>
-                </td>
-
-                {/* Sana */}
-                <td style={{ padding:'12px 16px', color:text3, fontSize:'calc(12px * var(--fs, 1))' }}>
-                  {fmtDate(u.date_joined)}
-                </td>
-
-                {/* Amallar */}
-                <td style={{ padding:'12px 16px' }}>
-                  <div style={{ display:'flex', gap:6 }}>
-                    <button onClick={() => toggleRole(u)} style={{
-                      fontSize:'calc(12px * var(--fs, 1))', padding:'6px 12px', borderRadius:9, border:'none', cursor:'pointer',
-                      background: u.role==='admin'
-                        ? (isDark?'rgba(99,102,241,0.15)':'#eef2ff')
-                        : (isDark?'rgba(245,158,11,0.15)':'#fef3c7'),
-                      color: u.role==='admin'
-                        ? (isDark?'#a5b4fc':'#4f46e5')
-                        : (isDark?'#fbbf24':'#d97706'),
-                      fontWeight:600, transition:'all 0.15s',
-                    }}
-                      onMouseEnter={e => e.currentTarget.style.opacity='0.8'}
-                      onMouseLeave={e => e.currentTarget.style.opacity='1'}>
-                      {u.role==='admin' ? "↓ Userga" : "↑ Adminga"}
-                    </button>
-                    <button onClick={() => handleDelete(u)} style={{
-                      fontSize:'calc(12px * var(--fs, 1))', padding:'6px 12px', borderRadius:9, border:'none', cursor:'pointer',
-                      background: isDark?'rgba(239,68,68,0.12)':'#fef2f2',
-                      color: isDark?'#f87171':'#dc2626',
-                      fontWeight:600, transition:'all 0.15s',
-                    }}
-                      onMouseEnter={e => e.currentTarget.style.opacity='0.8'}
-                      onMouseLeave={e => e.currentTarget.style.opacity='1'}>
-                      🗑
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        {users.length === 0 && (
-          <div style={{ textAlign:'center', padding:'40px', color:text3, fontSize:'calc(13px * var(--fs, 1))' }}>
-            Foydalanuvchilar yo'q
-          </div>
-        )}
+        {roles.map(r => {
+          const st = roleStyle(r.value)
+          return (
+            <div key={r.value} style={{
+              padding:'11px 14px', borderRadius:13,
+              background: `${st.hue}14`, border:`1px solid ${st.hue}33`,
+            }}>
+              <div style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:800, color:text1 }}>
+                {st.icon} {r.label}
+                <span style={{ color:text3, fontWeight:600, marginLeft:6 }}>
+                  · {users.filter(u => (u.role||'user') === r.value).length}
+                </span>
+              </div>
+              {r.description && (
+                <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', color:text2, marginTop:3 }}>{r.description}</div>
+              )}
+            </div>
+          )
+        })}
       </div>
+
+      {/* ── Mobil: kartalar ── */}
+      {isMobile ? (
+        <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+          {shown.map(u => (
+            <div key={u.id} style={{
+              background:bg, border:`1px solid ${border}`, borderRadius:16, padding:'13px 14px',
+              display:'flex', flexDirection:'column', gap:10,
+            }}>
+              <div style={{ display:'flex', alignItems:'center', gap:11 }}>
+                <Avatar u={u} size={40} />
+                <div style={{ minWidth:0, flex:1 }}>
+                  <div style={{ fontWeight:800, fontSize:'calc(14px * var(--fs, 1))', color:text1,
+                    overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                    {fullName(u)}
+                    {u.is_superuser && <span style={{ color:'#f59e0b', marginLeft:5 }}>★</span>}
+                  </div>
+                  <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', color:text3 }}>
+                    @{u.username} {u.id === me?.id ? '· siz' : ''}
+                  </div>
+                </div>
+              </div>
+              <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', color:text2 }}>
+                {u.linked_person_name ? `🧬 ${u.linked_person_name} · ` : ''}
+                📅 {fmtDate(u.date_joined)}
+              </div>
+              <RoleSelect u={u} />
+              <DeleteBtn u={u} wide />
+            </div>
+          ))}
+        </div>
+      ) : (
+        /* ── Desktop/planshet: jadval (gorizontal scroll bilan) ── */
+        <div style={{
+          background:bg, borderRadius:16, border:`1px solid ${border}`,
+          overflow:'hidden', boxShadow:'0 2px 16px rgba(0,0,0,0.06)',
+        }}>
+          <div className="au-scroll">
+            <table className="au-table" style={{ fontSize:'calc(13px * var(--fs, 1))' }}>
+              <thead>
+                <tr style={{ background:bgSubtle }}>
+                  {['#','Foydalanuvchi','Shajaradagi shaxs','Rol',"Qo'shilgan",'Amallar'].map(h => (
+                    <th key={h} style={{
+                      textAlign:'left', padding:'12px 16px', fontWeight:700, whiteSpace:'nowrap',
+                      color:text2, borderBottom:`1px solid ${border}`, fontSize:'calc(12px * var(--fs, 1))',
+                    }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((u, i) => (
+                  <tr key={u.id}
+                    style={{ borderTop: i>0 ? `1px solid ${border}` : 'none', transition:'background 0.15s' }}
+                    onMouseEnter={e => e.currentTarget.style.background=hov}
+                    onMouseLeave={e => e.currentTarget.style.background='transparent'}>
+
+                    <td style={{ padding:'12px 16px', color:text3, fontSize:'calc(12px * var(--fs, 1))', width:40 }}>
+                      {i + 1}
+                    </td>
+
+                    <td style={{ padding:'12px 16px' }}>
+                      <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+                        <Avatar u={u} />
+                        <div>
+                          <div style={{ fontWeight:700, color:text1, fontSize:'calc(13px * var(--fs, 1))' }}>
+                            {fullName(u)}
+                            {u.is_superuser && (
+                              <span title="Bosh admin" style={{ color:'#f59e0b', marginLeft:5 }}>★</span>
+                            )}
+                            {u.id === me?.id && (
+                              <span style={{ color:text3, fontWeight:600, marginLeft:6,
+                                fontSize:'calc(11px * var(--fs, 1))' }}>(siz)</span>
+                            )}
+                          </div>
+                          <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:text3 }}>@{u.username}</div>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td style={{ padding:'12px 16px', color:text2 }}>
+                      {u.linked_person_name || '—'}
+                    </td>
+
+                    <td style={{ padding:'12px 16px' }}><RoleSelect u={u} /></td>
+
+                    <td style={{ padding:'12px 16px', color:text3, fontSize:'calc(12px * var(--fs, 1))', whiteSpace:'nowrap' }}>
+                      {fmtDate(u.date_joined)}
+                    </td>
+
+                    <td style={{ padding:'12px 16px' }}><DeleteBtn u={u} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {shown.length === 0 && (
+            <div style={{ textAlign:'center', padding:'40px', color:text3, fontSize:'calc(13px * var(--fs, 1))' }}>
+              {needle ? 'Qidiruv bo\'yicha hech narsa topilmadi' : "Foydalanuvchilar yo'q"}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Stats cards */}
       {users.length > 0 && (
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:12, marginTop:16 }}>
+        <div className="au-stats">
           {[
-            { label:'Jami', value:users.length, icon:'👥', color:'#6366f1', bg: isDark?'rgba(99,102,241,0.12)':'#eef2ff', brd: isDark?'rgba(99,102,241,0.25)':'#c7d2fe' },
-            { label:'Adminlar', value:users.filter(u=>u.role==='admin').length, icon:'🛡️', color:'#f59e0b', bg: isDark?'rgba(245,158,11,0.12)':'#fef3c7', brd: isDark?'rgba(245,158,11,0.25)':'#fde68a' },
-            { label:'Foydalanuvchilar', value:users.filter(u=>u.role==='user').length, icon:'👤', color:'#10b981', bg: isDark?'rgba(16,185,129,0.12)':'#d1fae5', brd: isDark?'rgba(16,185,129,0.25)':'#6ee7b7' },
+            { label:'Jami hisob', value:users.length, icon:'👥', hue:'#6366f1' },
+            { label:'Adminlar', value:users.filter(u=>u.role==='admin'||u.is_superuser).length, icon:'🛡️', hue:'#f59e0b' },
+            { label:'Moderatorlar', value:users.filter(u=>u.role==='moderator').length, icon:'✍️', hue:'#0ea5e9' },
+            { label:'Foydalanuvchilar', value:users.filter(u=>(u.role||'user')==='user').length, icon:'👤', hue:'#10b981' },
           ].map(s => (
             <div key={s.label} style={{
               padding:'14px 18px', borderRadius:14,
-              background:s.bg, border:`1px solid ${s.brd}`,
+              background:`${s.hue}14`, border:`1px solid ${s.hue}33`,
               display:'flex', alignItems:'center', gap:12,
             }}>
               <span style={{ fontSize:'calc(24px * var(--fs, 1))' }}>{s.icon}</span>
               <div>
-                <div style={{ fontSize:'calc(22px * var(--fs, 1))', fontWeight:900, color:s.color, lineHeight:1 }}>{s.value}</div>
-                <div style={{ fontSize:'calc(12px * var(--fs, 1))', color:s.color, fontWeight:600, opacity:0.75, marginTop:2 }}>{s.label}</div>
+                <div style={{ fontSize:'calc(22px * var(--fs, 1))', fontWeight:900, color:s.hue, lineHeight:1 }}>{s.value}</div>
+                <div style={{ fontSize:'calc(12px * var(--fs, 1))', color:s.hue, fontWeight:600, opacity:0.78, marginTop:2 }}>{s.label}</div>
               </div>
             </div>
           ))}

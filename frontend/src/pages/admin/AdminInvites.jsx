@@ -138,7 +138,8 @@ export default function AdminInvites() {
             <div>Hali invite yaratilmagan</div>
           </div>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'calc(13px * var(--fs, 1))' }}>
+          <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760, fontSize: 'calc(13px * var(--fs, 1))' }}>
             <thead>
               <tr style={{ background: 'rgba(99,102,241,0.07)' }}>
                 {['Shaxs', 'Izoh', 'Holati', 'Muddati', 'Yaratilgan', 'Havola', ''].map(h => (
@@ -209,6 +210,7 @@ export default function AdminInvites() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </div>

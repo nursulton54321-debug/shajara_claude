@@ -525,7 +525,7 @@ export default function AdminSettings() {
             padding:'28px', boxShadow: isDark
               ? '0 8px 32px rgba(0,0,0,0.35)'
               : '0 8px 32px rgba(0,0,0,0.07)',
-            maxWidth: (activeTab === 'theme' || activeTab === 'system' || activeTab === 'backup') ? 760 : 560,
+            width:'100%',
           }}>
             {renderContent()}
           </div>

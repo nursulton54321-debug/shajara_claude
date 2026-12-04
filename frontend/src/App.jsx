@@ -5,44 +5,44 @@ import api from './api/axios'
 import useAuthStore from './store/authStore'
 import PinGate from './components/PinGate'
 
-import LoginPage from './pages/LoginPage'
-import RegisterPage from './pages/RegisterPage'
+import { lazy, Suspense } from 'react'
 
-import UserLayout from './pages/user/UserLayout'
-import DashboardPage from './pages/user/DashboardPage'
-import TreePage from './pages/user/TreePage'
-import PersonsListPage from './pages/user/PersonsListPage'
-import PersonFormPage from './pages/user/PersonFormPage'
-import PersonProfilePage from './pages/user/PersonProfilePage'
-import RelationshipPage from './pages/user/RelationshipPage'
-import StatisticsPage from './pages/user/StatisticsPage'
+import AppLayout from './pages/AppLayout'
+import InstallPrompt from './components/InstallPrompt'
+import ThemeToggleFloat from './components/ThemeToggleFloat'
+import AiChatWidget from './components/AiChatWidget'
+import Onboarding from './components/Onboarding'
+import RouteFallback from './components/RouteFallback'
 
-import AdminLayout from './pages/admin/AdminLayout'
-import AdminDashboard from './pages/admin/AdminDashboard'
-import AdminPersons from './pages/admin/AdminPersons'
-import AdminUsers from './pages/admin/AdminUsers'
-import AdminSettings from './pages/admin/AdminSettings'
-import AdminReminders from './pages/admin/AdminReminders'
-import AdminStats from './pages/admin/AdminStats'
-import AdminLink from './pages/admin/AdminLink'
-import AdminAuditLog from './pages/admin/AdminAuditLog'
-import AdminInvites  from './pages/admin/AdminInvites'
+/* Sahifalar talab bo'lganda yuklanadi — birinchi ochilish tezlashadi */
+const LoginPage         = lazy(() => import('./pages/LoginPage'))
+const RegisterPage      = lazy(() => import('./pages/RegisterPage'))
+const TreePage          = lazy(() => import('./pages/user/TreePage'))
+const DashboardPage     = lazy(() => import('./pages/user/DashboardPage'))
+const PersonsListPage   = lazy(() => import('./pages/user/PersonsListPage'))
+const PersonFormPage    = lazy(() => import('./pages/user/PersonFormPage'))
+const PersonProfilePage = lazy(() => import('./pages/user/PersonProfilePage'))
+const RelationshipPage  = lazy(() => import('./pages/user/RelationshipPage'))
+const StatisticsPage    = lazy(() => import('./pages/user/StatisticsPage'))
+const MyProfilePage     = lazy(() => import('./pages/user/MyProfilePage'))
+const NotificationsPage = lazy(() => import('./pages/user/NotificationsPage'))
+const InvitePage        = lazy(() => import('./pages/InvitePage'))
+const PublicPersonPage  = lazy(() => import('./pages/PublicPersonPage'))
+const PublicTreePage    = lazy(() => import('./pages/PublicTreePage'))
 
-// 4.x pages
-import MyProfilePage      from './pages/user/MyProfilePage'
-import NotificationsPage  from './pages/user/NotificationsPage'
-import InvitePage         from './pages/InvitePage'
-import PublicPersonPage   from './pages/PublicPersonPage'
-import InstallPrompt      from './components/InstallPrompt'
-import PublicTreePage     from './pages/PublicTreePage'
-import ThemeToggleFloat   from './components/ThemeToggleFloat'
-import AiChatWidget       from './components/AiChatWidget'
-import Onboarding         from './components/Onboarding'
+const AdminPersons   = lazy(() => import('./pages/admin/AdminPersons'))
+const AdminUsers     = lazy(() => import('./pages/admin/AdminUsers'))
+const AdminSettings  = lazy(() => import('./pages/admin/AdminSettings'))
+const AdminReminders = lazy(() => import('./pages/admin/AdminReminders'))
+const AdminLink      = lazy(() => import('./pages/admin/AdminLink'))
+const AdminAuditLog  = lazy(() => import('./pages/admin/AdminAuditLog'))
+const AdminInvites   = lazy(() => import('./pages/admin/AdminInvites'))
 
-function PrivateRoute({ children, adminOnly = false }) {
-  const { user } = useAuthStore()
+function PrivateRoute({ children, adminOnly = false, editorOnly = false }) {
+  const { user, isAdmin, isEditor } = useAuthStore()
   if (!user) return <Navigate to="/login" replace />
-  if (adminOnly && user.role !== 'admin' && !user.is_superuser) return <Navigate to="/" replace />
+  if (adminOnly && !isAdmin()) return <Navigate to="/dashboard" replace />
+  if (editorOnly && !isEditor()) return <Navigate to="/dashboard" replace />
   return children
 }
 
@@ -136,6 +136,7 @@ export default function App() {
     <InstallPrompt />
     <ThemeToggleFloat />
     <AiChatWidget />
+    <Suspense fallback={<RouteFallback />}>
     <Routes>
       <Route path="/login"    element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
@@ -150,41 +151,40 @@ export default function App() {
       {/* 12 — Public shajara (token orqali, login talab qilinmaydi) */}
       <Route path="/s/:token" element={<PublicTreePage />} />
 
-      {/* Foydalanuvchi sahifalari — hamma uchun ochiq, login ixtiyoriy */}
-      <Route path="/" element={<UserLayout />}>
+      {/* Barcha sahifalar yagona layout ichida — ko'rinish hamma joyda bir xil */}
+      <Route path="/" element={<AppLayout />}>
         <Route index element={<TreePage />} />
         <Route path="dashboard" element={<DashboardPage />} />
         <Route path="tree" element={<TreePage />} />
         <Route path="persons" element={<PrivateRoute><PersonsListPage /></PrivateRoute>} />
-        <Route path="persons/add" element={<PrivateRoute><PersonFormPage /></PrivateRoute>} />
+        <Route path="persons/add" element={<PrivateRoute editorOnly><PersonFormPage /></PrivateRoute>} />
         <Route path="persons/:id" element={<PrivateRoute><PersonProfilePage /></PrivateRoute>} />
-        <Route path="persons/:id/edit" element={<PrivateRoute><PersonFormPage /></PrivateRoute>} />
+        <Route path="persons/:id/edit" element={<PrivateRoute editorOnly><PersonFormPage /></PrivateRoute>} />
         <Route path="statistics" element={<PrivateRoute><StatisticsPage /></PrivateRoute>} />
         <Route path="relationship" element={<RelationshipPage />} />
-        {/* 4.2 My Profile */}
-        <Route path="my-profile" element={<MyProfilePage />} />
-        {/* 4.4 Notifications */}
-        <Route path="notifications" element={<NotificationsPage />} />
+        <Route path="my-profile" element={<PrivateRoute><MyProfilePage /></PrivateRoute>} />
+        <Route path="notifications" element={<PrivateRoute><NotificationsPage /></PrivateRoute>} />
       </Route>
 
-      <Route path="/admin" element={<PrivateRoute><AdminLayout /></PrivateRoute>}>
-        <Route index element={<AdminDashboard />} />
+      <Route path="/admin" element={<PrivateRoute><AppLayout /></PrivateRoute>}>
+        {/* Ilgari alohida admin dashboard bor edi — endi yagona bosh sahifa */}
+        <Route index element={<Navigate to="/dashboard" replace />} />
+        <Route path="stats" element={<Navigate to="/statistics" replace />} />
         <Route path="persons" element={<AdminPersons />} />
-        <Route path="persons/add" element={<PersonFormPage isAdmin />} />
+        <Route path="persons/add" element={<PrivateRoute editorOnly><PersonFormPage isAdmin /></PrivateRoute>} />
         <Route path="persons/:id" element={<PersonProfilePage isAdmin />} />
-        <Route path="persons/:id/edit" element={<PersonFormPage isAdmin />} />
-        <Route path="link"      element={<AdminLink />} />
-        <Route path="reminders" element={<AdminReminders />} />
-        <Route path="stats"     element={<AdminStats />} />
+        <Route path="persons/:id/edit" element={<PrivateRoute editorOnly><PersonFormPage isAdmin /></PrivateRoute>} />
+        <Route path="link"      element={<PrivateRoute editorOnly><AdminLink /></PrivateRoute>} />
+        <Route path="reminders" element={<PrivateRoute editorOnly><AdminReminders /></PrivateRoute>} />
+        <Route path="invites"   element={<PrivateRoute editorOnly><AdminInvites /></PrivateRoute>} />
         <Route path="users"     element={<PrivateRoute adminOnly><AdminUsers /></PrivateRoute>} />
         <Route path="settings"  element={<PrivateRoute adminOnly><AdminSettings /></PrivateRoute>} />
         <Route path="audit"     element={<PrivateRoute adminOnly><AdminAuditLog /></PrivateRoute>} />
-        {/* 4.1 Invites */}
-        <Route path="invites"   element={<AdminInvites />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" />} />
     </Routes>
+    </Suspense>
     </PinGate>
   )
 }

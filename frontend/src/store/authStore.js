@@ -37,6 +37,23 @@ const useAuthStore = create(persist(
       return u?.role === 'admin' || u?.is_superuser === true
     },
 
+    /** Shajarani tahrirlay oladimi — admin yoki moderator. */
+    isEditor: () => {
+      const u = get().user
+      if (!u) return false
+      if (u.can_edit !== undefined) return !!u.can_edit
+      return u.role === 'admin' || u.role === 'moderator' || u.is_superuser === true
+    },
+
+    /** Saqlangan user obyekti eskirgan bo'lishi mumkin — serverdan yangilaymiz. */
+    refreshUser: async () => {
+      if (!get().user) return
+      try {
+        const res = await api.get('/auth/me/')
+        set({ user: res.data })
+      } catch { /* token yo'q yoki tarmoq yo'q — eski ma'lumot qoladi */ }
+    },
+
     restoreToken: async () => {
       if (api.defaults.headers.Authorization) return
       const refresh = localStorage.getItem('refresh') || sessionStorage.getItem('refresh')
