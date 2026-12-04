@@ -28,30 +28,38 @@ class Command(BaseCommand):
                             help='Beriladigan rol (default: admin)')
         parser.add_argument('--no-superuser', action='store_true',
                             help='is_superuser/is_staff ga tegmaydi')
+        parser.add_argument('--if-env', action='store_true',
+                            help='BOOTSTRAP_ADMIN_USERNAME yo`q bo`lsa jim chiqadi '
+                                 '(deploy vaqtida chaqirish uchun)')
+
+    def _print_users(self):
+        for u in User.objects.order_by('-is_superuser', 'role', 'username'):
+            flags = []
+            if u.is_superuser:
+                flags.append('superuser')
+            if u.is_staff:
+                flags.append('staff')
+            self.stdout.write(
+                f"{u.id:>4}  {u.username:<20} role={u.role:<10} "
+                f"{u.role_label:<14} {' '.join(flags)}"
+            )
 
     def handle(self, *args, **opts):
-        if opts['list']:
-            for u in User.objects.order_by('-is_superuser', 'role', 'username'):
-                flags = []
-                if u.is_superuser:
-                    flags.append('superuser')
-                if u.is_staff:
-                    flags.append('staff')
-                self.stdout.write(
-                    f"{u.id:>4}  {u.username:<20} role={u.role:<10} "
-                    f"{u.role_label:<14} {' '.join(flags)}"
-                )
+        env_name = os.environ.get('BOOTSTRAP_ADMIN_USERNAME')
+        if opts['if_env'] and not env_name:
             return
 
-        username = (opts['username']
-                    or os.environ.get('BOOTSTRAP_ADMIN_USERNAME')
-                    or 'admin')
+        if opts['list']:
+            self._print_users()
+            return
+
+        username = opts['username'] or env_name or 'admin'
         try:
             user = User.objects.get(username=username)
         except User.DoesNotExist:
             self.stderr.write(self.style.ERROR(
-                f"'{username}' topilmadi. Mavjud hisoblar uchun: "
-                f"python manage.py make_admin --list"))
+                f"[make_admin] '{username}' topilmadi. Mavjud hisoblar:"))
+            self._print_users()
             return
 
         before = f"role={user.role}, superuser={user.is_superuser}"
@@ -64,8 +72,8 @@ class Command(BaseCommand):
         user.save(update_fields=fields)
 
         self.stdout.write(self.style.SUCCESS(
-            f"✅ {user.username}: {before}  →  role={user.role}, "
+            f"[make_admin] {user.username}: {before}  ->  role={user.role}, "
             f"superuser={user.is_superuser}  ({user.role_label})"))
         self.stdout.write(
-            "Saytda chiqib, qaytadan kiring — yon panelda Boshqaruv va "
+            "Saytda chiqib, qaytadan kiring - yon panelda Boshqaruv va "
             "Administrator bo'limlari paydo bo'ladi.")

@@ -17,13 +17,25 @@ errorlog = "-"
 loglevel = "info"
 
 
-def on_starting(server):
-    """Har deploy/restart da migration avtomatik qo'llanadi."""
+def _run(label, *args):
+    """manage.py buyrug'ini ishga tushirib, natijasini logga yozadi."""
     import subprocess, sys
     result = subprocess.run(
-        [sys.executable, "manage.py", "migrate", "--no-input"],
+        [sys.executable, "manage.py", *args],
         capture_output=True, text=True
     )
-    print("[gunicorn] migrate stdout:", result.stdout)
-    if result.returncode != 0:
-        print("[gunicorn] migrate stderr:", result.stderr)
+    if result.stdout:
+        print(f"[gunicorn] {label} stdout:", result.stdout)
+    if result.returncode != 0 and result.stderr:
+        print(f"[gunicorn] {label} stderr:", result.stderr)
+    return result.returncode
+
+
+def on_starting(server):
+    """Har deploy/restart da migration avtomatik qo'llanadi."""
+    _run("migrate", "migrate", "--no-input")
+
+    # BOOTSTRAP_ADMIN_USERNAME qo'yilgan bo'lsa — o'sha hisob admin qilinadi.
+    # Env o'zgaruvchisi yo'q bo'lsa hech narsa qilmaydi.
+    if os.environ.get("BOOTSTRAP_ADMIN_USERNAME"):
+        _run("make_admin", "make_admin", "--if-env")
