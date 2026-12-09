@@ -179,6 +179,31 @@ export function Donut({ data, centerLabel = 'jami', height = 210 }) {
   )
 }
 
+/**
+ * Ustun ichidagi raqam — to'plamli (stacked) diagrammalar uchun.
+ *
+ * Faqat umumiy yig'indini ko'rsatish yetarli emas: foydalanuvchi har bir
+ * bo'lakda nechta ekanini ham bilishi kerak. Bo'lak juda kichik bo'lsa
+ * raqam chizilmaydi (o'qib bo'lmaydi va ustma-ust tushadi).
+ */
+export function SegLabel(props) {
+  const { x, y, width, height, value } = props
+  // Yosh piramidasida erkaklar manfiy qiymat bilan chiziladi — belgisiz ko'rsatamiz
+  const shown = Math.abs(value || 0)
+  if (!shown) return null
+  const w = Math.abs(width || 0)
+  const h = Math.abs(height || 0)
+  const size = Math.min(13, Math.max(10, Math.min(w, h) * 0.55))
+  if (w < 16 || h < 14) return null
+  return (
+    <text x={x + w / 2} y={y + h / 2} fill="#ffffff" fontSize={size} fontWeight={800}
+      textAnchor="middle" dominantBaseline="central"
+      style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,0.35)', strokeWidth: 2.5 }}>
+      {shown}
+    </text>
+  )
+}
+
 /** Bo'sh holat */
 export function EmptyState({ icon = '📭', title, text, action }) {
   const t = useChartTheme()

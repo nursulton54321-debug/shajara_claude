@@ -7,11 +7,14 @@ class ReminderListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         qs = Reminder.objects.select_related('person').all()
+        person      = self.request.query_params.get('person')
         type_filter = self.request.query_params.get('type')
         month       = self.request.query_params.get('month')
         year        = self.request.query_params.get('year')
         active      = self.request.query_params.get('active')
 
+        if person:
+            qs = qs.filter(person_id=person)
         if type_filter:
             qs = qs.filter(type=type_filter)
         if month:

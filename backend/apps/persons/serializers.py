@@ -79,7 +79,7 @@ class PersonShortSerializer(serializers.ModelSerializer):
     class Meta:
         model  = Person
         fields = ['id', 'full_name', 'gender', 'birth_date', 'death_date',
-                  'deceased', 'age', 'age_would_be', 'photo', 'photo_url', 'child_number',
+                  'deceased', 'age', 'age_would_be', 'photo', 'photo_url', 'avatar', 'child_number',
                   'father_id', 'mother_id', 'birth_place', 'phone', 'families']
 
     def get_photo_url(self, obj):
@@ -287,7 +287,7 @@ class PersonTreeSerializer(serializers.ModelSerializer):
     class Meta:
         model  = Person
         fields = ['id', 'full_name', 'gender', 'birth_date', 'death_date',
-                  'deceased', 'is_deceased', 'photo_url', 'father_id', 'mother_id',
+                  'deceased', 'is_deceased', 'photo_url', 'avatar', 'father_id', 'mother_id',
                   'child_number', 'families']
 
     def get_photo_url(self, obj):
@@ -399,7 +399,7 @@ class PublicPersonSerializer(serializers.ModelSerializer):
     class Meta:
         model  = Person
         fields = ['id', 'full_name', 'gender', 'birth_date', 'death_date',
-                  'birth_place', 'age', 'is_deceased', 'photo_url',
+                  'birth_place', 'age', 'is_deceased', 'photo_url', 'avatar',
                   'slug', 'relatives']
 
     def get_photo_url(self, obj):
@@ -411,20 +411,24 @@ class PublicPersonSerializer(serializers.ModelSerializer):
         if obj.father:
             result.append({'role': 'Otasi',  'id': obj.father.pk, 'name': obj.father.full_name,
                            'slug': obj.father.slug, 'photo': _photo_url(obj.father, request),
-                           'gender': obj.father.gender})
+                           'gender': obj.father.gender, 'avatar': obj.father.avatar,
+                           'birth_date': obj.father.birth_date, 'death_date': obj.father.death_date})
         if obj.mother:
             result.append({'role': 'Onasi',  'id': obj.mother.pk, 'name': obj.mother.full_name,
                            'slug': obj.mother.slug, 'photo': _photo_url(obj.mother, request),
-                           'gender': obj.mother.gender})
+                           'gender': obj.mother.gender, 'avatar': obj.mother.avatar,
+                           'birth_date': obj.mother.birth_date, 'death_date': obj.mother.death_date})
         from django.db.models import Q
         for p in Person.objects.filter(Q(father=obj) | Q(mother=obj))[:10]:
             result.append({'role': 'Farzand', 'id': p.pk, 'name': p.full_name,
                            'slug': p.slug, 'photo': _photo_url(p, request),
-                           'gender': p.gender})
+                           'gender': p.gender, 'avatar': p.avatar,
+                           'birth_date': p.birth_date, 'death_date': p.death_date})
         from .models import Family
         for fam in Family.objects.filter(Q(husband=obj) | Q(wife=obj), is_active=True)[:5]:
             partner = fam.wife if fam.husband_id == obj.pk else fam.husband
             result.append({'role': "Turmush o'rtog'i", 'id': partner.pk, 'name': partner.full_name,
                            'slug': partner.slug, 'photo': _photo_url(partner, request),
-                           'gender': partner.gender})
+                           'gender': partner.gender, 'avatar': partner.avatar,
+                           'birth_date': partner.birth_date, 'death_date': partner.death_date})
         return result

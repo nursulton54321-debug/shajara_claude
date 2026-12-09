@@ -22,6 +22,9 @@ class Person(models.Model):
     birth_place = models.CharField(max_length=200, blank=True, help_text="Tug'ilgan joy (viloyat, shahar)")
 
     photo = models.ImageField(upload_to='photos/', null=True, blank=True)
+    # Rasm bo'lmaganda ko'rsatiladigan ikonka. Bo'sh bo'lsa — jins bo'yicha
+    # avtomatik tanlanadi. Qiymatlar frontenddagi AVATARS ro'yxatiga mos.
+    avatar = models.CharField(max_length=20, blank=True, default='')
     photo_url = models.URLField(blank=True, default='')  # ImageKit CDN URL
     phone = models.CharField(max_length=20, blank=True)
 

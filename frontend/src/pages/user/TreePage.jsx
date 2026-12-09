@@ -19,6 +19,7 @@ import toast from 'react-hot-toast'
 import { fmtDate as globalFmtDate } from '../../utils/date'
 import AnimCount from '../../components/AnimCount'
 import AuthModal from '../../components/AuthModal'
+import { personIcon } from '../../utils/avatar'
 
 // ── Node position persistence (localStorage) ──────────────────
 const POS_KEY = 'shajara_node_positions'
@@ -26,8 +27,8 @@ const loadSavedPos = () => { try { return JSON.parse(localStorage.getItem(POS_KE
 const savePosToLS  = (pos) => { try { localStorage.setItem(POS_KEY, JSON.stringify(pos)) } catch {} }
 
 // ── Constants ─────────────────────────────────────────────────
-const PW          = 210
-const PH          = 88
+const PW          = 252   // keng: ism, familiya va otasining ismi to'liq sig'adi
+const PH          = 96    // ism ikki qatorga chiqishi mumkin
 const CW          = 28
 const RANK_SEP    = 18
 const NODE_SEP    = 16
@@ -216,7 +217,7 @@ function PersonNode({ data }) {
               }}>
                 {data.photo_url
                   ? <img src={data.photo_url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-                  : <span>{male ? '👨' : '👩'}</span>}
+                  : <span>{personIcon(data)}</span>}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{
@@ -423,7 +424,7 @@ function PersonNode({ data }) {
           }}>
             {data.photo_url
               ? <img src={data.photo_url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-              : <span>{male ? '👨' : '👩'}</span>}
+              : <span>{personIcon(data)}</span>}
           </div>
           {dead && (
             <div style={{
@@ -440,18 +441,20 @@ function PersonNode({ data }) {
         <div style={{ flex: 1, minWidth: 0, paddingRight: 10, position: 'relative', zIndex: 1 }}>
           {/* Last name */}
           <div style={{
-            fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase',
+            fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 700, letterSpacing: '0.03em', textTransform: 'uppercase',
             color: showGray ? (isDark ? '#64748b' : '#94a3b8') : accent2,
-            lineHeight: 1, marginBottom: 2,
+            lineHeight: 1.1, marginBottom: 2,
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
           }}>{lastName}</div>
           {/* First name */}
           {firstName && (
-            <div style={{
-              fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 700,
+            <div title={data.full_name} style={{
+              fontSize: 'calc(11.5px * var(--fs, 1))', fontWeight: 700,
               color: isDark ? '#e2e8f0' : '#1e293b',
-              lineHeight: 1.2, marginBottom: 4,
-              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+              lineHeight: 1.18, marginBottom: 4,
+              // Ism va otasining ismi to'liq ko'rinsin: kerak bo'lsa ikki qator
+              display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
+              overflow: 'hidden', wordBreak: 'break-word',
             }}>{firstName}</div>
           )}
           {/* Age / death info */}
@@ -1524,7 +1527,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                 ? <span style={{ fontSize:'calc(28px * var(--fs, 1))', opacity:0.6 }}>⏳</span>
                 : detail?.photo_url
                   ? <img src={detail.photo_url} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
-                  : <span>{male ? '👨' : '👩'}</span>}
+                  : <span>{personIcon(data)}</span>}
             </div>
 
             {/* Name / badges */}
@@ -2175,7 +2178,7 @@ function MobileListView({ rawPersons, onPersonClick, toolbarSearch = '', user })
                     position:'relative' }}>
                     {p.photo_url
                       ? <img src={p.photo_url} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt=""/>
-                      : <span>{male ? '👨' : '👩'}</span>}
+                      : <span>{personIcon(data)}</span>}
                     {dead && (
                       <div style={{ position:'absolute', top:-4, right:-4, width:16, height:16,
                         borderRadius:'50%', background:'#6b7280', border:'2px solid white',

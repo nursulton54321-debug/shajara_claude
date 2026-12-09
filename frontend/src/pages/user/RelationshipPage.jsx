@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getPersons, aiExplain } from '../../api/persons'
 import useThemeStore from '../../store/themeStore'
+import { personIcon } from '../../utils/avatar'
 
 // ─── Yordamchi funksiyalar ────────────────────────────────────
 
@@ -255,7 +256,7 @@ function PersonCard({ person, label, accent, onClick, selected }) {
       }}>
         {person.photo_url || person.photo
           ? <img src={person.photo_url || person.photo} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-          : <span>{male ? '👨' : '👩'}</span>}
+          : <span>{personIcon(person)}</span>}
       </div>
       <div style={{ fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#f1f5f9' : '#1e293b', lineHeight: 1.2, marginBottom: 2 }}>
         {person.full_name?.split(' ').slice(0, 2).join(' ')}
@@ -341,7 +342,7 @@ function SearchInput({ label, selectedId, selectedPerson, onSelect, accent }) {
               display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(14px * var(--fs, 1))' }}>
               {selected.photo_url || selected.photo
                 ? <img src={selected.photo_url || selected.photo} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-                : <span>{selected.gender === 'male' ? '👨' : '👩'}</span>}
+                : <span>{personIcon(selected)}</span>}
             </div>
             <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
               <div style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#f1f5f9' : '#0f172a',
@@ -418,7 +419,7 @@ function SearchInput({ label, selectedId, selectedPerson, onSelect, accent }) {
                   display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(16px * var(--fs, 1))' }}>
                   {p.photo_url || p.photo
                     ? <img src={p.photo_url || p.photo} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-                    : <span>{p.gender === 'male' ? '👨' : '👩'}</span>}
+                    : <span>{personIcon(p)}</span>}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 600, color: isDark ? '#f1f5f9' : '#0f172a',
@@ -1009,7 +1010,7 @@ export default function RelationshipPage() {
                               }}>
                                 {p.photo_url || p.photo
                                   ? <img src={p.photo_url || p.photo} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-                                  : <span>{male ? '👨' : '👩'}</span>}
+                                  : <span>{personIcon(person)}</span>}
                               </div>
 
                               {/* Name */}

@@ -8,6 +8,8 @@ import { validatePersonForm, parseApiError } from '../../utils/errorMessages'
 import { guessGender, genderLabel } from '../../utils/genderGuess'
 import ConfirmModal from '../../components/ConfirmModal'
 import AuthModal from '../../components/AuthModal'
+import { avatarChoices, personIcon } from '../../utils/avatar'
+import LifeEventsEditor from '../../components/LifeEventsEditor'
 
 // ── O'zbek viloyatlari va shaharlari ─────────────────────────────
 const PLACES = [
@@ -121,7 +123,7 @@ export default function PersonFormPage() {
     first_name: '', last_name: '', middle_name: '',
     gender: '', child_number: '',
     birth_date: '', death_date: '', deceased: false,
-    phone: '', birth_place: '', father: '', mother: '',
+    phone: '', birth_place: '', father: '', mother: '', avatar: '',
   })
   const [families, setFamilies]       = useState([])
   const [showFamForm, setShowFamForm] = useState(false)
@@ -129,6 +131,7 @@ export default function PersonFormPage() {
   const [famLoading, setFamLoading]   = useState(false)
   // Yangi shaxs uchun: create-da turmush o'rtog'i
   const [newSpouse, setNewSpouse] = useState({ partner: '', wedding_date: '' })
+  const eventsRef = useRef(null)
   const [photo, setPhoto] = useState(null)
   const [photoPreview, setPhotoPreview] = useState(null)
   const [uploadPct, setUploadPct] = useState(0)
@@ -199,6 +202,7 @@ export default function PersonFormPage() {
           birth_place: d.birth_place||'',
           father: d.father != null ? String(d.father) : '',
           mother: d.mother != null ? String(d.mother) : '',
+          avatar: d.avatar || '',
         })
         if (d.photo) setPhotoPreview(d.photo)
       })
@@ -383,6 +387,7 @@ export default function PersonFormPage() {
         if (form.child_number)  fd.append('child_number',  form.child_number)
         fd.append('father', form.father)
         fd.append('mother', form.mother)
+        fd.append('avatar', form.avatar || '')
         fd.append('photo', photo)
         const progressConfig = {
           onUploadProgress: e => setUploadPct(Math.round((e.loaded * 100) / (e.total || 1)))
@@ -405,9 +410,15 @@ export default function PersonFormPage() {
           child_number: form.child_number ? parseInt(form.child_number) : null,
           father:       form.father !== '' ? parseInt(form.father) : null,
           mother:       form.mother !== '' ? parseInt(form.mother) : null,
+          avatar:       form.avatar || '',
         }
         if (isEdit) await updatePersonJSON(id, payload)
         else { const res = await createPersonJSON(payload); savedId = res.data.id }
+      }
+
+      // Yangi shaxs: saqlanmagan hayot voqealarini endi yozamiz
+      if (savedId && eventsRef.current?.hasDraft?.()) {
+        await eventsRef.current.flush(savedId)
       }
 
       // ── Yangi shaxs uchun: turmush o'rtog'i bog'lash ─────────────
@@ -597,7 +608,7 @@ export default function PersonFormPage() {
               🗑️ O'chirish
             </button>
           )}
-          <button type="button" onClick={() => { setForm({ first_name:'',last_name:'',middle_name:'',gender:'',child_number:'',birth_date:'',death_date:'',phone:'',birth_place:'',father:'',mother:'' }); setPhotoPreview(null); setPhoto(null); setNewSpouse({ partner:'', wedding_date:'' }) }}
+          <button type="button" onClick={() => { setForm({ first_name:'',last_name:'',middle_name:'',gender:'',child_number:'',birth_date:'',death_date:'',phone:'',birth_place:'',father:'',mother:'',avatar:'' }); setPhotoPreview(null); setPhoto(null); setNewSpouse({ partner:'', wedding_date:'' }) }}
             className="btn btn-ghost text-sm pf-btn-clear">
             🔄 Tozalash
           </button>
@@ -855,7 +866,7 @@ export default function PersonFormPage() {
               {photoPreview
                 ? <img src={photoPreview} className="w-full h-full object-cover" alt="" />
                 : <div className="text-center p-3">
-                    <div className="text-4xl">{form.gender === 'male' ? '👨' : form.gender === 'female' ? '👩' : '👤'}</div>
+                    <div className="text-4xl">{form.gender ? personIcon(form) : '👤'}</div>
                     <div className="text-xs text-gray-400 mt-1">Rasm yuklash</div>
                   </div>
               }
@@ -872,6 +883,41 @@ export default function PersonFormPage() {
           {photoPreview && (
             <button type="button" onClick={() => { setPhoto(null); setPhotoPreview(null); setUploadPct(0) }}
               className="text-xs text-red-400 hover:text-red-600">✕ Rasmni o'chirish</button>
+          )}
+
+          {/* Rasm yo'q bo'lsa — ikonka tanlash */}
+          {!photoPreview && (
+            <div style={{ width: '100%', marginTop: 10 }}>
+              <div style={{ fontSize: 'calc(11px * var(--fs,1))', fontWeight: 700, color: '#94a3b8',
+                textAlign: 'center', marginBottom: 6 }}>
+                Rasm o'rniga ikonka
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 5 }}>
+                <button type="button" title="Jins bo'yicha avtomatik"
+                  onClick={() => setForm(f => ({ ...f, avatar: '' }))}
+                  style={{
+                    gridColumn: 'span 5', padding: '5px 8px', borderRadius: 9, cursor: 'pointer',
+                    fontSize: 'calc(11px * var(--fs,1))', fontWeight: 700,
+                    border: `1.5px solid ${form.avatar ? '#e2e8f0' : '#6366f1'}`,
+                    background: form.avatar ? 'transparent' : '#6366f118',
+                    color: form.avatar ? '#94a3b8' : '#6366f1',
+                  }}>
+                  ✨ Avtomatik
+                </button>
+                {avatarChoices(form.gender).map(a => (
+                  <button key={a.id} type="button" title={a.label}
+                    onClick={() => setForm(f => ({ ...f, avatar: a.id }))}
+                    style={{
+                      aspectRatio: '1', borderRadius: 10, cursor: 'pointer',
+                      fontSize: 'calc(19px * var(--fs,1))', lineHeight: 1,
+                      border: `2px solid ${form.avatar === a.id ? '#6366f1' : 'transparent'}`,
+                      background: form.avatar === a.id ? '#6366f118' : '#f1f5f9',
+                    }}>
+                    {a.icon}
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
 
 
@@ -1230,6 +1276,19 @@ export default function PersonFormPage() {
               )}
             </div>
           )}
+
+          {/* ── HAYOT VOQEALARI ───────────────────────────── */}
+          <div className="pf-section-title flex items-center gap-2" style={{
+            fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 800, letterSpacing: '0.04em',
+            color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', marginTop: 4,
+          }}>
+            <span>🗓️ HAYOT VOQEALARI</span>
+          </div>
+          <div style={{ fontSize: 'calc(12.5px * var(--fs, 1))', color: isDark ? '#94a3b8' : '#64748b', marginTop: -6 }}>
+            Maktab, o‘qish, ish, harbiy xizmat, haj, mukofot va boshqa sanalar —
+            shaxs sahifasidagi “Hayot tarixi” tasmasida ko‘rinadi.
+          </div>
+          <LifeEventsEditor ref={eventsRef} personId={isEdit ? parseInt(id) : null} />
 
           {/* Hints */}
           <div className="grid grid-cols-2 gap-3 p-3 rounded-xl pf-hints" style={{

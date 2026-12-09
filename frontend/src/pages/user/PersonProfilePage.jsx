@@ -5,6 +5,7 @@ import { getPerson } from '../../api/persons'
 import toast from 'react-hot-toast'
 import useThemeStore from '../../store/themeStore'
 import { fmtDate } from '../../utils/date'
+import { personIcon } from '../../utils/avatar'
 
 // ── Helpers ────────────────────────────────────────────────────
 const calcAge = (birth, death) => {
@@ -14,7 +15,7 @@ const calcAge = (birth, death) => {
 }
 
 // ── Mini person card (oila a'zolari uchun) ─────────────────────
-function FamilyCard({ id, name, gender, birthDate, deathDate, photo, role, basePath, onClick }) {
+function FamilyCard({ id, name, gender, birthDate, deathDate, photo, avatar, role, basePath, onClick }) {
   if (!id && !name) return null
   const male = gender === 'male'
   const dead = !!deathDate
@@ -48,7 +49,7 @@ function FamilyCard({ id, name, gender, birthDate, deathDate, photo, role, baseP
       }}>
         {photo
           ? <img src={photo} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-          : <span>{male ? '👨' : '👩'}</span>}
+          : <span>{personIcon({ gender, avatar, birth_date: birthDate, death_date: deathDate })}</span>}
       </div>
 
       {/* Info */}
@@ -157,7 +158,7 @@ function SectionTitle({ icon, title, count }) {
 }
 
 // ── MiniPersonBox ──────────────────────────────────────────────
-function MiniPersonBox({ id, name, gender, photo, role, isCenter, onClick }) {
+function MiniPersonBox({ id, name, gender, photo, avatar, birthDate, deathDate, role, isCenter, onClick }) {
   if (!name && !id) return <div style={{ width: 76 }} />
   const male   = gender === 'male'
   const accent = male ? '#6366f1' : '#ec4899'
@@ -186,7 +187,7 @@ function MiniPersonBox({ id, name, gender, photo, role, isCenter, onClick }) {
       }}>
         {photo
           ? <img src={photo} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
-          : <span>{male ? '👨' : '👩'}</span>}
+          : <span>{personIcon({ gender, avatar, birth_date: birthDate, death_date: deathDate })}</span>}
       </div>
       <div style={{ textAlign:'center' }}>
         {role && (
@@ -646,7 +647,7 @@ export default function PersonProfilePage() {
                     >🔍</span>
                   </div>
                 </>
-              : <span>{male ? '👨' : '👩'}</span>}
+              : <span>{personIcon(person)}</span>}
           </div>
 
           {/* Meta */}

@@ -911,3 +911,54 @@ class BackupSizeTests(TransactionTestCase):
         # rasm hali ham ochiladigan bo'lishi kerak
         with PILImage.open(_io.BytesIO(ichida)) as out:
             self.assertLessEqual(max(out.size), 800)
+
+
+class LifeEventsApiTests(TestCase):
+    """Hayot voqealari: shaxs bo'yicha filtr va shaxs sahifasida ko'rinishi."""
+
+    def setUp(self):
+        from apps.persons.models import Person
+        from apps.users.models import User
+        self.u = User.objects.create_user('voqea', password='x', role='admin')
+        self.p = Person.objects.create(first_name='Ali', last_name='V', gender='male')
+        self.q = Person.objects.create(first_name='Vali', last_name='V', gender='male')
+
+    def test_reminders_can_be_filtered_by_person(self):
+        from rest_framework.test import APIClient
+        from apps.persons.models import Reminder
+        Reminder.objects.create(person=self.p, type='school_start', date='1995-09-01')
+        Reminder.objects.create(person=self.q, type='hajj', date='2010-05-05')
+
+        c = APIClient()
+        c.force_authenticate(self.u)
+        res = c.get(f'/api/persons/reminders/?person={self.p.id}')
+        self.assertEqual(res.status_code, 200)
+        rows = res.json()
+        rows = rows['results'] if isinstance(rows, dict) else rows
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['type'], 'school_start')
+
+    def test_event_appears_on_person_detail(self):
+        from rest_framework.test import APIClient
+        from apps.persons.models import Reminder
+        Reminder.objects.create(person=self.p, type='award', date='2020-03-08',
+                                note='Fidokorona mehnati uchun', is_active=True)
+        c = APIClient()
+        c.force_authenticate(self.u)
+        res = c.get(f'/api/persons/{self.p.id}/')
+        self.assertEqual(res.status_code, 200)
+        types = [r['type'] for r in res.json()['reminders']]
+        self.assertIn('award', types)
+
+    def test_avatar_is_saved_and_returned(self):
+        from rest_framework.test import APIClient
+        c = APIClient()
+        c.force_authenticate(self.u)
+        res = c.patch(f'/api/persons/{self.p.id}/', {'avatar': 'elder_m'}, format='json')
+        self.assertEqual(res.status_code, 200, res.content[:200])
+        self.assertEqual(res.json()['avatar'], 'elder_m')
+        res2 = c.get('/api/persons/')
+        rows = res2.json()
+        rows = rows['results'] if isinstance(rows, dict) else rows
+        me = next(r for r in rows if r['id'] == self.p.id)
+        self.assertEqual(me['avatar'], 'elder_m')

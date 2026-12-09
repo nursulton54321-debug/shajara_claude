@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getPublicTree } from '../api/persons'
+import { personIcon } from '../utils/avatar'
 
 // ── Mini person card for public view ─────────────────────────────
 function PersonCard({ p }) {
@@ -28,7 +29,7 @@ function PersonCard({ p }) {
       }}>
         {p.photo_url
           ? <img src={p.photo_url} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
-          : <span>{male ? '👨' : '👩'}</span>}
+          : <span>{personIcon(p)}</span>}
       </div>
 
       {/* Info */}

@@ -8,8 +8,10 @@ import logger from '../../utils/logger'
 import ErrorCard from '../../components/ErrorCard'
 import AnimCount from '../../components/AnimCount'
 import LeafletMap from '../../components/charts/LeafletMap'
-import { fs, C, useChartTheme, Panel, KpiTile, ChartTip, LegendRow, Donut, EmptyState } from '../../components/charts/ChartKit'
+import { fs, C, useChartTheme, Panel, KpiTile, ChartTip, LegendRow, Donut, EmptyState , SegLabel } from '../../components/charts/ChartKit'
 import { calcAge, getCoords, getPlaceLabel, computeGenerations } from '../../utils/familyStats'
+import { personIcon } from '../../utils/avatar'
+import BirthdayBoard from '../../components/charts/BirthdayBoard'
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, LabelList, CartesianGrid,
   AreaChart, Area, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
@@ -150,6 +152,8 @@ export default function StatisticsPage() {
           male: persons.filter(p => p.gender === 'male' && p.birth_date && Math.floor(+p.birth_date.slice(0, 4) / 10) * 10 === d).length,
           female: persons.filter(p => p.gender === 'female' && p.birth_date && Math.floor(+p.birth_date.slice(0, 4) / 10) * 10 === d).length,
         })
+        const last = decades[decades.length - 1]
+        last.total = last.male + last.female
       }
       let acc = 0
       growth = decades.map(d => {
@@ -195,7 +199,14 @@ export default function StatisticsPage() {
 
     // Tug'ilgan kunlar
     const upcoming = alive.filter(p => p.birth_date)
-      .map(p => ({ ...p, daysUntil: daysUntil(p.birth_date), turns: (calcAge(p.birth_date, null) ?? 0) + (daysUntil(p.birth_date) === 0 ? 0 : 1) }))
+      .map(p => ({
+        ...p,
+        gen: genMap[p.id] || 1,
+        age: calcAge(p.birth_date, null) ?? 0,
+        month: +p.birth_date.slice(5, 7),
+        daysUntil: daysUntil(p.birth_date),
+        turns: (calcAge(p.birth_date, null) ?? 0) + (daysUntil(p.birth_date) === 0 ? 0 : 1),
+      }))
       .sort((a, b) => a.daysUntil - b.daysUntil)
 
     return {
@@ -205,7 +216,7 @@ export default function StatisticsPage() {
       pyramidData, lifeBuckets, lifespans, longestLived, lifeM, lifeF, avgLife: avg(lifespans.map(x => x.a)),
       avgAge: avg(aliveAges), aliveAgesCount: aliveAges.length, oldest, youngest,
       decades, growth, months, topMonth, weddingData,
-      places, mapPersons, placeData, upcoming,
+      places, mapPersons, placeData, upcoming, genMap,
       withBirthCount: years.length,
     }
   }, [persons])
@@ -371,8 +382,11 @@ export default function StatisticsPage() {
                       <XAxis type="number" allowDecimals={false} {...axis} />
                       <YAxis type="category" dataKey="name" width={84} {...axis} tick={{ ...axis.tick, fontWeight: 700, fill: t.text }} />
                       <Tooltip cursor={cursor} content={<ChartTip />} />
-                      <Bar dataKey="male" name="Erkak" stackId="g" fill={C.male} stroke={t.surface} strokeWidth={2} />
+                      <Bar dataKey="male" name="Erkak" stackId="g" fill={C.male} stroke={t.surface} strokeWidth={2}>
+                        <LabelList dataKey="male" content={<SegLabel />} />
+                      </Bar>
                       <Bar dataKey="female" name="Ayol" stackId="g" fill={C.female} stroke={t.surface} strokeWidth={2} radius={[0, 6, 6, 0]}>
+                        <LabelList dataKey="female" content={<SegLabel />} />
                         <LabelList dataKey="total" position="right" style={{ fontSize: t.tick, fontWeight: 800, fill: t.text }} />
                       </Bar>
                     </BarChart>
@@ -397,7 +411,7 @@ export default function StatisticsPage() {
                         <span style={{ fontSize: fs(28) }}>{f.i}</span>
                         <div style={{ minWidth: 0 }}>
                           <div style={{ fontSize: fs(12.5), color: t.muted, fontWeight: 700 }}>{f.k}</div>
-                          <div style={{ fontSize: fs(15.5), color: t.text, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.v}</div>
+                          <div style={{ fontSize: fs(15.5), color: t.text, fontWeight: 800, lineHeight: 1.25, wordBreak: 'break-word' }}>{f.v}</div>
                           <div style={{ fontSize: fs(13), color: t.muted }}>{f.s}</div>
                         </div>
                       </div>
@@ -417,8 +431,11 @@ export default function StatisticsPage() {
                       <XAxis dataKey="name" {...axis} tick={{ ...axis.tick, fontWeight: 700 }} />
                       <YAxis allowDecimals={false} {...axis} />
                       <Tooltip cursor={cursor} content={<ChartTip />} />
-                      <Bar dataKey="male" name="Erkak" stackId="g" fill={C.male} stroke={t.surface} strokeWidth={2} />
+                      <Bar dataKey="male" name="Erkak" stackId="g" fill={C.male} stroke={t.surface} strokeWidth={2}>
+                        <LabelList dataKey="male" content={<SegLabel />} />
+                      </Bar>
                       <Bar dataKey="female" name="Ayol" stackId="g" fill={C.female} stroke={t.surface} strokeWidth={2} radius={[6, 6, 0, 0]}>
+                        <LabelList dataKey="female" content={<SegLabel />} />
                         <LabelList dataKey="total" position="top" style={{ fontSize: t.tick, fontWeight: 800, fill: t.text }} />
                       </Bar>
                     </BarChart>
@@ -481,8 +498,12 @@ export default function StatisticsPage() {
                             <XAxis type="number" allowDecimals={false} tickFormatter={v => Math.abs(v)} {...axis} />
                             <YAxis type="category" dataKey="group" width={58} {...axis} />
                             <Tooltip cursor={cursor} content={<ChartTip labelFormatter={l => `${l} yosh`} />} />
-                            <Bar dataKey="male" name="Erkak" stackId="p" fill={C.male} radius={[6, 0, 0, 6]} />
-                            <Bar dataKey="female" name="Ayol" stackId="p" fill={C.female} radius={[0, 6, 6, 0]} />
+                            <Bar dataKey="male" name="Erkak" stackId="p" fill={C.male} radius={[6, 0, 0, 6]}>
+                              <LabelList dataKey="male" content={<SegLabel />} />
+                            </Bar>
+                            <Bar dataKey="female" name="Ayol" stackId="p" fill={C.female} radius={[0, 6, 6, 0]}>
+                              <LabelList dataKey="female" content={<SegLabel />} />
+                            </Bar>
                           </BarChart>
                         </ResponsiveContainer>
                         <LegendRow items={[{ label: 'Erkak', color: C.male, value: S.maleAlive }, { label: 'Ayol', color: C.female, value: S.femaleAlive }]} />
@@ -579,8 +600,13 @@ export default function StatisticsPage() {
                             <XAxis dataKey="name" {...axis} interval="preserveStartEnd" />
                             <YAxis allowDecimals={false} {...axis} />
                             <Tooltip cursor={cursor} content={<ChartTip labelFormatter={(l, p) => p?.[0]?.payload?.label || l} />} />
-                            <Bar dataKey="male" name="O'g'il" stackId="d" fill={C.male} stroke={t.surface} strokeWidth={2} />
-                            <Bar dataKey="female" name="Qiz" stackId="d" fill={C.female} stroke={t.surface} strokeWidth={2} radius={[5, 5, 0, 0]} />
+                            <Bar dataKey="male" name="O'g'il" stackId="d" fill={C.male} stroke={t.surface} strokeWidth={2}>
+                              <LabelList dataKey="male" content={<SegLabel />} />
+                            </Bar>
+                            <Bar dataKey="female" name="Qiz" stackId="d" fill={C.female} stroke={t.surface} strokeWidth={2} radius={[5, 5, 0, 0]}>
+                              <LabelList dataKey="female" content={<SegLabel />} />
+                              <LabelList dataKey="total" position="top" style={{ fontSize: t.tick, fontWeight: 800, fill: t.text }} />
+                            </Bar>
                           </BarChart>
                         </ResponsiveContainer>
                         <LegendRow items={[{ label: "O'g'il", color: C.male }, { label: 'Qiz', color: C.female }]} />
@@ -660,44 +686,7 @@ export default function StatisticsPage() {
 
             {/* ═════════════ TUG'ILGAN KUNLAR ═════════════ */}
             {activeTab === 'birthdays' && (
-              <Panel title="Yaqinlashayotgan tug'ilgan kunlar" subtitle="Keyingi 60 kun ichida" icon="🎂">
-                {(() => {
-                  const list = S.upcoming.filter(p => p.daysUntil <= 60)
-                  if (!list.length) return <EmptyState icon="🎂" title="Yaqin 60 kunda tug'ilgan kun yo'q" />
-                  return (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 12 }}>
-                      {list.map(p => {
-                        const today = p.daysUntil === 0
-                        const soon = p.daysUntil > 0 && p.daysUntil <= 7
-                        const ring = today ? C.amber : p.gender === 'male' ? C.male : C.female
-                        return (
-                          <div key={p.id} onClick={() => navigate(`/persons/${p.id}`)} style={{
-                            display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', borderRadius: 16, cursor: 'pointer',
-                            background: today ? (t.isDark ? '#2d1f05' : '#fffbeb') : t.sunken,
-                            border: `1.5px solid ${today ? C.amber : t.border}`,
-                          }}>
-                            <div style={{
-                              width: 54, height: 54, borderRadius: 16, overflow: 'hidden', flexShrink: 0, border: `2.5px solid ${ring}`,
-                              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: fs(24), background: ring + '18',
-                            }}>
-                              {p.photo_url ? <img src={p.photo_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (p.gender === 'male' ? '👨' : '👩')}
-                            </div>
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ fontSize: fs(15.5), fontWeight: 800, color: t.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.full_name}</div>
-                              <div style={{ fontSize: fs(13.5), color: t.muted }}>📅 {fmtDate(p.birth_date)} · {p.turns} yosh {today ? "to'ldi" : "to'ladi"}</div>
-                            </div>
-                            <div style={{
-                              padding: '7px 12px', borderRadius: 12, fontSize: fs(13.5), fontWeight: 800, whiteSpace: 'nowrap',
-                              background: today ? C.amber : soon ? (t.isDark ? '#3b2a07' : '#fef3c7') : t.surface,
-                              color: today ? 'white' : soon ? '#b45309' : t.muted, border: today ? 'none' : `1px solid ${t.border}`,
-                            }}>{today ? '🎉 Bugun' : p.daysUntil === 1 ? 'Ertaga' : `${p.daysUntil} kun`}</div>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  )
-                })()}
-              </Panel>
+              <BirthdayBoard people={S.upcoming} onOpen={pid => navigate(`/persons/${pid}`)} />
             )}
           </>
         )}
