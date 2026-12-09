@@ -755,3 +755,159 @@ class PersonListQueryCountTests(TestCase):
         with_family = [r for r in rows if r.get('families')]
         self.assertEqual(len(with_family), 4)
         self.assertIn('partner_name', with_family[0]['families'][0])
+
+
+class RestoreJobPersistenceTests(TransactionTestCase):
+    """Tiklash holati bazada saqlanadi — jarayon qayta ishga tushsa ham yo'qolmaydi."""
+    reset_sequences = True
+
+    def test_status_survives_process_memory_loss(self):
+        from apps.persons import restore_jobs
+        from apps.persons.models import RestoreJob
+
+        job = RestoreJob.objects.create(key='abc123', mode='replace',
+                                        step='Rasmlar tiklanmoqda',
+                                        done_items=4, total_items=15)
+        # "Jarayon qayta ishga tushdi" — xotirada hech narsa qolmadi
+        data = restore_jobs.status('abc123')
+        self.assertEqual(data['state'], 'running')
+        self.assertEqual(data['done'], 4)
+        self.assertEqual(data['total'], 15)
+        self.assertEqual(data['step'], 'Rasmlar tiklanmoqda')
+        self.assertEqual(RestoreJob.objects.get(pk=job.pk).key, 'abc123')
+
+    def test_stalled_job_is_reported_as_error(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from apps.persons import restore_jobs
+        from apps.persons.models import RestoreJob
+
+        job = RestoreJob.objects.create(key='eskisi', mode='replace')
+        RestoreJob.objects.filter(pk=job.pk).update(
+            updated_at=timezone.now() - timedelta(minutes=30))
+
+        data = restore_jobs.status('eskisi')
+        self.assertEqual(data['state'], 'error')
+        self.assertIn('uzilib', data['error'])
+        self.assertEqual(RestoreJob.objects.get(pk=job.pk).state, 'error')
+
+    def test_progress_is_written_while_restoring(self):
+        import io as _io
+        from django.core.files.base import ContentFile
+        from PIL import Image as PILImage
+        from apps.persons.backup import build_backup_zip, restore_backup_zip
+        from apps.persons.models import MediaFile, Person
+
+        buf = _io.BytesIO()
+        PILImage.new('RGB', (1400, 1100), (10, 90, 60)).save(buf, 'JPEG', quality=95)
+        p = Person.objects.create(first_name='Qadam', last_name='Test', gender='male')
+        p.photo.save('photos/qadam.jpg', ContentFile(buf.getvalue()), save=True)
+
+        raw, _m = build_backup_zip()
+        Person.objects.all().delete()
+        MediaFile.objects.all().delete()
+
+        steps = []
+        restore_backup_zip(_io.BytesIO(raw), mode='replace',
+                           progress=lambda step, done=None, total=None: steps.append(
+                               (step, done, total)))
+
+        self.assertTrue(any("Ma'lumotlar" in s for s, _d, _t in steps), steps)
+        self.assertTrue(any('Rasmlar' in s for s, _d, _t in steps), steps)
+        self.assertTrue(MediaFile.objects.exists())
+
+    def test_already_restored_photo_is_not_written_twice(self):
+        import io as _io
+        from django.core.files.base import ContentFile
+        from PIL import Image as PILImage
+        from apps.persons.backup import build_backup_zip, restore_backup_zip
+        from apps.persons.models import MediaFile, Person
+
+        buf = _io.BytesIO()
+        PILImage.new('RGB', (300, 300), (200, 30, 30)).save(buf, 'PNG')
+        p = Person.objects.create(first_name='Takror', last_name='Test', gender='male')
+        p.photo.save('photos/takror.png', ContentFile(buf.getvalue()), save=True)
+
+        raw, _m = build_backup_zip()
+        count_before = MediaFile.objects.count()
+
+        # ikkinchi marta tiklash — rasm qayta yozilmasligi kerak
+        res = restore_backup_zip(_io.BytesIO(raw), mode='merge')
+        self.assertEqual(res['photos'], 0)
+        self.assertEqual(MediaFile.objects.count(), count_before)
+
+
+class RestoreBadRowIsolationTests(TransactionTestCase):
+    """To'plab yozishda bitta buzuq qator butun tiklashni to'xtatmasligi kerak."""
+    reset_sequences = True
+
+    def test_one_broken_row_does_not_block_the_rest(self):
+        import io as _io
+        import json
+        import zipfile
+        from apps.persons.backup import restore_backup_zip
+        from apps.persons.models import Person
+
+        good = [{
+            'model': 'persons.person', 'pk': i,
+            'fields': {'first_name': f'Yaxshi{i}', 'last_name': 'Qator',
+                       'gender': 'male', 'slug': f'yaxshi-{i}',
+                       'deceased': False, 'photo': '', 'photo_url': ''},
+        } for i in (1, 2, 3)]
+        # sanasi buzuq qator — saqlashda xato beradi
+        broken = {
+            'model': 'persons.person', 'pk': 4,
+            'fields': {'first_name': 'Buzuq', 'last_name': 'Qator',
+                       'gender': 'male', 'slug': 'buzuq',
+                       'birth_date': 'bu-sana-emas',
+                       'deceased': False, 'photo': '', 'photo_url': ''},
+        }
+
+        buf = _io.BytesIO()
+        with zipfile.ZipFile(buf, 'w') as zf:
+            zf.writestr('data.json', json.dumps(good[:2] + [broken] + good[2:]))
+        buf.seek(0)
+
+        res = restore_backup_zip(buf, mode='replace')
+
+        self.assertEqual(Person.objects.filter(last_name='Qator').count(), 3)
+        self.assertEqual(res['rows_skipped'], 1)
+        self.assertFalse(Person.objects.filter(first_name='Buzuq').exists())
+
+
+class BackupSizeTests(TransactionTestCase):
+    """Zahira olishda katta rasmlar siqilishi kerak."""
+    reset_sequences = True
+
+    def test_large_photo_is_shrunk_in_zip(self):
+        import io as _io
+        import random
+        import zipfile
+        from django.core.files.base import ContentFile
+        from django.core.files.storage import default_storage
+        from PIL import Image as PILImage
+        from apps.persons.backup import build_backup_zip
+        from apps.persons.models import Person
+
+        img = PILImage.new('RGB', (3000, 2200))
+        px = img.load()
+        for y in range(0, 2200, 6):
+            for x in range(0, 3000, 6):
+                px[x, y] = (random.randrange(256), random.randrange(256), random.randrange(256))
+        buf = _io.BytesIO()
+        img.save(buf, 'JPEG', quality=92)
+        asl = buf.getvalue()
+
+        p = Person.objects.create(first_name='Katta', last_name='Rasm', gender='male')
+        name = default_storage.save('photos/katta_eksport.jpg', ContentFile(asl))
+        Person.objects.filter(pk=p.pk).update(photo=name)
+
+        raw, _meta = build_backup_zip()
+        with zipfile.ZipFile(_io.BytesIO(raw)) as zf:
+            ichida = zf.read(f'photos/{name}')
+
+        self.assertLess(len(ichida), len(asl) / 4,
+                        f"siqilmadi: {len(asl)//1024} KB -> {len(ichida)//1024} KB")
+        # rasm hali ham ochiladigan bo'lishi kerak
+        with PILImage.open(_io.BytesIO(ichida)) as out:
+            self.assertLessEqual(max(out.size), 800)

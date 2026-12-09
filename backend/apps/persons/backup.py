@@ -54,6 +54,8 @@ AUDIT_LIMIT = 5000
 
 # "Replace" rejimida tozalanadigan jadvallar (teskari tartibda o'chiriladi).
 # User atayin yo'q — hisoblar o'chirilmaydi, faqat yangilanadi/qo'shiladi.
+SAVE_CHUNK = 200       # bitta savepoint ichida yoziladigan qatorlar soni
+
 REPLACE_CLEAR_MODELS = [
     'persons.AuditLog',
     'persons.ShareLink',
@@ -150,7 +152,9 @@ def build_backup_zip():
                 continue
             try:
                 with p.photo.open('rb') as fh:
-                    zf.writestr(f"photos/{name}", fh.read())
+                    # Katta rasm 800x800 gacha kichraytiriladi: nusxa yengil
+                    # bo'ladi, yuklash tez kechadi va Telegram botga ham sig'adi
+                    zf.writestr(f"photos/{name}", _shrink(fh.read(), name))
                 written.add(name)
             except Exception:
                 pass
@@ -291,6 +295,10 @@ def _shrink(raw, name):
                 return raw
             if img.width <= 800 and img.height <= 800 and len(raw) <= 400 * 1024:
                 return raw
+            if fmt == 'JPEG':
+                # Katta JPEG ni to'liq ochmaymiz — darhol kichraytirib o'qiymiz,
+                # aks holda bitta rasm o'nlab megabayt xotira egallaydi
+                img.draft('RGB', (800, 800))
             img = img.convert('RGBA' if fmt == 'PNG' else 'RGB')
             img.thumbnail((800, 800), PILImage.LANCZOS)
             buf = io.BytesIO()
@@ -306,30 +314,44 @@ def _shrink(raw, name):
         return raw
 
 
-def _restore_photos(zf, names):
-    """ZIP ichidagi photos/… fayllarini saqlashga yozadi (nomi saqlanadi)."""
+def _restore_photos(zf, names, say=None):
+    """
+    ZIP ichidagi photos/… fayllarini saqlashga yozadi (nomi saqlanadi).
+
+    Rasmlar bittalab qayta ishlanadi va darhol xotiradan chiqariladi —
+    kichik serverda (512 MB) jarayon xotira yetishmasligidan to'xtab
+    qolmasligi uchun. Allaqachon mavjud rasm qayta yozilmaydi, shuning
+    uchun uzilib qolgan tiklashni qaytadan boshlasa bo'ladi.
+    """
     from django.core.files.storage import default_storage
     from django.core.files.base import ContentFile
+
+    say = say or (lambda *a, **k: None)
+    entries = sorted(e for e in names
+                     if e.startswith('photos/') and not e.endswith('/'))
+    total = len(entries)
+    say(f"Rasmlar tiklanmoqda", 0, total)
+
     saved = 0
-    for entry in names:
-        if not entry.startswith('photos/') or entry.endswith('/'):
-            continue
+    for i, entry in enumerate(entries, 1):
         target = entry[len('photos/'):]
         if not target or '..' in target:
             continue
-        if default_storage.exists(target):
-            continue
         try:
-            raw = _shrink(zf.read(entry), target)
-            default_storage.save(target, ContentFile(raw))
-            saved += 1
+            if not default_storage.exists(target):
+                raw = _shrink(zf.read(entry), target)
+                default_storage.save(target, ContentFile(raw))
+                del raw
+                saved += 1
         except Exception:
             logger.warning("Rasm tiklanmadi: %s", entry)
+        if i % 2 == 0 or i == total:
+            say("Rasmlar tiklanmoqda", i, total)
     return saved
 
 
 @transaction.atomic
-def restore_backup_zip(file_obj, mode='merge', keep_user_ids=()):
+def restore_backup_zip(file_obj, mode='merge', keep_user_ids=(), progress=None):
     """
     ZIP dan tiklaydi.
 
@@ -342,15 +364,18 @@ def restore_backup_zip(file_obj, mode='merge', keep_user_ids=()):
     if mode not in ('merge', 'replace'):
         raise ValueError("mode faqat 'merge' yoki 'replace' bo'lishi mumkin")
 
+    say = progress or (lambda *a, **k: None)
+
     with zipfile.ZipFile(file_obj, 'r') as zf:
         names = set(zf.namelist())
+        say("Ma'lumotlar tiklanmoqda")
         if 'data.json' in names:
-            result = _restore_v3(zf, names, mode, keep_user_ids)
+            result = _restore_v3(zf, names, mode, keep_user_ids, say)
         elif 'persons.json' in names:
             result = _restore_v2(zf, names, mode)
         else:
             raise ValueError("ZIP ichida data.json ham, persons.json ham topilmadi")
-        result['photos'] = _restore_photos(zf, names)
+        result['photos'] = _restore_photos(zf, names, say)
     return result
 
 
@@ -386,10 +411,12 @@ def _sanitize_fks(model, row, resolve):
     return True
 
 
-def _restore_v3(zf, names, mode, keep_user_ids):
+def _restore_v3(zf, names, mode, keep_user_ids, say=None):
     """To'liq dump (ID lar saqlangan) — eng ishonchli tiklash."""
     from django.contrib.auth import get_user_model
     from django.db import connection
+
+    say = say or (lambda *a, **k: None)
 
     rows = json.loads(zf.read('data.json').decode('utf-8'))
 
@@ -417,10 +444,12 @@ def _restore_v3(zf, names, mode, keep_user_ids):
     # Tiklash tugaganda qaysi ID lar haqiqatan mavjud bo'ladi: bazadagilar +
     # nusxadagilar. Bog'lanishlarni shu ro'yxat bo'yicha tekshiramiz.
     valid_pks = {}
+    db_pks = {}          # bazada allaqachon bor PK lar (qator-qator so'ramaslik uchun)
     for label in BACKUP_MODELS:
         model = apps.get_model(label)
         zip_pks = {r['pk'] for r in by_model.get(label.lower(), []) if r.get('pk') is not None}
-        valid_pks[label] = zip_pks | set(model.objects.values_list('pk', flat=True))
+        db_pks[label] = set(model.objects.values_list('pk', flat=True))
+        valid_pks[label] = zip_pks | db_pks[label]
 
     def resolve(target_label, value):
         """(moslandi?, yangi_id) — noma'lum modelga tegmaymiz."""
@@ -489,8 +518,19 @@ def _restore_v3(zf, names, mode, keep_user_ids):
             # Sozlamalar — yagona qator: merge paytida ham har doim tiklanadi
             always_overwrite = label in SINGLETON_MODELS
 
+            # Yoziladigan qatorlarni oldindan tayyorlaymiz.
+            # Muhim: "bu qator bazada bormi?" degan savolni har safar
+            # so'ramaymiz — mavjud PK lar ro'yxati yuqorida bir marta olingan.
+            # Uzoqdagi bazada har bir so'rov ~30 ms turadi, shuning uchun
+            # qator-qator so'rash minglab qatorda daqiqalarga aylanardi.
+            here = db_pks.get(label, set())
+            batch = []
             for row in model_rows:
                 if not _sanitize_fks(model, row, resolve):
+                    skipped += 1
+                    continue
+                exists = row.get('pk') in here
+                if exists and mode == 'merge' and not always_overwrite:
                     skipped += 1
                     continue
                 try:
@@ -498,23 +538,40 @@ def _restore_v3(zf, names, mode, keep_user_ids):
                 except Exception:
                     skipped += 1
                     continue
-                obj = deserialized.object
-                exists = model.objects.filter(pk=obj.pk).exists()
-                if exists and mode == 'merge' and not always_overwrite:
-                    skipped += 1
-                    continue
+                batch.append((deserialized, exists, row.get('pk')))
+
+            # Yangi qatorlarni to'plab yozamiz (bitta so'rovda 200 tagacha).
+            # Modellarda signal yo'q, shuning uchun bulk_create xavfsiz va
+            # uzoqdagi bazada bu qator-qator yozishdan o'nlab marta tez.
+            new_rows = [d for d, ex, _pk in batch if not ex]
+            old_rows = [(d, pk) for d, ex, pk in batch if ex]
+
+            for start in range(0, len(new_rows), SAVE_CHUNK):
+                chunk = new_rows[start:start + SAVE_CHUNK]
                 try:
-                    # Har bir qator alohida savepoint ichida: bittasi xato
-                    # bo'lsa butun tiklash to'xtab qolmaydi.
                     with transaction.atomic():
-                        deserialized.save()
-                    if exists:
-                        updated += 1
-                    else:
-                        created += 1
+                        model.objects.bulk_create([d.object for d in chunk])
+                    created += len(chunk)
+                except Exception:
+                    # To'plamda aybdor qator bor — bittalab yozib, uni topamiz
+                    for des in chunk:
+                        try:
+                            with transaction.atomic():
+                                des.save(force_insert=True)
+                            created += 1
+                        except Exception as e:
+                            logger.warning("Tiklashda o'tkazib yuborildi %s#%s: %s",
+                                           label, des.object.pk, e)
+                            skipped += 1
+                say(f"{label} tiklanmoqda", start + len(chunk), len(batch))
+
+            for des, pk in old_rows:
+                try:
+                    with transaction.atomic():
+                        des.save()
+                    updated += 1
                 except Exception as e:
-                    logger.warning("Tiklashda o'tkazib yuborildi %s#%s: %s",
-                                   label, row.get('pk'), e)
+                    logger.warning("Tiklashda yangilanmadi %s#%s: %s", label, pk, e)
                     skipped += 1
 
     after = {label: apps.get_model(label).objects.count() for label in BACKUP_MODELS}

@@ -109,27 +109,34 @@ export default function BackupSection() {
     } finally { setBusy(null) }
   }
 
-  /** Fon rejimidagi tiklash tugashini kutadi. */
+  /** Fon rejimidagi tiklash tugashini kutadi va qadamlarni ko'rsatadi. */
   const waitForJob = (jobId, toastId) => new Promise((resolve, reject) => {
     const started = Date.now()
+    let misses = 0
+
     const tick = async () => {
       try {
-        const res = await getRestoreJob(jobId)
-        const st = res.data
+        const { data: st } = await getRestoreJob(jobId)
+        misses = 0
         if (st.state === 'done') return resolve(st.result)
         if (st.state === 'error') return reject(new Error(st.error || 'Tiklashda xato'))
+
         const sec = st.elapsed ?? Math.round((Date.now() - started) / 1000)
-        toast.loading(
-          (mode === 'replace' ? 'Shajara almashtirilmoqda' : 'Ma' + String.fromCharCode(39) + 'lumotlar tiklanmoqda')
-          + ` — ${sec} soniya`, { id: toastId })
+        const dur = sec < 60 ? `${sec} soniya` : `${Math.floor(sec / 60)} daq ${sec % 60} s`
+        const count = st.total ? ` — ${st.done}/${st.total}` : ''
+        toast.loading(`${st.step || 'Tiklanmoqda'}${count} · ${dur}`, { id: toastId })
         setTimeout(tick, 2000)
       } catch (e) {
-        // Server qayta ishga tushgan bo'lishi mumkin — bir necha marta sabr qilamiz
-        if (Date.now() - started < 20 * 60 * 1000 && e?.response?.status !== 404) {
-          setTimeout(tick, 4000)
-        } else {
-          reject(e)
+        // 404 — yozuv topilmadi. Server qayta ishga tushgan bo'lishi mumkin,
+        // bir necha marta qayta so'raymiz, shundan keyin aytamiz.
+        if (e?.response?.status === 404 && ++misses >= 3) {
+          return reject(new Error(
+            "Tiklash holati yo'qoldi — server qayta ishga tushgan bo'lishi mumkin. " +
+            "Sahifani yangilab, nima tiklanganini tekshiring; kerak bo'lsa " +
+            'qaytadan yuklang (tiklangan rasmlar qayta yozilmaydi).'))
         }
+        if (Date.now() - started > 25 * 60 * 1000) return reject(e)
+        setTimeout(tick, 4000)
       }
     }
     setTimeout(tick, 1500)

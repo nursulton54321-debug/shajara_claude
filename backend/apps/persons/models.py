@@ -145,6 +145,36 @@ class MediaFile(models.Model):
         return f"{self.name} ({self.size // 1024} KB)"
 
 
+class RestoreJob(models.Model):
+    """
+    Zahiradan tiklash jarayoni.
+
+    Holat xotirada emas, bazada saqlanadi: server jarayoni qayta ishga
+    tushsa ham (Render da xotira tugaganda shunday bo'ladi) interfeys
+    natijani yo'qotmaydi va nima bo'lganini ko'rsata oladi.
+    """
+    STATES = [('running', 'Bajarilmoqda'), ('done', 'Tugadi'), ('error', 'Xato')]
+
+    key         = models.CharField(max_length=32, unique=True, db_index=True)
+    state       = models.CharField(max_length=12, choices=STATES, default='running')
+    mode        = models.CharField(max_length=10, default='merge')
+    step        = models.CharField(max_length=120, default='Boshlanmoqda')
+    done_items  = models.PositiveIntegerField(default=0)
+    total_items = models.PositiveIntegerField(default=0)
+    result      = models.JSONField(null=True, blank=True)
+    error       = models.TextField(blank=True, default='')
+    started_at  = models.DateTimeField(auto_now_add=True)
+    updated_at  = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-started_at']
+        verbose_name = 'Tiklash jarayoni'
+        verbose_name_plural = 'Tiklash jarayonlari'
+
+    def __str__(self):
+        return f"{self.key} — {self.state}"
+
+
 class Reminder(models.Model):
     TYPE_CHOICES = [
         ('birthday',     "Tug'ilgan kun"),

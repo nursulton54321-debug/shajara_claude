@@ -158,7 +158,8 @@ class RestoreJobView(APIView):
         from apps.persons import restore_jobs
         data = restore_jobs.status(job_id)
         if not data:
-            return Response({'error': 'Bu tiklash topilmadi — sahifani yangilang'}, status=404)
+            return Response({'error': "Bu tiklash yozuvi topilmadi. Zahira bo'limini "
+                                      "yangilab, nima tiklanganini tekshiring."}, status=404)
         return Response(data)
 
 

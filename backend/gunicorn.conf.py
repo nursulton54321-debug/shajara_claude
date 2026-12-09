@@ -10,7 +10,8 @@ import os
 
 workers = 1
 worker_class = "sync"
-timeout = 300          # katta ZIP zahirasini tiklash uzoq davom etishi mumkin
+timeout = 600          # sekin internetdan katta ZIP yuklanishi uzoq ketishi mumkin
+graceful_timeout = 60
 bind = f"0.0.0.0:{os.environ.get('PORT', '8000')}"
 accesslog = "-"
 errorlog = "-"
