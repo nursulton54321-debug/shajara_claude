@@ -1,4 +1,5 @@
 import logging
+import os
 
 from ._base import *
 from apps.persons.services import normalize_gender
@@ -102,11 +103,19 @@ class BackupZipView(APIView):
 
 
 class ImportZipView(APIView):
+    """
+    ZIP ni qabul qilib, tiklashni fon rejimida boshlaydi.
+
+    Katta nusxani tiklash bir necha daqiqa davom etadi va HTTP ulanish
+    kutib turolmaydi, shuning uchun bu yerda faqat ish boshlanadi —
+    natija /persons/backup/job/<id>/ orqali so'raladi.
+    """
     permission_classes = [IsAdmin]
     parser_classes = [MultiPartParser]
 
     def post(self, request):
-        from apps.persons.backup import restore_backup_zip
+        from apps.persons import restore_jobs
+
         file = request.FILES.get('file')
         if not file:
             return Response({'error': 'Fayl yuklanmadi'}, status=400)
@@ -115,18 +124,42 @@ class ImportZipView(APIView):
         mode = (request.data.get('mode') or 'merge').lower()
         if mode not in ('merge', 'replace'):
             return Response({'error': "mode faqat 'merge' yoki 'replace'"}, status=400)
+
         try:
-            result = restore_backup_zip(io.BytesIO(file.read()), mode=mode,
-                                        keep_user_ids=(request.user.id,))
-        except zipfile.BadZipFile:
-            return Response({'error': "Noto'g'ri ZIP fayl"}, status=400)
-        except ValueError as e:
-            return Response({'error': str(e)}, status=400)
+            path = restore_jobs.save_upload(file)
         except Exception as e:
-            logger.exception("Zahiradan tiklash xatosi")
-            return Response({'error': f"Tiklashda xato: {e}"[:300]}, status=400)
-        log_action(request, 'import', model_name='Backup', changes=result)
-        return Response(result)
+            logger.exception("Yuklangan faylni saqlab bo'lmadi")
+            return Response({'error': f"Faylni saqlab bo'lmadi: {e}"[:200]}, status=400)
+
+        # ZIP haqiqatan ochiladimi — ish boshlashdan oldin tekshiramiz
+        try:
+            with zipfile.ZipFile(path) as zf:
+                names = zf.namelist()
+            if 'data.json' not in names and 'persons.json' not in names:
+                raise ValueError("ZIP ichida zahira ma'lumotlari topilmadi")
+        except zipfile.BadZipFile:
+            os.remove(path)
+            return Response({'error': "Noto'g'ri ZIP fayl"}, status=400)
+        except Exception as e:
+            os.remove(path)
+            return Response({'error': str(e)[:200]}, status=400)
+
+        job_id = restore_jobs.start(path, mode, (request.user.id,))
+        log_action(request, 'import', model_name='Backup',
+                   changes={'mode': mode, 'job': job_id, 'file': file.name})
+        return Response({'job': job_id, 'state': 'running', 'mode': mode}, status=202)
+
+
+class RestoreJobView(APIView):
+    """Fon rejimidagi tiklash holati."""
+    permission_classes = [IsAdmin]
+
+    def get(self, request, job_id):
+        from apps.persons import restore_jobs
+        data = restore_jobs.status(job_id)
+        if not data:
+            return Response({'error': 'Bu tiklash topilmadi — sahifani yangilang'}, status=404)
+        return Response(data)
 
 
 class BackupStatusView(APIView):

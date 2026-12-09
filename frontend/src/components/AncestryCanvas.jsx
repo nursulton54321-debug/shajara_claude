@@ -1,18 +1,23 @@
 /**
- * Kirish sahifasining jonli orqa foni — o'sib boruvchi shajara.
+ * Kirish sahifasining jonli orqa foni — butun ekran bo'ylab o'sadigan shajara.
  *
- * Har safar sahifa ochilganda daraxt noldan o'sadi: tanadan shoxlar chiqadi,
- * uchlarida "avlod" nuqtalari yonadi, keyin ildizdan barglar tomon yorug'lik
- * to'lqinlari yuguradi — avloddan avlodga o'tayotgan davomiylik.
- * Sichqoncha harakatiga qarab butun manzara sekin og'adi (parallaks).
+ * Bu oddiy "daraxt" emas, haqiqiy shajara chizmasi: pastda eng katta avlod
+ * (er-xotin juftligi), ulardan yuqoriga tik chiziq, keyin farzandlarni
+ * biriktiruvchi gorizontal ko'prik va har bir farzandga tushadigan tarmoq.
+ * Avlodlar birin-ketin, pastdan yuqoriga qarab chiziladi; chizilib bo'lgach
+ * ajdoddan avlodga tomon yorug'lik to'lqinlari yuguradi.
  *
  * memo: props yo'q — ota komponent qayta chizilganda animatsiya uzilmaydi.
  */
 import { memo, useEffect, useRef } from 'react'
 
-const MAX_DEPTH = 5
-const GROW_MS = 520          // bitta shox qancha vaqtda o'sadi
-const STEP_MS = 190          // keyingi bo'g'in kechikishi
+const GEN_MS = 760          // bitta avlod qancha vaqtda chiziladi
+const GEN_GAP = 430         // keyingi avlod kechikishi
+const CYCLE_MS = 34000      // shajara qayta tuziladigan davr
+
+const MALE = '129,180,255'
+const FEMALE = '244,143,220'
+const LINE = '150,160,255'
 
 export default memo(function AncestryCanvas() {
   const canvasRef = useRef(null)
@@ -23,49 +28,99 @@ export default memo(function AncestryCanvas() {
     const ctx = canvas.getContext('2d')
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
 
-    let W = 0, H = 0, dpr = 1
-    let branches = []
+    let W = 0, H = 0
+    let root = null
+    let families = []      // tekis ro'yxat — chizish uchun
+    let links = []         // ota-ona → farzand yo'llari
+    let maxDepth = 4
     let pulses = []
     let raf = 0
-    let start = performance.now()
+    let born = performance.now()
     const mouse = { tx: 0, ty: 0, x: 0, y: 0 }
 
-    /* ── Daraxtni yig'ish ── */
-    function addBranch(parent, x, y, ang, len, depth) {
-      const ex = x + Math.cos(ang) * len
-      const ey = y + Math.sin(ang) * len
-      const b = {
-        x1: x, y1: y, x2: ex, y2: ey, depth,
-        delay: depth * STEP_MS + Math.random() * 120,
-        children: [],
-        seed: Math.random() * Math.PI * 2,
-      }
-      const idx = branches.push(b) - 1
-      if (parent >= 0) branches[parent].children.push(idx)
+    /* ── Shajarani tuzish ── */
+    /**
+     * Avlodlar birin-ketin o'sadi, lekin eng oxirgi qator ekranga sig'ishi
+     * kerak — shuning uchun jami "farzandsiz" tugunlar soni ekran kengligiga
+     * qarab cheklanadi. Ayrim juftliklar farzandsiz qoladi: shajara shunda
+     * tabiiy, notekis ko'rinish oladi.
+     */
+    function makeTree() {
+      const budget = Math.max(8, Math.min(26, Math.round(W / 62)))
+      const node = depth => ({ depth, kids: [], seed: Math.random() * 6.283 })
+      const top = node(0)
+      let frontier = [top]
+      let leaves = 1
 
-      if (depth >= MAX_DEPTH || len < 16) return idx
-      const kids = depth === 0 ? 3 : (Math.random() < 0.22 ? 3 : 2)
-      const spread = 0.46 + Math.random() * 0.22
-      for (let i = 0; i < kids; i++) {
-        const f = kids === 1 ? 0 : (i / (kids - 1) - 0.5) * 2
-        addBranch(idx, ex, ey,
-          ang + f * spread + (Math.random() - 0.5) * 0.2,
-          len * (0.64 + Math.random() * 0.14),
-          depth + 1)
+      for (let d = 0; d < maxDepth && leaves < budget; d++) {
+        const next = []
+        for (const n of frontier) {
+          if (leaves >= budget) break
+          // ba'zi shoxlar shu yerda tugaydi
+          if (d > 1 && Math.random() < 0.25) continue
+          let k = d === 0 ? 3 : (Math.random() < 0.4 ? 3 : 2)
+          k = Math.min(k, budget - leaves + 1)
+          if (k < 1) break
+          for (let i = 0; i < k; i++) {
+            const c = node(d + 1)
+            n.kids.push(c)
+            next.push(c)
+          }
+          leaves += k - 1
+        }
+        if (!next.length) break
+        frontier = next
       }
-      return idx
+      return top
+    }
+
+    function layout() {
+      let cursor = 0
+      const walk = n => {
+        if (!n.kids.length) { n.slot = cursor++; return }
+        n.kids.forEach(walk)
+        n.slot = (n.kids[0].slot + n.kids[n.kids.length - 1].slot) / 2
+      }
+      walk(root)
+      const leaves = Math.max(1, cursor - 1)
+
+      // haqiqiy chuqurlik (ba'zi shoxlar erta tugashi mumkin)
+      let deepest = 0
+      const depthOf = n => { deepest = Math.max(deepest, n.depth); n.kids.forEach(depthOf) }
+      depthOf(root)
+      const levels = Math.max(1, deepest)
+
+      const padX = Math.min(110, W * 0.08)
+      const bottom = H * 0.88
+      const top = H * 0.12
+      const genH = (bottom - top) / levels
+
+      families = []
+      links = []
+      const place = n => {
+        n.x = padX + (n.slot / leaves) * (W - padX * 2)
+        n.y = bottom - n.depth * genH
+        n.appear = n.depth * GEN_GAP
+        families.push(n)
+        n.kids.forEach(k => {
+          links.push({ from: n, to: k, appear: n.depth * GEN_GAP + GEN_MS * 0.45 })
+          place(k)
+        })
+      }
+      place(root)
     }
 
     function build() {
-      branches = []
+      maxDepth = H < 560 ? 3 : (H < 820 ? 4 : 5)
+      // layout() haqiqiy chuqurlikni qaytadan hisoblaydi
+      root = makeTree()
+      layout()
       pulses = []
-      const trunk = Math.max(90, Math.min(H * 0.3, 260))
-      addBranch(-1, W / 2, H * 1.02, -Math.PI / 2, trunk, 0)
-      start = performance.now()
+      born = performance.now()
     }
 
     function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
       W = window.innerWidth
       H = window.innerHeight
       canvas.width = Math.floor(W * dpr)
@@ -76,86 +131,187 @@ export default memo(function AncestryCanvas() {
       build()
     }
 
-    /* ── Yorug'lik to'lqinlari ── */
-    function spawnPulse() {
-      if (branches.length === 0 || pulses.length > 26) return
-      pulses.push({ bi: 0, p: 0, v: 0.011 + Math.random() * 0.009, life: 1 })
+    /* ── Geometriya: ota-onadan farzandga boriladigan yo'l ── */
+    const SPOUSE_DX = 17        // er-xotin orasidagi masofa
+
+    function linkPath(link) {
+      const p = link.from, c = link.to
+      const midY = (p.y + c.y) / 2
+      return [
+        { x: p.x, y: p.y },        // ota-ona juftligi markazi
+        { x: p.x, y: midY },       // tik chiziq
+        { x: c.x, y: midY },       // farzandlarni biriktiruvchi ko'prik
+        { x: c.x, y: c.y },        // farzandga tushish
+      ]
     }
 
-    function advance(pulse) {
-      const kids = branches[pulse.bi].children
-      if (!kids.length) return false
-      pulse.bi = kids[(Math.random() * kids.length) | 0]
-      pulse.p = 0
+    function pointOnPath(pts, t) {
+      let total = 0
+      const segs = []
+      for (let i = 1; i < pts.length; i++) {
+        const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y)
+        segs.push(d); total += d
+      }
+      let want = t * total
+      for (let i = 0; i < segs.length; i++) {
+        if (want <= segs[i] || i === segs.length - 1) {
+          const r = segs[i] ? want / segs[i] : 0
+          return {
+            x: pts[i].x + (pts[i + 1].x - pts[i].x) * r,
+            y: pts[i].y + (pts[i + 1].y - pts[i].y) * r,
+          }
+        }
+        want -= segs[i]
+      }
+      return pts[pts.length - 1]
+    }
+
+    function strokePath(pts, t, alpha, width) {
+      if (t <= 0) return
+      let total = 0
+      const segs = []
+      for (let i = 1; i < pts.length; i++) {
+        const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y)
+        segs.push(d); total += d
+      }
+      let left = t * total
+      ctx.beginPath()
+      ctx.moveTo(pts[0].x, pts[0].y)
+      for (let i = 0; i < segs.length && left > 0; i++) {
+        const r = Math.min(1, segs[i] ? left / segs[i] : 1)
+        ctx.lineTo(pts[i].x + (pts[i + 1].x - pts[i].x) * r,
+                   pts[i].y + (pts[i + 1].y - pts[i].y) * r)
+        left -= segs[i]
+      }
+      ctx.strokeStyle = `rgba(${LINE},${alpha})`
+      ctx.lineWidth = width
+      ctx.stroke()
+    }
+
+    /* ── Yorug'lik to'lqinlari ── */
+    function spawnPulse() {
+      if (!links.length || pulses.length > 30) return
+      const seeds = links.filter(l => l.from.depth === 0)
+      const l = (seeds.length ? seeds : links)[(Math.random() * (seeds.length || links.length)) | 0]
+      pulses.push({ link: l, t: 0, v: 0.016 + Math.random() * 0.012 })
+    }
+
+    function nextLink(pulse) {
+      const outs = links.filter(l => l.from === pulse.link.to)
+      if (!outs.length) return false
+      pulse.link = outs[(Math.random() * outs.length) | 0]
+      pulse.t = 0
       return true
     }
 
     /* ── Chizish ── */
-    function draw(now) {
-      const t = now - start
-      ctx.clearRect(0, 0, W, H)
+    function drawCouple(f, grow, now) {
+      const breathe = reduce ? 0 : Math.sin(now / 1100 + f.seed) * 0.9
+      const r = (8.5 - f.depth * 0.9) * grow + breathe
+      if (r <= 0.4) return
+      const dx = SPOUSE_DX - f.depth * 1.6
 
-      // parallaks — sichqoncha ortidan yumshoq suriladi
-      mouse.x += (mouse.tx - mouse.x) * 0.045
-      mouse.y += (mouse.ty - mouse.y) * 0.045
-      ctx.save()
-      ctx.translate(mouse.x * 22, mouse.y * 14)
+      // juftlikni biriktiruvchi chiziq
+      ctx.strokeStyle = `rgba(${LINE},${0.3 * grow})`
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.moveTo(f.x - dx, f.y)
+      ctx.lineTo(f.x + dx, f.y)
+      ctx.stroke()
 
-      ctx.lineCap = 'round'
-
-      for (let i = 0; i < branches.length; i++) {
-        const b = branches[i]
-        const local = reduce ? GROW_MS : t - b.delay
-        if (local <= 0) continue
-        const g = Math.min(1, local / GROW_MS)
-        // yumshoq chiqish (easeOutCubic)
-        const e = 1 - Math.pow(1 - g, 3)
-
-        // shamolda sekin tebranish — chuqur shoxlar kuchliroq
-        const sway = reduce ? 0
-          : Math.sin(now / 2600 + b.seed) * b.depth * 0.9
-        const x2 = b.x1 + (b.x2 - b.x1) * e + sway
-        const y2 = b.y1 + (b.y2 - b.y1) * e
-
-        const fade = 0.1 + (MAX_DEPTH - b.depth) * 0.055
-        ctx.strokeStyle = `rgba(${150 - b.depth * 10}, ${140 + b.depth * 12}, 255, ${fade})`
-        ctx.lineWidth = Math.max(0.7, 5.4 - b.depth * 0.95)
+      for (const [cx, color] of [[f.x - dx, MALE], [f.x + dx, FEMALE]]) {
         ctx.beginPath()
-        ctx.moveTo(b.x1, b.y1)
-        ctx.lineTo(x2, y2)
-        ctx.stroke()
-
-        // uchidagi avlod nuqtasi — o'sib bo'lgach yonadi
-        if (g >= 1) {
-          const pulseR = 1.8 + (MAX_DEPTH - b.depth) * 0.5
-            + (reduce ? 0 : Math.sin(now / 900 + b.seed) * 0.5)
-          ctx.beginPath()
-          ctx.arc(x2, y2, pulseR, 0, Math.PI * 2)
-          ctx.fillStyle = b.depth >= MAX_DEPTH - 1
-            ? 'rgba(196,181,253,0.55)'
-            : 'rgba(129,140,248,0.4)'
-          ctx.shadowColor = 'rgba(139,92,246,0.85)'
-          ctx.shadowBlur = 11
-          ctx.fill()
-          ctx.shadowBlur = 0
-        }
+        ctx.arc(cx, f.y, r, 0, Math.PI * 2)
+        ctx.fillStyle = `rgba(${color},${0.5 * grow})`
+        ctx.shadowColor = `rgba(${color},0.95)`
+        ctx.shadowBlur = 20 * grow
+        ctx.fill()
+        ctx.shadowBlur = 0
+        // ichki yorqin yadro
+        ctx.beginPath()
+        ctx.arc(cx, f.y, r * 0.42, 0, Math.PI * 2)
+        ctx.fillStyle = `rgba(255,255,255,${0.55 * grow})`
+        ctx.fill()
       }
 
-      // ildizdan barglarga yuguruvchi yorug'lik
+      // yangi tug'ilgan avlod uchun tarqaluvchi halqa
+      const age = now - born - f.appear
+      if (age > 0 && age < 900) {
+        const k = age / 900
+        ctx.beginPath()
+        ctx.arc(f.x, f.y, r + k * 44, 0, Math.PI * 2)
+        ctx.strokeStyle = `rgba(${LINE},${0.3 * (1 - k)})`
+        ctx.lineWidth = 2
+        ctx.stroke()
+      }
+    }
+
+    function draw(now) {
+      const age = now - born
+      ctx.clearRect(0, 0, W, H)
+
+      // sichqoncha ortidan yumshoq siljish + sekin nafas olish
+      mouse.x += (mouse.tx - mouse.x) * 0.05
+      mouse.y += (mouse.ty - mouse.y) * 0.05
+      const bob = reduce ? 0 : Math.sin(now / 3400) * 7
+      ctx.save()
+      ctx.translate(mouse.x * 42, mouse.y * 26 + bob)
+      ctx.lineCap = 'round'
+      ctx.lineJoin = 'round'
+
+      // ildizlar — eng katta avloddan pastga
+      if (root) {
+        const g = Math.min(1, age / GEN_MS)
+        ctx.strokeStyle = `rgba(${LINE},${0.22 * g})`
+        ctx.lineWidth = 3
+        ctx.beginPath()
+        ctx.moveTo(root.x, root.y)
+        ctx.lineTo(root.x, root.y + 70 * g)
+        ctx.stroke()
+      }
+
+      // bog'lanishlar
+      for (const l of links) {
+        const local = age - l.appear
+        if (local <= 0) continue
+        const t = Math.min(1, local / GEN_MS)
+        const e = 1 - Math.pow(1 - t, 3)
+        strokePath(linkPath(l), e, 0.2 - l.to.depth * 0.018, Math.max(1, 3 - l.to.depth * 0.45))
+      }
+
+      // juftliklar
+      for (const f of families) {
+        const local = age - f.appear
+        if (local <= 0) continue
+        const t = Math.min(1, local / (GEN_MS * 0.7))
+        drawCouple(f, 1 - Math.pow(1 - t, 3), now)
+      }
+
+      // ajdoddan avlodga yuguruvchi yorug'lik
       if (!reduce) {
         for (let i = pulses.length - 1; i >= 0; i--) {
           const pl = pulses[i]
-          const b = branches[pl.bi]
-          if (!b || t - b.delay < GROW_MS) { pulses.splice(i, 1); continue }
-          pl.p += pl.v
-          if (pl.p >= 1 && !advance(pl)) { pulses.splice(i, 1); continue }
-          const x = b.x1 + (b.x2 - b.x1) * pl.p
-          const y = b.y1 + (b.y2 - b.y1) * pl.p
+          if (age - pl.link.appear < GEN_MS) { pulses.splice(i, 1); continue }
+          pl.t += pl.v
+          if (pl.t >= 1 && !nextLink(pl)) { pulses.splice(i, 1); continue }
+          const pts = linkPath(pl.link)
+          const head = pointOnPath(pts, Math.min(1, pl.t))
+          const tail = pointOnPath(pts, Math.max(0, pl.t - 0.22))
+          const grad = ctx.createLinearGradient(tail.x, tail.y, head.x, head.y)
+          grad.addColorStop(0, 'rgba(165,180,252,0)')
+          grad.addColorStop(1, 'rgba(224,231,255,0.95)')
+          ctx.strokeStyle = grad
+          ctx.lineWidth = 3
           ctx.beginPath()
-          ctx.arc(x, y, 2.4, 0, Math.PI * 2)
-          ctx.fillStyle = 'rgba(224,231,255,0.95)'
+          ctx.moveTo(tail.x, tail.y)
+          ctx.lineTo(head.x, head.y)
+          ctx.stroke()
+
+          ctx.beginPath()
+          ctx.arc(head.x, head.y, 3, 0, Math.PI * 2)
+          ctx.fillStyle = 'rgba(237,242,255,1)'
           ctx.shadowColor = 'rgba(165,180,252,1)'
-          ctx.shadowBlur = 16
+          ctx.shadowBlur = 18
           ctx.fill()
           ctx.shadowBlur = 0
         }
@@ -173,21 +329,20 @@ export default memo(function AncestryCanvas() {
     let resizeTimer = 0
     const onResize = () => {
       clearTimeout(resizeTimer)
-      resizeTimer = setTimeout(resize, 180)
+      resizeTimer = setTimeout(resize, 200)
     }
 
     resize()
     window.addEventListener('mousemove', onMove, { passive: true })
     window.addEventListener('resize', onResize)
-    const pulseTimer = reduce ? 0 : setInterval(spawnPulse, 620)
-    // daraxt to'liq o'sib bo'lgach boshlanadigan qayta tug'ilish
-    const rebornTimer = reduce ? 0 : setInterval(build, 42000)
+    const pulseTimer = reduce ? 0 : setInterval(spawnPulse, 520)
+    const cycleTimer = reduce ? 0 : setInterval(build, CYCLE_MS)
     raf = requestAnimationFrame(draw)
 
     return () => {
       cancelAnimationFrame(raf)
       clearInterval(pulseTimer)
-      clearInterval(rebornTimer)
+      clearInterval(cycleTimer)
       clearTimeout(resizeTimer)
       window.removeEventListener('mousemove', onMove)
       window.removeEventListener('resize', onResize)

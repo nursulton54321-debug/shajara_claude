@@ -20,7 +20,8 @@ from apps.bot.handlers.menu import _check_approved
 
 logger = logging.getLogger(__name__)
 
-MAX_ZIP_MB = 45          # Telegram bot API orqali yuborish chegarasi
+MAX_SEND_MB = 45         # bot yubora oladigan hajm
+MAX_DOWNLOAD_MB = 20     # Telegram bot API ga yuklangan faylni O'QISH chegarasi
 ROLE_ICON = {'admin': '🛡️', 'moderator': '✍️', 'user': '👤'}
 
 
@@ -120,7 +121,7 @@ async def backup_make_callback(update: Update, context: ContextTypes.DEFAULT_TYP
     try:
         raw, meta = await _build_zip()
         mb = len(raw) / 1048576
-        if mb > MAX_ZIP_MB:
+        if mb > MAX_SEND_MB:
             await note.edit_text(
                 f"⚠️ Zahira hajmi {mb:.1f} MB — Telegram orqali yuborish chegarasidan katta.\n"
                 "Saytdagi <b>Sozlamalar → Zahira → ZIP yuklab olish</b> bo'limidan oling.",
@@ -178,8 +179,21 @@ async def backup_document_handler(update: Update, context: ContextTypes.DEFAULT_
     if not doc or not (doc.file_name or '').lower().endswith('.zip'):
         await update.message.reply_text("⚠️ ZIP fayl yuboring.")
         return
-    if doc.file_size and doc.file_size > MAX_ZIP_MB * 1048576:
-        await update.message.reply_text("⚠️ Fayl juda katta — saytdagi Zahira bo'limidan tiklang.")
+    size_mb = (doc.file_size or 0) / 1048576
+    if size_mb > MAX_DOWNLOAD_MB:
+        await update.message.reply_text(
+            f"⚠️ <b>Fayl juda katta: {size_mb:.1f} MB</b>
+
+"
+            f"Telegram botlarga {MAX_DOWNLOAD_MB} MB dan katta faylni o'qishga ruxsat bermaydi — "
+            "bu bot emas, Telegramning cheklovi.
+
+"
+            "Shuning uchun katta nusxani saytdan tiklang:
+"
+            "<b>Sozlamalar → Zahira → ZIP dan tiklash</b>",
+            parse_mode='HTML')
+        context.user_data.pop('awaiting_backup_zip', None)
         return
 
     note = await update.message.reply_text("⏳ Fayl o'qilmoqda…")
@@ -192,7 +206,18 @@ async def backup_document_handler(update: Update, context: ContextTypes.DEFAULT_
         return
     except Exception as e:
         logger.exception("Botda ZIP o'qish xatosi")
-        await note.edit_text(f"❌ Faylni o'qib bo'lmadi: {str(e)[:200]}")
+        if 'too big' in str(e).lower():
+            await note.edit_text(
+                f"⚠️ <b>Faylni Telegram orqali olib bo'lmadi</b>
+
+"
+                f"Botlar {MAX_DOWNLOAD_MB} MB dan katta faylni yuklab ololmaydi.
+"
+                "Saytdagi <b>Sozlamalar → Zahira → ZIP dan tiklash</b> bo'limidan tiklang.",
+                parse_mode='HTML')
+        else:
+            await note.edit_text(f"❌ Faylni o'qib bo'lmadi: {str(e)[:200]}")
+        context.user_data.pop('awaiting_backup_zip', None)
         return
 
     context.user_data['backup_raw'] = raw

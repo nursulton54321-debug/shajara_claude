@@ -2,7 +2,7 @@
 // Avtomatik (har 24 soatda Telegramga) zahira holati, qo'lda zahira olish, yuklab olish va tiklash.
 import { useEffect, useRef, useState, useCallback } from 'react'
 import toast from 'react-hot-toast'
-import { getBackupStatus, runBackupNow, exportBackup, importBackup, previewBackup } from '../../api/persons'
+import { getBackupStatus, runBackupNow, exportBackup, importBackup, previewBackup, getRestoreJob } from '../../api/persons'
 import { fs, C, useChartTheme } from '../../components/charts/ChartKit'
 import { fmtDateTime } from '../../utils/date'
 
@@ -109,15 +109,46 @@ export default function BackupSection() {
     } finally { setBusy(null) }
   }
 
+  /** Fon rejimidagi tiklash tugashini kutadi. */
+  const waitForJob = (jobId, toastId) => new Promise((resolve, reject) => {
+    const started = Date.now()
+    const tick = async () => {
+      try {
+        const res = await getRestoreJob(jobId)
+        const st = res.data
+        if (st.state === 'done') return resolve(st.result)
+        if (st.state === 'error') return reject(new Error(st.error || 'Tiklashda xato'))
+        const sec = st.elapsed ?? Math.round((Date.now() - started) / 1000)
+        toast.loading(
+          (mode === 'replace' ? 'Shajara almashtirilmoqda' : 'Ma' + String.fromCharCode(39) + 'lumotlar tiklanmoqda')
+          + ` — ${sec} soniya`, { id: toastId })
+        setTimeout(tick, 2000)
+      } catch (e) {
+        // Server qayta ishga tushgan bo'lishi mumkin — bir necha marta sabr qilamiz
+        if (Date.now() - started < 20 * 60 * 1000 && e?.response?.status !== 404) {
+          setTimeout(tick, 4000)
+        } else {
+          reject(e)
+        }
+      }
+    }
+    setTimeout(tick, 1500)
+  })
+
   const doRestore = async () => {
     if (!pending) return
     const { file } = pending
-    if (mode === 'replace' && !window.confirm(
-      "TO'LIQ ALMASHTIRISH" + NL2 +
-      "Bazadagi hozirgi barcha shaxslar, oilalar, eslatmalar, taklifnomalar va havolalar " +
-      "O'CHIRILADI va ZIP dagi holat bilan almashtiriladi." + NL2 +
-      "Bu amalni qaytarib bo'lmaydi. Davom etamizmi?"
-    )) return
+    if (mode === 'replace') {
+      const ok = await toast.confirm({
+        title: "TO\'LIQ ALMASHTIRISH",
+        danger: true,
+        message: 'Bazadagi hozirgi barcha shaxslar, oilalar, eslatmalar, taklifnomalar va '
+          + 'havolalar O\'CHIRILADI va ZIP dagi holat bilan almashtiriladi.' + NL2
+          + 'Bu amalni qaytarib bo\'lmaydi.',
+        confirmLabel: 'Ha, almashtirilsin',
+      })
+      if (!ok) return
+    }
     setBusy('restore')
     const id = toast.loading(mode === 'replace' ? '♻️ Almashtirilmoqda...' : '♻️ Tiklanmoqda...')
     try {
@@ -126,19 +157,26 @@ export default function BackupSection() {
         const pct = Math.round((e.loaded / e.total) * 100)
         toast.loading(pct < 100
           ? `📤 Fayl yuborilmoqda — ${pct}%`
-          : '♻️ Server ma' + String.fromCharCode(39) + 'lumotlarni tiklamoqda…', { id })
+          : 'Server faylni qabul qildi…', { id })
       })
-      const d = r.data
+
+      // Server tiklashni fon rejimida bajaradi — holatini so'rab turamiz
+      const job = r.data?.job
+      let d = r.data
+      if (job) {
+        d = await waitForJob(job, id)
+      }
       setResult(d)
       setPending(null)
       toast.success(
         mode === 'replace'
-          ? `✅ Almashtirildi: ${d.persons} shaxs, ${d.rows_written} yozuv`
-          : `✅ Tiklandi: ${d.persons_created} yangi shaxs, ${d.families_created} oila, ${d.reminders_created} eslatma`,
-        { id, duration: 7000 })
+          ? `Almashtirildi: bazada ${d.persons} shaxs, ${d.rows_written} yozuv yozildi.`
+          : `Tiklandi: ${d.persons_created} yangi shaxs, ${d.families_created} oila, ${d.reminders_created} eslatma.`,
+        { id, duration: 8000 })
       load()
     } catch (er) {
-      toast.error(backupError(er, 'Tiklashda xato'), { id, duration: 12000 })
+      toast.error(er?.response ? backupError(er, 'Tiklashda xato') : (er?.message || 'Tiklashda xato'),
+        { id, duration: 14000 })
     } finally { setBusy(null) }
   }
 

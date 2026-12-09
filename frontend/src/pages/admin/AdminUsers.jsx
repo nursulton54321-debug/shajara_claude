@@ -207,7 +207,12 @@ export default function AdminUsers() {
   const changeRole = async (u, role) => {
     if (role === u.role) return
     const lbl = roles.find(r => r.value === role)?.label || role
-    if (!confirm(`"${u.username}" uchun rol → ${lbl}. Davom etamizmi?`)) return
+    const ok = await toast.confirm({
+      title: 'Rolni o\'zgartirish',
+      message: `"${u.username}" uchun yangi rol: ${lbl}.`,
+      confirmLabel: 'Ha, o\'zgartirish',
+    })
+    if (!ok) return
     setSaving(u.id)
     try {
       await updateUserRole(u.id, role)
@@ -221,7 +226,12 @@ export default function AdminUsers() {
   const handleDelete = async (u) => {
     if (u.is_superuser) { toast.error("Bosh admin hisobini o'chirib bo'lmaydi"); return }
     if (u.id === me?.id) { toast.error("O'z hisobingizni o'chira olmaysiz"); return }
-    if (!confirm(`"${u.username}"ni o'chirish? Bu amalni qaytarib bo'lmaydi.`)) return
+    const ok = await toast.confirm({
+      title: 'Hisobni o\'chirish',
+      message: `"${u.username}" hisobi butunlay o\'chiriladi. Bu amalni qaytarib bo\'lmaydi.`,
+      confirmLabel: 'Ha, o\'chirish', danger: true,
+    })
+    if (!ok) return
     try {
       await deleteUser(u.id)
       toast.success("O'chirildi")

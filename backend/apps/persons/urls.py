@@ -18,6 +18,7 @@ urlpatterns = [
     path('import/backup/', views.ImportZipView.as_view()),
     path('backup/status/', views.BackupStatusView.as_view()),
     path('backup/preview/', views.BackupPreviewView.as_view()),
+    path('backup/job/<str:job_id>/', views.RestoreJobView.as_view()),
     # Audit Log
     path('audit/', views.AuditLogListView.as_view()),
     # 4.1 Invite

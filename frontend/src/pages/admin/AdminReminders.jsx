@@ -302,12 +302,22 @@ export default function AdminReminders() {
   }
 
   const handleDelete = async (id) => {
-    if (!confirm('O\'chirib tashlamoqchimisiz?')) return
+    const ok = await toast.confirm({
+      title: 'Eslatmani o\'chirish',
+      message: 'Eslatma butunlay o\'chiriladi.',
+      confirmLabel: 'Ha, o\'chirish', danger: true,
+    })
+    if (!ok) return
     await deleteReminder(id); toast.success('🗑️ O\'chirildi'); load()
   }
 
   const handleAuto = async () => {
-    if (!confirm('Barcha shaxslarning tug\'ilgan va vafot sanalaridan avtomatik eslatma yaratilsinmi?')) return
+    const ok = await toast.confirm({
+      title: 'Avtomatik eslatmalar',
+      message: 'Barcha shaxslarning tug\'ilgan va vafot sanalaridan eslatma yaratiladi.',
+      confirmLabel: 'Ha, yaratilsin',
+    })
+    if (!ok) return
     const res = await autoCreateReminders()
     toast.success(`✅ ${res.data.message}`); load()
   }

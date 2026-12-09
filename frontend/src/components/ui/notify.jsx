@@ -48,6 +48,24 @@ toast.loading = (message, opts) => push('loading', message, opts)
 toast.custom  = (message, opts) => push('blank', message, opts)
 toast.dismiss = (id) => remove(id)
 toast.remove  = (id) => remove(id)
+/**
+ * Tasdiqlash oynasi — brauzerning window.confirm() o'rniga.
+ * Promise<boolean> qaytaradi.
+ */
+toast.confirm = ({
+  title = 'Tasdiqlang',
+  message = '',
+  confirmLabel = 'Ha, davom etish',
+  cancelLabel = 'Bekor qilish',
+  danger = false,
+} = {}) => new Promise(resolve => {
+  const id = `c${++_seq}`
+  let done = false
+  const finish = v => { if (done) return; done = true; remove(id); resolve(v) }
+  upsert({ id, type: 'confirm', message, title, confirmLabel, cancelLabel, danger,
+           duration: 0, resolve: finish, at: Date.now() })
+})
+
 toast.promise = async (promise, msgs = {}, opts = {}) => {
   const id = push('loading', msgs.loading || 'Bajarilmoqda…', opts)
   try {
@@ -69,6 +87,7 @@ const SKIN = {
   error:   { icon: '!', hue: '#ef4444', title: 'Xatolik' },
   loading: { icon: '',  hue: '#6366f1', title: 'Bajarilmoqda' },
   blank:   { icon: 'i', hue: '#6366f1', title: 'Xabar' },
+  confirm: { icon: '?', hue: '#6366f1', title: 'Tasdiqlang' },
 }
 
 const CSS = `
@@ -120,6 +139,11 @@ const CSS = `
 .ntf-btn:hover { filter: brightness(1.08); transform: translateY(-1px) }
 .ntf-btn:focus { outline: none }
 .ntf-btn:focus-visible { box-shadow: 0 0 0 3px rgba(255,255,255,.35) }
+.ntf-row { display: flex; gap: 10px; width: 100% }
+.ntf-ghost {
+  background: transparent !important; color: var(--ntf-muted) !important;
+  border: 1.5px solid var(--ntf-border) !important; flex: 1;
+}
 .ntf-spin {
   width: 52px; height: 52px; border-radius: 50%;
   border: 4px solid var(--ntf-border); border-top-color: var(--ntf-hue);
@@ -182,7 +206,13 @@ export function Toaster() {
   // Esc bilan yopish (jarayon ketayotganda emas)
   useEffect(() => {
     if (!current || current.type === 'loading') return
-    const h = e => { if (e.key === 'Escape' || e.key === 'Enter') close() }
+    const h = e => {
+      if (current.type === 'confirm') {
+        if (e.key === 'Escape') current.resolve(false)
+        return
+      }
+      if (e.key === 'Escape' || e.key === 'Enter') close()
+    }
     document.addEventListener('keydown', h)
     return () => document.removeEventListener('keydown', h)
   }, [current?.id, current?.type])
@@ -199,6 +229,8 @@ export function Toaster() {
     '--ntf-hue': skin.hue,
   }
   const busy = current.type === 'loading'
+  const ask = current.type === 'confirm'
+  const askHue = ask && current.danger ? '#ef4444' : skin.hue
 
   return (
     <>
@@ -207,11 +239,33 @@ export function Toaster() {
         className="ntf-backdrop"
         role={busy ? 'status' : 'alertdialog'}
         aria-live={current.type === 'error' ? 'assertive' : 'polite'}
-        onClick={e => { if (!busy && e.target === e.currentTarget) close() }}
+        onClick={e => {
+          if (busy || ask) return
+          if (e.target === e.currentTarget) close()
+        }}
       >
         <div className={`ntf-card${closing ? ' closing' : ''}`} style={vars}>
           <div className="ntf-body">
-            {busy ? (
+            {ask ? (
+              <>
+                <div className="ntf-badge" style={{ background: askHue, color: askHue }}>
+                  <span style={{ color: '#fff' }}>{current.danger ? '!' : '?'}</span>
+                </div>
+                <div className="ntf-title" style={{ color: askHue }}>
+                  {current.title || 'Tasdiqlang'}
+                </div>
+                <div className="ntf-msg">{current.message}</div>
+                <div className="ntf-row">
+                  <button className="ntf-btn ntf-ghost" onClick={() => current.resolve(false)}>
+                    {current.cancelLabel}
+                  </button>
+                  <button className="ntf-btn" style={{ background: askHue, flex: 1.4 }}
+                    autoFocus onClick={() => current.resolve(true)}>
+                    {current.confirmLabel}
+                  </button>
+                </div>
+              </>
+            ) : busy ? (
               <>
                 <div className="ntf-spin" />
                 <div className="ntf-title">{skin.title}</div>

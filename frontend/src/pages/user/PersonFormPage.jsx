@@ -354,10 +354,15 @@ export default function PersonFormPage() {
     if (validErr) { toast.error(`❌ ${validErr}`, { duration: 4000 }); return }
 
     const nameG = guessGender(form.last_name, form.middle_name)
-    if (nameG && nameG !== form.gender && !window.confirm(
-      `Ism-sharif (${form.last_name} ${form.middle_name || ''}) ${genderLabel(nameG).toLowerCase()}nikiga o'xshaydi, ` +
-      `lekin jins "${genderLabel(form.gender)}" tanlangan.\n\nBaribir "${genderLabel(form.gender)}" deb saqlansinmi?`
-    )) return
+    if (nameG && nameG !== form.gender) {
+      const okG = await toast.confirm({
+        title: 'Jins mos kelmayapti',
+        message: `Ism-sharif (${form.last_name} ${form.middle_name || ''}) ${genderLabel(nameG).toLowerCase()}nikiga o'xshaydi, ` +
+        `lekin jins "${genderLabel(form.gender)}" tanlangan.\n\nBaribir "${genderLabel(form.gender)}" deb saqlansinmi?`,
+        confirmLabel: 'Ha, shunday qoldirilsin',
+      })
+      if (!okG) return
+    }
 
     const savingToast = toast.loading('⏳ Saqlanmoqda...')
     setLoading(true)
@@ -1207,7 +1212,13 @@ export default function PersonFormPage() {
                           </div>
                         </div>
                         <button type="button" onClick={async () => {
-                          if (!confirm(`"${partner.name}" bilan oilani o'chirasizmi?`)) return
+                          const okF = await toast.confirm({
+                            title: 'Oilani o\'chirish',
+                            message: `"${partner.name}" bilan oila bog\'lanishi o\'chiriladi.`,
+                            confirmLabel: 'Ha, o\'chirish',
+                            danger: true,
+                          })
+                          if (!okF) return
                           await deleteFamily(fam.id)
                           toast.success('🗑️ O\'chirildi')
                           loadFamilies()

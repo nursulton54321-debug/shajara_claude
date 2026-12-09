@@ -4,7 +4,7 @@ Ishga tushirish: python manage.py test apps.persons.tests
 """
 import io
 import datetime
-from django.test import TestCase
+from django.test import TestCase, TransactionTestCase
 from unittest.mock import patch, MagicMock
 
 
@@ -559,3 +559,67 @@ class BackupCrossDatabaseRestoreTests(TestCase):
         self.assertIsNone(kid.created_by_id)
         self.assertIsNone(kid.linked_user_id)
         self.assertEqual(kid.father.first_name, 'Ota')
+
+
+class RestoreJobApiTests(TransactionTestCase):
+    """Tiklash fon rejimida ketadi: 202 + job id, keyin holat so'raladi."""
+    reset_sequences = True
+
+    def test_import_runs_in_background_and_reports_done(self):
+        import time
+        from rest_framework.test import APIClient
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from apps.persons.backup import build_backup_zip
+        from apps.persons.models import Person
+        from apps.users.models import User
+
+        admin = User.objects.create_user('bosh2', password='x', role='admin', is_superuser=True)
+        Person.objects.create(first_name='Ota', last_name='Z', gender='male')
+        Person.objects.create(first_name='Bola', last_name='Z', gender='male')
+        raw, _meta = build_backup_zip()
+        Person.objects.all().delete()
+
+        c = APIClient()
+        c.force_authenticate(admin)
+        res = c.post('/api/persons/import/backup/', {
+            'file': SimpleUploadedFile('b.zip', raw, content_type='application/zip'),
+            'mode': 'replace',
+        }, format='multipart')
+        self.assertEqual(res.status_code, 202, res.content)
+        job = res.json()['job']
+
+        state, data = None, {}
+        for _ in range(100):                       # eng ko'pi 10 soniya
+            r = c.get(f'/api/persons/backup/job/{job}/')
+            self.assertEqual(r.status_code, 200, r.content)
+            data = r.json()
+            state = data['state']
+            if state != 'running':
+                break
+            time.sleep(0.1)
+
+        self.assertEqual(state, 'done', data)
+        self.assertEqual(data['result']['persons'], 2, data)
+        self.assertEqual(Person.objects.count(), 2)
+
+    def test_bad_zip_is_rejected_before_job_starts(self):
+        from rest_framework.test import APIClient
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from apps.users.models import User
+
+        admin = User.objects.create_user('bosh3', password='x', role='admin', is_superuser=True)
+        c = APIClient()
+        c.force_authenticate(admin)
+        res = c.post('/api/persons/import/backup/', {
+            'file': SimpleUploadedFile('b.zip', b'bu zip emas', content_type='application/zip'),
+        }, format='multipart')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('ZIP', res.json()['error'])
+
+    def test_unknown_job_returns_404(self):
+        from rest_framework.test import APIClient
+        from apps.users.models import User
+        admin = User.objects.create_user('bosh4', password='x', role='admin', is_superuser=True)
+        c = APIClient()
+        c.force_authenticate(admin)
+        self.assertEqual(c.get('/api/persons/backup/job/yoq123/').status_code, 404)

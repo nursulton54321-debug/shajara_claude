@@ -37,7 +37,12 @@ export default function AdminInvites() {
   }
 
   const handleDelete = async (id) => {
-    if (!confirm('Inviteni o\'chirasizmi?')) return
+    const ok = await toast.confirm({
+      title: 'Taklifnomani o\'chirish',
+      message: 'Bu havola butunlay o\'chiriladi va ishlamay qoladi.',
+      confirmLabel: 'Ha, o\'chirish', danger: true,
+    })
+    if (!ok) return
     await deleteInvite(id)
     toast.success('🗑️ O\'chirildi')
     load()

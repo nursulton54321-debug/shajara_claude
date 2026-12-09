@@ -52,6 +52,9 @@ export const importBackup = (file, mode = 'merge', onProgress) => {
   })
 }
 
+// Fon rejimidagi tiklash holati
+export const getRestoreJob = (jobId) => api.get(`/persons/backup/job/${jobId}/`)
+
 // Tiklashdan oldin ZIP ichini ko'rish
 export const previewBackup = (file, onProgress) => {
   const fd = new FormData()
