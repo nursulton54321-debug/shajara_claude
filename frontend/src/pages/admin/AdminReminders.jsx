@@ -4,6 +4,7 @@ import { getPersons } from '../../api/persons'
 import useThemeStore from '../../store/themeStore'
 import toast from 'react-hot-toast'
 import { fmtDate } from '../../utils/date'
+import PhotoOrIcon from '../../components/PhotoOrIcon'
 
 const TYPE_OPTIONS = [
   { value: 'birthday',     label: "Tug'ilgan kun",         icon: '🎂', color: '#10b981' },
@@ -178,9 +179,8 @@ function ReminderCard({ r, i, isDark, onEdit, onDelete }) {
               ? 'linear-gradient(135deg,#3b82f6,#6366f1)'
               : 'linear-gradient(135deg,#ec4899,#db2777)',
             color:'white', fontSize:'calc(16px * var(--fs, 1))', fontWeight:800 }}>
-            {r.person_photo
-              ? <img src={r.person_photo} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
-              : r.person_name?.[0]}
+            <PhotoOrIcon src={r.person_photo}
+              person={{ gender: r.person_gender }} fallback={r.person_name?.[0]} />
           </div>
           <div style={{ flex:1, minWidth:0 }}>
             <div style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:800, color:txt1, whiteSpace:'nowrap',
@@ -547,9 +547,8 @@ export default function AdminReminders() {
                             background: r.person_gender==='male'
                               ? 'linear-gradient(135deg,#3b82f6,#6366f1)'
                               : 'linear-gradient(135deg,#ec4899,#db2777)' }}>
-                            {r.person_photo
-                              ? <img src={r.person_photo} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
-                              : r.person_name?.[0]}
+                            <PhotoOrIcon src={r.person_photo}
+                              person={{ gender: r.person_gender }} fallback={r.person_name?.[0]} />
                           </div>
                         </td>
                         <td style={{ padding:'10px 12px' }}>

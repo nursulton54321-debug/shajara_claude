@@ -134,10 +134,29 @@ class PersonSerializer(serializers.ModelSerializer):
     spouse_photo     = serializers.SerializerMethodField()
     first_spouse_id  = serializers.SerializerMethodField()   # partner id (birinchi oila)
 
+    # Rasmni o'chirish uchun bayroq: photo_url o'qish uchungina bo'lgani sababli
+    # mijoz oddiygina bo'sh qiymat yuborib rasmni tozalay olmaydi.
+    clear_photo = serializers.BooleanField(write_only=True, required=False, default=False)
+
     class Meta:
         model  = Person
         fields = '__all__'
         read_only_fields = ['created_by', 'created_at', 'updated_at']
+
+    def create(self, validated_data):
+        validated_data.pop('clear_photo', None)
+        return super().create(validated_data)
+
+    @staticmethod
+    def _drop_photo(instance):
+        """Saqlangan faylni ham o'chiradi — bazada keraksiz yuk qolmasin."""
+        name = getattr(instance.photo, 'name', '')
+        if not name:
+            return
+        try:
+            instance.photo.storage.delete(name)
+        except Exception:
+            pass
 
     def validate(self, data):
         from apps.persons.services import gender_change_error, is_descendant
@@ -163,6 +182,10 @@ class PersonSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         from apps.persons.services import sync_family_roles
+        if validated_data.pop('clear_photo', False):
+            self._drop_photo(instance)
+            validated_data['photo'] = None
+            validated_data['photo_url'] = ''
         old_gender = instance.gender
         instance = super().update(instance, validated_data)
         if instance.gender != old_gender:

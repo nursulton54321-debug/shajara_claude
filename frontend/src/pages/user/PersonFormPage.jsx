@@ -133,6 +133,13 @@ export default function PersonFormPage() {
   const [newSpouse, setNewSpouse] = useState({ partner: '', wedding_date: '' })
   const eventsRef = useRef(null)
   const [photo, setPhoto] = useState(null)
+  // Bazada rasm yozuvi bor, lekin faylning o'zi yo'q bo'lishi mumkin —
+  // <img> yuklanmasa buzilgan rasm o'rniga ikonka ko'rsatamiz.
+  const [photoBroken, setPhotoBroken] = useState(false)
+  // Foydalanuvchi "Rasmni o'chirish"ni bosgan bo'lsa — saqlashda serverdan ham o'chiriladi
+  const [photoCleared, setPhotoCleared] = useState(false)
+  // Haqiqatda ko'rsatiladigan rasm bormi? (yuklanmagan rasm — yo'q hisoblanadi)
+  const hasPhoto = !!photoPreview && !photoBroken
   const [photoPreview, setPhotoPreview] = useState(null)
   const [uploadPct, setUploadPct] = useState(0)
   const [persons, setPersons] = useState([])
@@ -204,6 +211,8 @@ export default function PersonFormPage() {
           mother: d.mother != null ? String(d.mother) : '',
           avatar: d.avatar || '',
         })
+        setPhotoBroken(false)
+        setPhotoCleared(false)
         if (d.photo) setPhotoPreview(d.photo)
       })
       loadFamilies()
@@ -214,6 +223,8 @@ export default function PersonFormPage() {
     if (file && file.type.startsWith('image/')) {
       setPhoto(file)
       setPhotoPreview(URL.createObjectURL(file))
+      setPhotoBroken(false)
+      setPhotoCleared(false)
     }
   }
 
@@ -388,6 +399,7 @@ export default function PersonFormPage() {
         fd.append('father', form.father)
         fd.append('mother', form.mother)
         fd.append('avatar', form.avatar || '')
+        if (photoCleared) fd.append('clear_photo', 'true')
         fd.append('photo', photo)
         const progressConfig = {
           onUploadProgress: e => setUploadPct(Math.round((e.loaded * 100) / (e.total || 1)))
@@ -411,6 +423,8 @@ export default function PersonFormPage() {
           father:       form.father !== '' ? parseInt(form.father) : null,
           mother:       form.mother !== '' ? parseInt(form.mother) : null,
           avatar:       form.avatar || '',
+          // Rasm o'chirilgan bo'lsa serverda ham tozalanadi
+          ...(photoCleared ? { clear_photo: true } : {}),
         }
         if (isEdit) await updatePersonJSON(id, payload)
         else { const res = await createPersonJSON(payload); savedId = res.data.id }
@@ -860,11 +874,12 @@ export default function PersonFormPage() {
           >
             <div className={`w-28 h-28 rounded-2xl overflow-hidden flex items-center justify-center transition-all ${isDragging ? 'ring-2 ring-blue-400 ring-offset-2' : ''}`}
               style={{
-                background: photoPreview ? 'transparent' : (form.gender === 'male' ? 'linear-gradient(135deg,#dbeafe,#eff6ff)' : form.gender === 'female' ? 'linear-gradient(135deg,#fce7f3,#fdf2f8)' : 'linear-gradient(135deg,#f1f5f9,#f8fafc)'),
-                border: `2px dashed ${photoPreview ? 'transparent' : '#cbd5e1'}`
+                background: hasPhoto ? 'transparent' : (form.gender === 'male' ? 'linear-gradient(135deg,#dbeafe,#eff6ff)' : form.gender === 'female' ? 'linear-gradient(135deg,#fce7f3,#fdf2f8)' : 'linear-gradient(135deg,#f1f5f9,#f8fafc)'),
+                border: `2px dashed ${hasPhoto ? 'transparent' : '#cbd5e1'}`
               }}>
-              {photoPreview
-                ? <img src={photoPreview} className="w-full h-full object-cover" alt="" />
+              {hasPhoto
+                ? <img src={photoPreview} className="w-full h-full object-cover" alt=""
+                    onError={() => setPhotoBroken(true)} />
                 : <div className="text-center p-3">
                     <div className="text-4xl">{form.gender ? personIcon(form) : '👤'}</div>
                     <div className="text-xs text-gray-400 mt-1">Rasm yuklash</div>
@@ -880,13 +895,18 @@ export default function PersonFormPage() {
             </div>
           </div>
 
-          {photoPreview && (
-            <button type="button" onClick={() => { setPhoto(null); setPhotoPreview(null); setUploadPct(0) }}
-              className="text-xs text-red-400 hover:text-red-600">✕ Rasmni o'chirish</button>
+          {hasPhoto && (
+            <button type="button" className="text-xs text-red-400 hover:text-red-600"
+              onClick={() => {
+                setPhoto(null); setPhotoPreview(null); setUploadPct(0)
+                setPhotoBroken(false); setPhotoCleared(true)
+                // Ikonka jinsga qarab o'zi tanlanadi
+                setForm(f => ({ ...f, avatar: '' }))
+              }}>✕ Rasmni o'chirish</button>
           )}
 
           {/* Rasm yo'q bo'lsa — ikonka tanlash */}
-          {!photoPreview && (
+          {!hasPhoto && (
             <div style={{ width: '100%', marginTop: 10 }}>
               <div style={{ fontSize: 'calc(11px * var(--fs,1))', fontWeight: 700, color: '#94a3b8',
                 textAlign: 'center', marginBottom: 6 }}>

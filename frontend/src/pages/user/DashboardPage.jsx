@@ -12,6 +12,7 @@ import { calcAge, computeGenerations } from '../../utils/familyStats'
 import { fs, C, useChartTheme, Panel, KpiTile, ChartTip, Donut, EmptyState } from '../../components/charts/ChartKit'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LabelList } from 'recharts'
 import { personIcon } from '../../utils/avatar'
+import PhotoOrIcon from '../../components/PhotoOrIcon'
 
 const isDead = p => !!(p.death_date || p.deceased || p.is_deceased)
 const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr']
@@ -42,8 +43,7 @@ function Avatar({ p, size = 46 }) {
       border: `2px solid ${ring}`, background: ring + '18', display: 'flex', alignItems: 'center',
       justifyContent: 'center', fontSize: fs(size * 0.45),
     }}>
-      {p.photo_url ? <img src={p.photo_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-        : personIcon(p)}
+      <PhotoOrIcon person={p} />
     </div>
   )
 }

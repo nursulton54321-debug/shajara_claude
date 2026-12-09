@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react'
 import { C, fs, useChartTheme, EmptyState, Panel } from './ChartKit'
 import { personIcon } from '../../utils/avatar'
 import { fmtDate } from '../../utils/date'
+import PhotoOrIcon from '../PhotoOrIcon'
 
 const OYLAR = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyn', 'Iyl', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek']
 const OY_TOLIQ = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul',
@@ -227,9 +228,7 @@ export default function BirthdayBoard({ people, onOpen }) {
                     border: `2.5px solid ${ring}`, background: ring + '18',
                     display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: fs(24),
                   }}>
-                    {p.photo_url
-                      ? <img src={p.photo_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      : personIcon(p)}
+                    <PhotoOrIcon person={p} />
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: fs(15.5), fontWeight: 800, color: t.text, lineHeight: 1.25,

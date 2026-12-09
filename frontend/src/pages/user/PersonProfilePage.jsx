@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import useThemeStore from '../../store/themeStore'
 import { fmtDate } from '../../utils/date'
 import { personIcon } from '../../utils/avatar'
+import PhotoOrIcon from '../../components/PhotoOrIcon'
 
 // ── Helpers ────────────────────────────────────────────────────
 const calcAge = (birth, death) => {
@@ -47,9 +48,7 @@ function FamilyCard({ id, name, gender, birthDate, deathDate, photo, avatar, rol
         background: dead ? (isDark ? '#374151' : '#f3f4f6') : male ? '#e0e7ff' : '#fce7f3',
         display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(18px * var(--fs, 1))',
       }}>
-        {photo
-          ? <img src={photo} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-          : <span>{personIcon({ gender, avatar, birth_date: birthDate, death_date: deathDate })}</span>}
+        <PhotoOrIcon src={photo} person={{ gender, avatar, birth_date: birthDate, death_date: deathDate }} />
       </div>
 
       {/* Info */}
@@ -185,9 +184,7 @@ function MiniPersonBox({ id, name, gender, photo, avatar, birthDate, deathDate, 
           ? '0 0 0 3px rgba(245,158,11,0.3), 0 4px 14px rgba(245,158,11,0.25)'
           : `0 2px 8px ${accent}25`,
       }}>
-        {photo
-          ? <img src={photo} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
-          : <span>{personIcon({ gender, avatar, birth_date: birthDate, death_date: deathDate })}</span>}
+        <PhotoOrIcon src={photo} person={{ gender, avatar, birth_date: birthDate, death_date: deathDate }} />
       </div>
       <div style={{ textAlign:'center' }}>
         {role && (
@@ -631,7 +628,7 @@ export default function PersonProfilePage() {
             }}>
             {person.photo_url
               ? <>
-                  <img src={person.photo_url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
+                  <PhotoOrIcon person={person} />
                   <div style={{
                     position: 'absolute', inset: 0, background: 'rgba(0,0,0,0)', borderRadius: 20,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',

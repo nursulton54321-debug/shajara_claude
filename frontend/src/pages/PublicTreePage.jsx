@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getPublicTree } from '../api/persons'
 import { personIcon } from '../utils/avatar'
+import PhotoOrIcon from '../components/PhotoOrIcon'
 
 // ── Mini person card for public view ─────────────────────────────
 function PersonCard({ p }) {
@@ -27,9 +28,7 @@ function PersonCard({ p }) {
         border:`2px solid ${accent}`, background: male ? '#eef2ff' : '#fff0f8',
         display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(22px * var(--fs, 1))',
       }}>
-        {p.photo_url
-          ? <img src={p.photo_url} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
-          : <span>{personIcon(p)}</span>}
+        <PhotoOrIcon person={p} />
       </div>
 
       {/* Info */}

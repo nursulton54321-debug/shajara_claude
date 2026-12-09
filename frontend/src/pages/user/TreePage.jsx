@@ -20,6 +20,7 @@ import { fmtDate as globalFmtDate } from '../../utils/date'
 import AnimCount from '../../components/AnimCount'
 import AuthModal from '../../components/AuthModal'
 import { personIcon } from '../../utils/avatar'
+import PhotoOrIcon from '../../components/PhotoOrIcon'
 
 // ── Node position persistence (localStorage) ──────────────────
 const POS_KEY = 'shajara_node_positions'
@@ -215,9 +216,7 @@ function PersonNode({ data }) {
                 display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(32px * var(--fs, 1))',
                 boxShadow: `0 4px 14px ${accent}38`,
               }}>
-                {data.photo_url
-                  ? <img src={data.photo_url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-                  : <span>{personIcon(data)}</span>}
+                <PhotoOrIcon person={data} />
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{
@@ -422,9 +421,7 @@ function PersonNode({ data }) {
             fontSize: 'calc(20px * var(--fs, 1))', flexShrink: 0,
             boxShadow: showGray ? 'none' : `0 0 0 3px ${accent}22`,
           }}>
-            {data.photo_url
-              ? <img src={data.photo_url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-              : <span>{personIcon(data)}</span>}
+            <PhotoOrIcon person={data} />
           </div>
           {dead && (
             <div style={{
@@ -1525,9 +1522,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
             }}>
               {loading
                 ? <span style={{ fontSize:'calc(28px * var(--fs, 1))', opacity:0.6 }}>⏳</span>
-                : detail?.photo_url
-                  ? <img src={detail.photo_url} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
-                  : <span>{personIcon(data)}</span>}
+                : <PhotoOrIcon src={detail?.photo_url} person={detail || data} />}
             </div>
 
             {/* Name / badges */}
@@ -1634,9 +1629,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                         <div style={{ width:44, height:44, borderRadius:14, overflow:'hidden', flexShrink:0,
                           background:'#ddd6fe', border:'2px solid #a5b4fc',
                           display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(22px * var(--fs, 1))' }}>
-                          {detail.father_photo
-                            ? <img src={detail.father_photo} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
-                            : '👨'}
+                          <PhotoOrIcon src={detail.father_photo} fallback="👨" />
                         </div>
                         <div style={{ textAlign:'center' }}>
                           <div style={{ fontSize:'calc(8.5px * var(--fs, 1))', fontWeight:700, color:'#6366f1', marginBottom:1 }}>OTASI</div>
@@ -1658,9 +1651,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                         <div style={{ width:44, height:44, borderRadius:14, overflow:'hidden', flexShrink:0,
                           background:'#fbcfe8', border:'2px solid #f9a8d4',
                           display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(22px * var(--fs, 1))' }}>
-                          {detail.mother_photo
-                            ? <img src={detail.mother_photo} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
-                            : '👩'}
+                          <PhotoOrIcon src={detail.mother_photo} fallback="👩" />
                         </div>
                         <div style={{ textAlign:'center' }}>
                           <div style={{ fontSize:'calc(8.5px * var(--fs, 1))', fontWeight:700, color:'#ec4899', marginBottom:1 }}>ONASI</div>
@@ -1707,9 +1698,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                             background: pGender==='male' ? '#ddd6fe' : '#fbcfe8',
                             border:`2px solid ${bdr}`,
                             display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(18px * var(--fs, 1))' }}>
-                            {fam.partner_photo
-                              ? <img src={fam.partner_photo} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
-                              : <span>{pGender==='male' ? '👨' : '👩'}</span>}
+                            <PhotoOrIcon src={fam.partner_photo} fallback={pGender === 'male' ? '👨' : '👩'} />
                           </div>
                           <div style={{ flex:1, minWidth:0 }}>
                             <div style={{ display:'flex', alignItems:'center', gap:5 }}>
@@ -1795,9 +1784,7 @@ function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) 
                           border:`2px solid ${c.gender==='male' ? '#a5b4fc' : '#f9a8d4'}`,
                           display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(16px * var(--fs, 1))',
                         }}>
-                          {c.photo_url
-                            ? <img src={c.photo_url} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
-                            : <span>{c.gender==='male' ? '👦' : '👧'}</span>}
+                          <PhotoOrIcon person={c} fallback={c.gender === 'male' ? '👦' : '👧'} />
                         </div>
                         <svg width="12" height="12" fill="none" stroke={c.gender==='male'?'#6366f1':'#ec4899'} viewBox="0 0 24 24" style={{ opacity:0.4, flexShrink:0 }}>
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
@@ -2022,9 +2009,7 @@ function RelRow({ label, name, gender, photo, onClick }) {
         display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(20px * var(--fs, 1))',
         boxShadow:`0 2px 8px ${accent}25`,
       }}>
-        {photo
-          ? <img src={photo} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
-          : <span>{male ? '👨' : '👩'}</span>}
+        <PhotoOrIcon src={photo} fallback={male ? '👨' : '👩'} />
       </div>
       <div style={{ flex:1, minWidth:0 }}>
         <div style={{ fontSize:'calc(9.5px * var(--fs, 1))', fontWeight:700, color:accent,
@@ -2176,9 +2161,7 @@ function MobileListView({ rawPersons, onPersonClick, toolbarSearch = '', user })
                     border:`2px solid ${accent}`, background: male ? '#eef2ff' : '#fff0f8',
                     display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(22px * var(--fs, 1))',
                     position:'relative' }}>
-                    {p.photo_url
-                      ? <img src={p.photo_url} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt=""/>
-                      : <span>{personIcon(data)}</span>}
+                    <PhotoOrIcon person={p} />
                     {dead && (
                       <div style={{ position:'absolute', top:-4, right:-4, width:16, height:16,
                         borderRadius:'50%', background:'#6b7280', border:'2px solid white',

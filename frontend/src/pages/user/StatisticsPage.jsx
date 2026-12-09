@@ -12,6 +12,7 @@ import { fs, C, useChartTheme, Panel, KpiTile, ChartTip, LegendRow, Donut, Empty
 import { calcAge, getCoords, getPlaceLabel, computeGenerations } from '../../utils/familyStats'
 import { personIcon } from '../../utils/avatar'
 import BirthdayBoard from '../../components/charts/BirthdayBoard'
+import PhotoOrIcon from '../../components/PhotoOrIcon'
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, LabelList, CartesianGrid,
   AreaChart, Area, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
@@ -542,7 +543,7 @@ export default function StatisticsPage() {
                         width: 58, height: 58, borderRadius: 16, overflow: 'hidden', flexShrink: 0, fontSize: fs(28),
                         display: 'flex', alignItems: 'center', justifyContent: 'center', background: card.c + '22', border: `2px solid ${card.c}`,
                       }}>
-                        {card.p?.photo_url ? <img src={card.p.photo_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : card.e}
+                        <PhotoOrIcon person={card.p} src={card.p?.photo_url} fallback={card.e} />
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: fs(12.5), color: t.muted, fontWeight: 700 }}>{card.l}</div>

@@ -962,3 +962,38 @@ class LifeEventsApiTests(TestCase):
         rows = rows['results'] if isinstance(rows, dict) else rows
         me = next(r for r in rows if r['id'] == self.p.id)
         self.assertEqual(me['avatar'], 'elder_m')
+
+
+class MissingPhotoTests(TestCase):
+    """Fayli yo'qolgan rasm: 404 va shaxsdagi o'lik havolaning tozalanishi."""
+
+    def test_missing_file_clears_person_photo(self):
+        from apps.persons.models import Person
+        from django.test import Client
+        p = Person.objects.create(first_name='Yo', last_name='Qolgan', gender='male')
+        Person.objects.filter(pk=p.pk).update(photo='photos/yoq.webp')
+
+        res = Client().get('/media/photos/yoq.webp')
+        self.assertEqual(res.status_code, 404)
+
+        p.refresh_from_db()
+        self.assertFalse(p.photo, 'o‘lik havola tozalanishi kerak edi')
+
+    def test_clear_photo_flag_removes_photo_and_cdn_url(self):
+        from rest_framework.test import APIClient
+        from apps.persons.models import Person
+        from apps.users.models import User
+        u = User.objects.create_user('rasmchi', password='x', role='admin')
+        p = Person.objects.create(first_name='Ras', last_name='Mli', gender='female')
+        Person.objects.filter(pk=p.pk).update(photo='photos/bor.webp',
+                                              photo_url='https://cdn.example/bor.webp')
+
+        c = APIClient()
+        c.force_authenticate(u)
+        res = c.patch(f'/api/persons/{p.id}/', {'clear_photo': True}, format='json')
+        self.assertEqual(res.status_code, 200, res.content[:300])
+
+        p.refresh_from_db()
+        self.assertFalse(p.photo)
+        self.assertEqual(p.photo_url, '')
+        self.assertIsNone(res.json()['photo_url'])

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getPublicPerson } from '../api/persons'
 import { fmtDate } from '../utils/date'
+import PhotoOrIcon from '../components/PhotoOrIcon'
 
 const ROLE_ICONS = {
   'Otasi':          '👨',
@@ -100,9 +101,7 @@ export default function PublicPersonPage() {
               fontSize: 'calc(44px * var(--fs, 1))', marginBottom: 16,
               boxShadow: `0 0 0 8px ${accentColor}22`,
             }}>
-              {person.photo_url
-                ? <img src={person.photo_url} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
-                : <span>{isMale ? '👨' : '👩'}</span>}
+              <PhotoOrIcon person={person} />
             </div>
 
             <h1 style={{ fontSize: 'calc(28px * var(--fs, 1))', fontWeight: 800, color: 'white', marginBottom: 4 }}>
@@ -170,9 +169,8 @@ export default function PublicPersonPage() {
                       <div style={{ width: 40, height: 40, borderRadius: '50%', overflow: 'hidden',
                         flexShrink: 0, background: r.gender === 'male' ? '#e0e7ff' : '#fce7f3',
                         display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(18px * var(--fs, 1))' }}>
-                        {(r.photo_url || r.photo)
-                          ? <img src={r.photo_url || r.photo} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
-                          : <span>{ROLE_ICONS[r.role] || '👤'}</span>}
+                        <PhotoOrIcon src={r.photo_url || r.photo} person={r}
+                          fallback={ROLE_ICONS[r.role] || '👤'} />
                       </div>
 
                       <div style={{ flex: 1 }}>

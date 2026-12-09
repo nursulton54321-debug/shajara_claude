@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom'
 import { getPersons, aiExplain } from '../../api/persons'
 import useThemeStore from '../../store/themeStore'
 import { personIcon } from '../../utils/avatar'
+import PhotoOrIcon from '../../components/PhotoOrIcon'
 
 // ─── Yordamchi funksiyalar ────────────────────────────────────
 
@@ -254,9 +255,7 @@ function PersonCard({ person, label, accent, onClick, selected }) {
         boxShadow: selected ? `0 0 0 3px ${accent}40` : 'none',
         transition: 'border-color 0.15s, box-shadow 0.15s',
       }}>
-        {person.photo_url || person.photo
-          ? <img src={person.photo_url || person.photo} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-          : <span>{personIcon(person)}</span>}
+        <PhotoOrIcon person={person} src={person.photo_url || person.photo} />
       </div>
       <div style={{ fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#f1f5f9' : '#1e293b', lineHeight: 1.2, marginBottom: 2 }}>
         {person.full_name?.split(' ').slice(0, 2).join(' ')}
@@ -340,9 +339,7 @@ function SearchInput({ label, selectedId, selectedPerson, onSelect, accent }) {
             <div style={{ width: 30, height: 30, borderRadius: 9, overflow: 'hidden', flexShrink: 0,
               background: selected.gender === 'male' ? '#ede9fe' : '#fce7f3',
               display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(14px * var(--fs, 1))' }}>
-              {selected.photo_url || selected.photo
-                ? <img src={selected.photo_url || selected.photo} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-                : <span>{personIcon(selected)}</span>}
+              <PhotoOrIcon person={selected} src={selected.photo_url || selected.photo} />
             </div>
             <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
               <div style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#f1f5f9' : '#0f172a',
@@ -417,9 +414,7 @@ function SearchInput({ label, selectedId, selectedPerson, onSelect, accent }) {
                 <div style={{ width: 34, height: 34, borderRadius: 10, flexShrink: 0,
                   background: p.gender === 'male' ? '#ede9fe' : '#fce7f3', overflow: 'hidden',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(16px * var(--fs, 1))' }}>
-                  {p.photo_url || p.photo
-                    ? <img src={p.photo_url || p.photo} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-                    : <span>{personIcon(p)}</span>}
+                  <PhotoOrIcon person={p} src={p.photo_url || p.photo} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 600, color: isDark ? '#f1f5f9' : '#0f172a',
@@ -1008,9 +1003,7 @@ export default function RelationshipPage() {
                                 flexShrink: 0,
                                 boxShadow: isFirst || isLast ? `0 3px 10px ${accent}40` : 'none',
                               }}>
-                                {p.photo_url || p.photo
-                                  ? <img src={p.photo_url || p.photo} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-                                  : <span>{personIcon(person)}</span>}
+                                <PhotoOrIcon person={p} src={p.photo_url || p.photo} />
                               </div>
 
                               {/* Name */}

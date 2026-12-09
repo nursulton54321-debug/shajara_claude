@@ -6,6 +6,7 @@ import { useEffect, useState, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getPersons } from '../api/persons'
 import useThemeStore from '../store/themeStore'
+import PhotoOrIcon from './PhotoOrIcon'
 
 // ── Highlight matching text ─────────────────────────────────────
 function Highlight({ text, query }) {
@@ -225,9 +226,7 @@ export default function GlobalSearch() {
                       background: isMale ? '#eef2ff' : '#fff0f8',
                       display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(16px * var(--fs, 1))',
                     }}>
-                      {p.photo_url
-                        ? <img src={p.photo_url} style={{ width:'100%', height:'100%', objectFit:'cover' }} alt="" />
-                        : <span>{isMale ? '👨' : '👩'}</span>}
+                      <PhotoOrIcon person={p} />
                     </div>
 
                     <div style={{ flex: 1, minWidth: 0 }}>

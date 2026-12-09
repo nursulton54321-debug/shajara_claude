@@ -9,6 +9,7 @@ import AnimCount from '../../components/AnimCount'
 import { SkeletonRow } from '../../components/Skeleton'
 import ErrorCard from '../../components/ErrorCard'
 import useSSE from '../../hooks/useSSE'
+import PhotoOrIcon from '../../components/PhotoOrIcon'
 
 // ── Saralash parametrlari ──────────────────────────────────────
 const SORT_OPTIONS = [
@@ -275,9 +276,7 @@ export default function PersonsListPage() {
                     ? '0 3px 10px rgba(99,102,241,0.35)'
                     : '0 3px 10px rgba(236,72,153,0.35)',
                 }}>
-                  {p.photo_url
-                    ? <img src={p.photo_url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-                    : (p.full_name?.[0] || '?')}
+                  <PhotoOrIcon person={p} />
                 </div>
 
                 {/* Info */}
