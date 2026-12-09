@@ -4,20 +4,19 @@ from .models import Person, Reminder, Family, AuditLog, Invite
 
 # ── Yordamchi: rasm URL ──────────────────────────────────────────
 def _photo_url(person, request):
+    """Rasm manzili: avval ImageKit CDN, bo'lmasa bazadagi fayl."""
     if not person:
         return None
-    # ImageKit CDN URL — har doim ustuvor
     if getattr(person, 'photo_url', ''):
         return person.photo_url
-    # Lokal fayl — faqat disk da mavjud bo'lsa
-    if person.photo and request:
-        try:
-            import os
-            if os.path.exists(person.photo.path):
-                return request.build_absolute_uri(person.photo.url)
-        except Exception:
-            pass
-    return None
+    if not person.photo:
+        return None
+    # Fayl bazada saqlanadi (apps.persons.storage) — diskka qaramaymiz
+    try:
+        url = person.photo.url
+    except Exception:
+        return None
+    return request.build_absolute_uri(url) if request else url
 
 
 # ── Family serializer ────────────────────────────────────────────
@@ -87,12 +86,21 @@ class PersonShortSerializer(serializers.ModelSerializer):
         return _photo_url(obj, self.context.get('request'))
 
     def get_families(self, obj):
-        from django.db.models import Q
-        fams = Family.objects.filter(Q(husband=obj) | Q(wife=obj), is_active=True)
+        """
+        Oilalarni oldindan yuklangan ro'yxatdan oladi.
+
+        Ilgari bu yerda har bir shaxs uchun alohida so'rov ketardi
+        (ro'yxatda 100 kishi bo'lsa — 300 dan ortiq so'rov), shu sababli
+        sahifa juda sekin ochilardi. Endi queryset prefetch qiladi.
+        """
+        fams = list(getattr(obj, 'families_as_husband').all()) +                list(getattr(obj, 'families_as_wife').all())
         result = []
         for f in fams:
-            is_husband = f.husband_id == obj.id
-            partner = f.wife if is_husband else f.husband
+            if not f.is_active:
+                continue
+            partner = f.wife if f.husband_id == obj.id else f.husband
+            if partner is None:
+                continue
             result.append({
                 'id': f.id,
                 'partner_id':    partner.id,
@@ -286,20 +294,22 @@ class PersonTreeSerializer(serializers.ModelSerializer):
         return _photo_url(obj, self.context.get('request'))
 
     def get_families(self, obj):
-        """Tree uchun: faqat partner_id va asosiy ma'lumotlar."""
-        from django.db.models import Q
-        fams = Family.objects.filter(
-            Q(husband=obj) | Q(wife=obj), is_active=True
-        ).values('id', 'husband_id', 'wife_id', 'wedding_date', 'divorce_date', 'order')
+        """
+        Tree uchun: faqat partner_id va asosiy ma'lumotlar.
+
+        Oilalar queryset da prefetch qilingan — daraxtda yuzlab shaxs
+        bo'lsa ham qo'shimcha so'rov ketmaydi.
+        """
         result = []
-        for f in fams:
-            is_husband = f['husband_id'] == obj.id
-            partner_id = f['wife_id'] if is_husband else f['husband_id']
+        for f in list(obj.families_as_husband.all()) + list(obj.families_as_wife.all()):
+            if not f.is_active:
+                continue
+            partner_id = f.wife_id if f.husband_id == obj.id else f.husband_id
             result.append({
-                'family_id':    f['id'],
+                'family_id':    f.id,
                 'partner_id':   partner_id,
-                'wedding_date': str(f['wedding_date']) if f['wedding_date'] else None,
-                'order':        f['order'],
+                'wedding_date': str(f.wedding_date) if f.wedding_date else None,
+                'order':        f.order,
             })
         return result
 

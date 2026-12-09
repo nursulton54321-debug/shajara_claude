@@ -71,7 +71,7 @@ async def save_person_photo(bot, file_id: str, person) -> bool:
     """
     Shaxs rasmini yuklaydi:
     1) ImageKit CDN ga urinadi → photo_url o'rnatadi
-    2) Agar ImageKit ishlamasa → MEDIA_ROOT ga fallback (disk ephemeral)
+    2) Agar ImageKit ishlamasa → rasm bazaga saqlanadi (disk vaqtinchalik)
     Muvaffaqiyatli bo'lsa True qaytaradi.
     """
     from apps.persons.models import Person as PersonModel
@@ -84,18 +84,22 @@ async def save_person_photo(bot, file_id: str, person) -> bool:
         logger.info(f"[photo_utils] person {person.id} photo_url = {url}")
         return True
 
-    # --- Fallback: diskga saqlash ---
+    # --- Zaxira yo'l: bazaga saqlash (disk vaqtinchalik) ---
     try:
-        import os
-        from django.conf import settings as djs
+        from asgiref.sync import sync_to_async
+        from django.core.files.base import ContentFile
+        from django.core.files.storage import default_storage
+
         tg_file = await bot.get_file(file_id)
-        fpath = os.path.join(djs.MEDIA_ROOT, 'photos', f"bot_{person.id}.jpg")
-        os.makedirs(os.path.dirname(fpath), exist_ok=True)
-        await tg_file.download_to_drive(fpath)
-        person.photo = f"photos/bot_{person.id}.jpg"
-        await PersonModel.objects.filter(pk=person.pk).aupdate(photo=person.photo)
-        logger.info(f"[photo_utils] person {person.id} disk fallback: {fpath}")
+        raw = bytes(await tg_file.download_as_bytearray())
+        name = f"photos/bot_{person.id}.jpg"
+        if await sync_to_async(default_storage.exists)(name):
+            await sync_to_async(default_storage.delete)(name)
+        saved = await sync_to_async(default_storage.save)(name, ContentFile(raw))
+        person.photo = saved
+        await PersonModel.objects.filter(pk=person.pk).aupdate(photo=saved)
+        logger.info(f"[photo_utils] person {person.id} bazaga saqlandi: {saved}")
         return True
     except Exception as e:
-        logger.warning(f"[photo_utils] disk fallback xato: {e}")
+        logger.warning(f"[photo_utils] bazaga saqlash xatosi: {e}")
         return False

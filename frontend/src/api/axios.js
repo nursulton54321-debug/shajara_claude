@@ -11,6 +11,42 @@ const api = axios.create({ baseURL: (import.meta.env.VITE_API_URL || '') + '/api
   if (old) sessionStorage.removeItem('refresh')
 })()
 
+
+// ── Uyquga ketgan serverni uyg'otish ──────────────────────────
+// Bir vaqtda nechta so'rov qulasa ham, uyg'otish bitta marta ketadi
+// va hamma shuni kutadi — shuning uchun ketma-ket 5 ta xato oynasi chiqmaydi.
+const API_ROOT = (import.meta.env.VITE_API_URL || '') + '/api'
+let _waking = null
+
+const toastApi = () => import('react-hot-toast').then(m => m.default)
+const notify = (kind, text) => toastApi().then(t => t[kind](text, { id: `net-${kind}` }))
+
+const serverAsleepText = (repeatable) => repeatable
+  ? "Server javob bermayapti. Bir ozdan so'ng qaytadan urinib ko'ring."
+  : "Server javob bermadi. Ma'lumot saqlanmagan bo'lishi mumkin — sahifani yangilab, tekshiring."
+
+async function wakeServer() {
+  if (_waking) return _waking
+  _waking = (async () => {
+    const t = await toastApi()
+    t.loading("Server uyg'onmoqda, biroz kuting…", { id: 'wakeup' })
+    const deadline = Date.now() + 90000
+    while (Date.now() < deadline) {
+      try {
+        await axios.get(`${API_ROOT}/health/`, { timeout: 10000 })
+        t.dismiss('wakeup')
+        return true
+      } catch {
+        await new Promise(r => setTimeout(r, 3000))
+      }
+    }
+    t.dismiss('wakeup')
+    return false
+  })()
+  _waking.finally(() => { _waking = null })
+  return _waking
+}
+
 // ── Auth token ─────────────────────────────────────────────────
 // api.defaults.headers.Authorization login paytida o'rnatiladi (authStore).
 // Token faqat in-memory — localStorage da saqlanmaydi.
@@ -85,39 +121,40 @@ api.interceptors.response.use(
     }
 
     // Server uyquga ketgan / vaqtincha javob bermayapti.
-    // Render bepul tarifida servis faoliyatsizlikdan keyin o'chadi va birinchi
-    // so'rov 502/503/504 yoki umuman javobsiz qaytadi. Shunday holatda
-    // o'qish so'rovlarini bir necha marta qayta urinib ko'ramiz.
+    // Render bepul tarifida servis faoliyatsizlikdan keyin o'chadi va
+    // uyg'onishi 30-60 soniya olishi mumkin. Shunday holatda barcha
+    // so'rovlar bitta "uyg'otish" jarayonini kutadi va undan keyin
+    // qaytadan yuboriladi — foydalanuvchi bitta xabar ko'radi.
     const cfg = error.config || {}
     const st = error.response?.status
     const method = (cfg.method || 'get').toLowerCase()
-    const retriable = !error.response || st === 502 || st === 503 || st === 504
-    const safeMethod = method === 'get' || method === 'head'
+    const noResponse = !error.response
+    const timedOut = error.code === 'ECONNABORTED'
+    const asleep = noResponse || st === 502 || st === 503 || st === 504
 
-    if (retriable && safeMethod && !isRefreshEndpoint) {
+    // GET/PUT/PATCH/DELETE — HTTP bo'yicha takrorlash xavfsiz.
+    // POST ni esa faqat so'rov serverga umuman yetib bormagan bo'lsa
+    // takrorlaymiz (ulanish rad etilgan). Vaqt tugashi (timeout) da
+    // takrorlamaymiz — server allaqachon qabul qilgan bo'lishi mumkin.
+    const repeatable = method !== 'post' || (noResponse && !timedOut)
+
+    if (asleep && !isRefreshEndpoint) {
       cfg.__retry = (cfg.__retry || 0) + 1
-      if (cfg.__retry <= 3) {
-        if (cfg.__retry === 1) {
-          import('react-hot-toast').then(({ default: t }) =>
-            t.loading('Server uyg\'onmoqda, biroz kuting…', { id: 'wakeup' }))
+      if (cfg.__retry <= 2) {
+        const awake = await wakeServer()
+        if (awake && repeatable) return api(cfg)
+        if (awake) {
+          notify('error', "Server uyg'ondi. Amalni qaytadan bajaring.")
+          return Promise.reject(error)
         }
-        await new Promise(r => setTimeout(r, cfg.__retry * 2500))
-        return api(cfg)
       }
-      import('react-hot-toast').then(({ default: t }) => {
-        t.dismiss('wakeup')
-        t.error('Serverga ulanib bo\'lmadi. Internetni tekshirib, qaytadan urinib ko\'ring.')
-      })
+      notify('error', serverAsleepText(repeatable))
       return Promise.reject(error)
-    }
-    if (cfg.__retry) {
-      import('react-hot-toast').then(({ default: t }) => t.dismiss('wakeup'))
     }
 
     // Server ichki xatosi
     if (st >= 500) {
-      import('react-hot-toast').then(({ default: t }) =>
-        t.error(`Server xatosi (${st}). Iltimos, keyinroq urinib ko\'ring.`))
+      notify('error', `Serverda ichki xato (${st}). Biroz kutib, qaytadan urinib ko'ring.`)
     }
 
     return Promise.reject(error)

@@ -34,6 +34,13 @@ function remove(id) {
 const DEFAULT_MS = { success: 2600, error: 7000, blank: 3200, loading: 0 }
 
 function push(type, message, opts = {}) {
+  // Bir xil xabar navbatda turgan bo'lsa, ikkinchisini qo'shmaymiz.
+  // Server uyquga ketganda bir necha so'rov birdan qulaydi — aks holda
+  // foydalanuvchi ketma-ket 5 ta bir xil oyna ko'rardi.
+  if (!opts.id && type !== 'loading') {
+    const same = _items.find(it => it.type === type && it.message === message)
+    if (same) return same.id
+  }
   const id = opts.id ?? `n${++_seq}`
   const duration = opts.duration ?? DEFAULT_MS[type] ?? 3200
   return upsert({ id, type, message, duration, at: Date.now() })

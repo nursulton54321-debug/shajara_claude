@@ -273,8 +273,41 @@ def _parse_date(v):
     return parse_date(v) if v else None
 
 
+def _shrink(raw, name):
+    """
+    Katta rasmni 800x800 gacha kichraytiradi.
+
+    Fayl nomi ham, formati ham o'zgarmaydi — faqat o'lchami kichrayadi.
+    Eski zahiralarda rasmlar siqilmagan holda (bir nechta MB) saqlangan;
+    ular bazada joy egallaydi va sahifani sekinlashtiradi.
+    """
+    if len(raw) <= 220 * 1024:
+        return raw
+    try:
+        from PIL import Image as PILImage
+        with PILImage.open(io.BytesIO(raw)) as img:
+            fmt = (img.format or '').upper()
+            if fmt not in ('JPEG', 'PNG', 'WEBP'):
+                return raw
+            if img.width <= 800 and img.height <= 800 and len(raw) <= 400 * 1024:
+                return raw
+            img = img.convert('RGBA' if fmt == 'PNG' else 'RGB')
+            img.thumbnail((800, 800), PILImage.LANCZOS)
+            buf = io.BytesIO()
+            if fmt == 'JPEG':
+                img.save(buf, 'JPEG', quality=85, optimize=True)
+            elif fmt == 'WEBP':
+                img.save(buf, 'WEBP', quality=85, method=6)
+            else:
+                img.save(buf, 'PNG', optimize=True)
+        small = buf.getvalue()
+        return small if 0 < len(small) < len(raw) else raw
+    except Exception:
+        return raw
+
+
 def _restore_photos(zf, names):
-    """ZIP ichidagi photos/… fayllarini MEDIA_ROOT ga yozadi (nomi saqlanadi)."""
+    """ZIP ichidagi photos/… fayllarini saqlashga yozadi (nomi saqlanadi)."""
     from django.core.files.storage import default_storage
     from django.core.files.base import ContentFile
     saved = 0
@@ -287,7 +320,8 @@ def _restore_photos(zf, names):
         if default_storage.exists(target):
             continue
         try:
-            default_storage.save(target, ContentFile(zf.read(entry)))
+            raw = _shrink(zf.read(entry), target)
+            default_storage.save(target, ContentFile(raw))
             saved += 1
         except Exception:
             logger.warning("Rasm tiklanmadi: %s", entry)

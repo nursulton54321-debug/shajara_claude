@@ -79,8 +79,15 @@ class Person(models.Model):
             buf.seek(0)
             # Faylni .webp kengaytmasi bilan saqlash
             old_name = os.path.basename(self.photo.name)
+            previous = self.photo.name
             new_name = os.path.splitext(old_name)[0] + '.webp'
             self.photo.save(new_name, ContentFile(buf.read()), save=False)
+            # Siqilmagan asl nusxa endi keraksiz — joy egallamasin
+            if previous and previous != self.photo.name:
+                try:
+                    self.photo.storage.delete(previous)
+                except Exception:
+                    pass
         except Exception:
             pass  # Optimizatsiya muvaffaqiyatsiz bo'lsa — asl rasm qoladi
 
@@ -115,6 +122,27 @@ class Person(models.Model):
 
     def __str__(self):
         return self.full_name
+
+
+class MediaFile(models.Model):
+    """
+    Yuklangan rasm fayli — diskda emas, bazada.
+
+    Render bepul tarifida disk har qayta ishga tushganda tozalanadi,
+    shuning uchun rasmlar shu yerda saqlanadi (apps.persons.storage).
+    """
+    name         = models.CharField(max_length=300, unique=True, db_index=True)
+    data         = models.BinaryField()
+    content_type = models.CharField(max_length=100, default='application/octet-stream')
+    size         = models.PositiveIntegerField(default=0)
+    uploaded_at  = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Media fayl'
+        verbose_name_plural = 'Media fayllar'
+
+    def __str__(self):
+        return f"{self.name} ({self.size // 1024} KB)"
 
 
 class Reminder(models.Model):

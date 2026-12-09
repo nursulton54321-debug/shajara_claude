@@ -689,11 +689,13 @@ def _render_canvas(persons, layout, positions, canvas_w, canvas_h) -> bytes:
                 img = _load_circular_photo(io.BytesIO(data), sc_photo)
             except Exception:
                 img = None
-        # 2) Lokal MEDIA_ROOT dan yukla
+        # 2) Bazadagi fayldan yukla
         if img is None and p.photo:
-            path = os.path.join(dj_settings.MEDIA_ROOT, str(p.photo))
-            if os.path.exists(path):
-                img = _load_circular_photo(path, sc_photo)
+            try:
+                with p.photo.open('rb') as fh:
+                    img = _load_circular_photo(io.BytesIO(fh.read()), sc_photo)
+            except Exception:
+                img = None
         if img:
             photo_cache[p.id] = img
 

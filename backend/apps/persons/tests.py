@@ -623,3 +623,135 @@ class RestoreJobApiTests(TransactionTestCase):
         c = APIClient()
         c.force_authenticate(admin)
         self.assertEqual(c.get('/api/persons/backup/job/yoq123/').status_code, 404)
+
+
+class MediaInDatabaseTests(TestCase):
+    """Rasmlar diskda emas, bazada saqlanadi va /media/ orqali uzatiladi."""
+
+    def _png(self):
+        import io as _io
+        from PIL import Image as PILImage
+        buf = _io.BytesIO()
+        PILImage.new('RGB', (40, 30), (120, 60, 200)).save(buf, 'PNG')
+        return buf.getvalue()
+
+    def test_uploaded_photo_lands_in_database(self):
+        from django.core.files.base import ContentFile
+        from apps.persons.models import MediaFile, Person
+
+        p = Person.objects.create(first_name='Rasm', last_name='Test', gender='male')
+        p.photo.save('photos/sinov.png', ContentFile(self._png()), save=True)
+        p.refresh_from_db()
+
+        self.assertTrue(p.photo.name)
+        self.assertTrue(MediaFile.objects.filter(name=p.photo.name).exists())
+        # saqlangan fayl o'qilsin
+        with p.photo.open('rb') as fh:
+            self.assertGreater(len(fh.read()), 0)
+
+    def test_media_url_is_served_when_debug_is_off(self):
+        from django.core.files.base import ContentFile
+        from django.test import Client
+        from apps.persons.models import Person
+
+        p = Person.objects.create(first_name='Rasm2', last_name='Test', gender='male')
+        p.photo.save('photos/sinov2.png', ContentFile(self._png()), save=True)
+        p.refresh_from_db()
+
+        with self.settings(DEBUG=False):
+            res = Client().get(f'/media/{p.photo.name}')
+        self.assertEqual(res.status_code, 200, res)
+        self.assertGreater(len(res.content), 0)
+        self.assertIn('max-age', res['Cache-Control'])
+
+    def test_missing_media_returns_404(self):
+        from django.test import Client
+        self.assertEqual(Client().get('/media/photos/yoq.png').status_code, 404)
+
+    def test_backup_keeps_photo_through_restore(self):
+        from django.core.files.base import ContentFile
+        from apps.persons.backup import build_backup_zip, restore_backup_zip
+        from apps.persons.models import MediaFile, Person
+        import io as _io
+
+        p = Person.objects.create(first_name='Zahira', last_name='Rasm', gender='male')
+        p.photo.save('photos/zahira.png', ContentFile(self._png()), save=True)
+        p.refresh_from_db()
+        name = p.photo.name
+
+        raw, _meta = build_backup_zip()
+        Person.objects.all().delete()
+        MediaFile.objects.all().delete()
+
+        restore_backup_zip(_io.BytesIO(raw), mode='replace')
+        self.assertTrue(MediaFile.objects.filter(name=name).exists())
+        self.assertEqual(Person.objects.filter(photo=name).count(), 1)
+
+
+class PersonEditWithDuplicateRemindersTests(TestCase):
+    """Zahiradan keyin takrorlangan eslatmalar tahrirlashni buzmasligi kerak."""
+
+    def test_edit_succeeds_and_duplicates_are_cleaned(self):
+        from datetime import date
+        from rest_framework.test import APIClient
+        from apps.persons.models import Person, Reminder
+        from apps.users.models import User
+
+        u = User.objects.create_user('tahrirchi', password='x', role='admin', is_superuser=True)
+        p = Person.objects.create(first_name='Ali', last_name='Valiyev',
+                                  gender='male', birth_date=date(1980, 5, 1))
+        Reminder.objects.filter(person=p).delete()
+        Reminder.objects.create(person=p, type='birthday', date=p.birth_date, created_by=u)
+        Reminder.objects.create(person=p, type='birthday', date=p.birth_date, created_by=u)
+
+        c = APIClient()
+        c.force_authenticate(u)
+        res = c.patch(f'/api/persons/{p.id}/', {'first_name': 'Aliqul'}, format='json')
+
+        self.assertEqual(res.status_code, 200, res.content[:300])
+        self.assertEqual(Reminder.objects.filter(person=p, type='birthday').count(), 1)
+
+
+class PersonListQueryCountTests(TestCase):
+    """Ro'yxat so'rovi shaxslar soniga qarab ko'paymasligi kerak."""
+
+    def _make(self, n):
+        from apps.persons.models import Family, Person
+        people = [Person.objects.create(first_name=f'Er{i}', last_name='X', gender='male')
+                  for i in range(n)]
+        wives = [Person.objects.create(first_name=f'Xotin{i}', last_name='X', gender='female')
+                 for i in range(n)]
+        for h, w in zip(people, wives):
+            Family.objects.create(husband=h, wife=w, is_active=True)
+
+    def test_query_count_does_not_grow_with_rows(self):
+        from rest_framework.test import APIClient
+        c = APIClient()
+
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        self._make(3)
+
+        with CaptureQueriesContext(connection) as small:
+            self.assertEqual(c.get('/api/persons/').status_code, 200)
+        few = len(small)
+
+        self._make(12)
+        with CaptureQueriesContext(connection) as big:
+            self.assertEqual(c.get('/api/persons/').status_code, 200)
+        many = len(big)
+
+        # 6 ta shaxsdan 30 taga o'tganda so'rovlar soni deyarli o'zgarmasligi kerak
+        self.assertLessEqual(many, few + 2, f"N+1 qaytib keldi: {few} -> {many}")
+
+    def test_families_are_still_returned(self):
+        from rest_framework.test import APIClient
+        self._make(2)
+        res = APIClient().get('/api/persons/')
+        self.assertEqual(res.status_code, 200)
+        rows = res.json()
+        rows = rows['results'] if isinstance(rows, dict) else rows
+        with_family = [r for r in rows if r.get('families')]
+        self.assertEqual(len(with_family), 4)
+        self.assertIn('partner_name', with_family[0]['families'][0])

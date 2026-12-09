@@ -128,19 +128,24 @@ def get_statistics(today=None):
     from .models import Person
     from django.db.models import Q
     today = today or timezone.now().date()
-    qs = Person.objects.all()
-    total    = qs.count()
-    male     = qs.filter(gender='male').count()
-    female   = qs.filter(gender='female').count()
-    deceased = qs.filter(Q(death_date__isnull=False) | Q(deceased=True)).count()
-    alive    = qs.filter(death_date__isnull=True, deceased=False).count()
+    from django.db.models import Count
+    # Oltita alohida COUNT o'rniga bitta so'rov — uzoq bazada sezilarli tez.
+    # Alias nomlari maydon nomlari bilan to'qnashmasligi uchun "n_" prefiksi.
+    agg = Person.objects.aggregate(
+        n_total=Count('id'),
+        n_male=Count('id', filter=Q(gender='male')),
+        n_female=Count('id', filter=Q(gender='female')),
+        n_deceased=Count('id', filter=Q(death_date__isnull=False) | Q(deceased=True)),
+        n_alive=Count('id', filter=Q(death_date__isnull=True, deceased=False)),
+        n_month=Count('id', filter=Q(birth_date__month=today.month)),
+    )
     return {
-        'total':    total,
-        'male':     male,
-        'female':   female,
-        'deceased': deceased,
-        'alive':    alive,
-        'this_month_birthdays': qs.filter(birth_date__month=today.month).count(),
+        'total':    agg['n_total'] or 0,
+        'male':     agg['n_male'] or 0,
+        'female':   agg['n_female'] or 0,
+        'deceased': agg['n_deceased'] or 0,
+        'alive':    agg['n_alive'] or 0,
+        'this_month_birthdays': agg['n_month'] or 0,
     }
 
 

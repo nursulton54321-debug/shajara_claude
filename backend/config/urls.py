@@ -1,7 +1,7 @@
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
 from django.conf import settings
-from django.conf.urls.static import static
+from apps.persons.views_pkg.media import serve_media
 from django.http import JsonResponse
 from apps.bot.views import telegram_webhook, set_webhook, webhook_info
 
@@ -32,4 +32,6 @@ urlpatterns = [
     path('api/bot/webhook/', telegram_webhook),
     path('api/bot/set-webhook/', set_webhook),
     path('api/bot/webhook-info/', webhook_info),
-] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    # Rasmlar bazada saqlanadi — DEBUG=False da ham uzatiladi
+    re_path(r'^media/(?P<path>.+)$', serve_media, name='media'),
+]

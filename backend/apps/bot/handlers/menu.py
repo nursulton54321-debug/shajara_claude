@@ -55,6 +55,17 @@ def _persons_header(total: int, page: int, pages: int, active_filter: dict) -> s
     )
 
 
+def _photo_bytes(person):
+    """Shaxs rasmini bazadagi storage dan o'qiydi (disk emas)."""
+    if not person.photo:
+        return None
+    try:
+        with person.photo.open('rb') as fh:
+            return fh.read()
+    except Exception:
+        return None
+
+
 async def _persons_list_msg(update_or_query, context, page: int = 0, *, is_callback=False):
     """Shaxslar ro'yxatini (filter bilan) yuboradi yoki tahrirlaydi."""
     af = context.user_data.get('persons_filter', {})
@@ -206,18 +217,15 @@ async def person_detail_callback(update: Update, context: ContextTypes.DEFAULT_T
 
     if p.photo:
         try:
-            import os
-            from django.conf import settings as djs
-            photo_path = os.path.join(djs.MEDIA_ROOT, str(p.photo))
-            if os.path.exists(photo_path):
+            raw = await sync_to_async(_photo_bytes)(p)
+            if raw:
                 # Oldingi xabarni o'chirish
                 try: await query.message.delete()
                 except Exception: pass
-                with open(photo_path, 'rb') as f:
-                    await query.message.reply_photo(
-                        photo=f, caption=text,
-                        parse_mode='HTML', reply_markup=kb,
-                    )
+                await query.message.reply_photo(
+                    photo=raw, caption=text,
+                    parse_mode='HTML', reply_markup=kb,
+                )
                 return
         except Exception as e:
             logger.warning(f"Rasm yuborishda xato: {e}")
@@ -636,12 +644,13 @@ async def edit_photo_delete_callback(update: Update, context: ContextTypes.DEFAU
         return
 
     if p.photo:
-        old_path = p.photo.path if hasattr(p.photo, 'path') else None
+        old_name = p.photo.name
+        storage = p.photo.storage
         p.photo = None
         await p.asave(update_fields=['photo'])
-        if old_path and os.path.exists(old_path):
+        if old_name:
             try:
-                os.remove(old_path)
+                await sync_to_async(storage.delete)(old_name)
             except Exception:
                 pass
 
@@ -1676,15 +1685,12 @@ async def handle_my_profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
     kb   = _detail_kb(p.id, can_edit=True)
     if p.photo:
         try:
-            import os
-            from django.conf import settings as djs
-            photo_path = os.path.join(djs.MEDIA_ROOT, str(p.photo))
-            if os.path.exists(photo_path):
-                with open(photo_path, 'rb') as f:
-                    await update.message.reply_photo(
-                        photo=f, caption=text,
-                        parse_mode='HTML', reply_markup=kb,
-                    )
+            raw = await sync_to_async(_photo_bytes)(p)
+            if raw:
+                await update.message.reply_photo(
+                    photo=raw, caption=text,
+                    parse_mode='HTML', reply_markup=kb,
+                )
                 return
         except Exception as e:
             logger.warning(f"Profil rasmi xato: {e}")
