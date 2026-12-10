@@ -234,6 +234,10 @@ class Reminder(models.Model):
     }
 
     person     = models.ForeignKey(Person, on_delete=models.CASCADE, related_name='reminders')
+    # To'y eslatmasi qaysi oiladan kelib chiqqani. Oila o'chsa eslatma ham o'chadi —
+    # shunda sana ikki joyda bir-biriga zid bo'lib qolmaydi.
+    family     = models.ForeignKey('Family', on_delete=models.CASCADE, null=True, blank=True,
+                                   related_name='reminders')
     type       = models.CharField(max_length=30, choices=TYPE_CHOICES)
     date       = models.DateField()
     note       = models.TextField(blank=True)

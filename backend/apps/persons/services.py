@@ -221,3 +221,69 @@ async def collect_reminders(time_f: str, today=None) -> list[dict]:
 
     items.sort(key=lambda x: (x['days_until'], x['person_name']))
     return items
+
+
+# ── Nikoh sanasi: yagona manba Family.wedding_date ───────────────
+def sync_family_reminders(family, user=None):
+    """
+    Oiladagi to'y sanasidan ikkala juftga ham 'wedding' eslatmasini yasaydi.
+
+    Nega kerak: to'y sanasi ilgari ikki joyda — Family da va Reminder da —
+    alohida saqlanardi. Biri o'zgarsa ikkinchisi eskicha qolib, statistika
+    bilan shaxs kartasi bir-biriga zid ma'lumot ko'rsatardi. Endi Family
+    yagona manba, eslatmalar esa undan kelib chiqadi.
+    """
+    from apps.persons.models import Reminder
+
+    pairs = [(family.husband, family.wife), (family.wife, family.husband)]
+    date = family.wedding_date if family.is_active else None
+
+    from django.db.models import Q
+
+    for person, partner in pairs:
+        if person is None:
+            continue
+        # Shu oilanikilar va hali hech qaysi oilaga bog'lanmagan eski eslatmalar.
+        # Bog'lanmaganini ham olamiz, aks holda eski yozuv yonida ikkinchisi paydo bo'ladi.
+        qs = Reminder.objects.filter(
+            Q(family_id=family.pk) | Q(family__isnull=True),
+            person=person, type='wedding',
+        )
+        if not date:
+            Reminder.objects.filter(person=person, type='wedding',
+                                    family_id=family.pk).delete()
+            continue
+        note = f"To'y — {partner.full_name}" if partner else "To'y"
+        row = qs.order_by('id').first()
+        if row is None:
+            Reminder.objects.create(person=person, type='wedding', date=date,
+                                    note=note, is_active=True,
+                                    family_id=family.pk, created_by=user)
+        else:
+            qs.exclude(pk=row.pk).delete()
+            Reminder.objects.filter(pk=row.pk).update(
+                date=date, note=note, family_id=family.pk, is_active=True)
+
+
+def adopt_orphan_wedding_reminders(family):
+    """
+    Eski ma'lumot: to'y sanasi faqat eslatmada bor, oilada yo'q.
+    Shunday eslatmani oilaga bog'lab, sanani Family ga ko'chiramiz —
+    shundan keyin butun tizim bitta sanadan foydalanadi.
+    """
+    from apps.persons.models import Reminder
+
+    if family.wedding_date:
+        return False
+    people = [p for p in (family.husband, family.wife) if p is not None]
+    if not people:
+        return False
+    row = (Reminder.objects
+           .filter(person__in=people, type='wedding', family__isnull=True)
+           .order_by('date', 'id')
+           .first())
+    if row is None:
+        return False
+    family.wedding_date = row.date
+    family.save(update_fields=['wedding_date'])
+    return True

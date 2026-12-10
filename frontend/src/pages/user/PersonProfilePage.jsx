@@ -426,6 +426,8 @@ export default function PersonProfilePage() {
   // Reminder voqealari (birthday/death takrorlanmasin)
   ;(person.reminders || []).forEach(r => {
     if (r.type === 'birthday' || r.type === 'death') return
+    // Nikoh oila yozuvidan chiziladi (juftining ismi bilan) — takrorlamaymiz
+    if (r.type === 'wedding') return
     // Voqea sodir bo'lgan paytdagi yoshi — tasmani o'qishni osonlashtiradi
     const ageAtEvent = (person.birth_date && r.date)
       ? calcAge(person.birth_date, r.date)
@@ -449,15 +451,10 @@ export default function PersonProfilePage() {
   })
   // Ko'p oila: Family modeli orqali
   ;(person.families || []).forEach((fam, fi) => {
-    const weddingR = (person.reminders||[]).find(r => r.type==='wedding')
     const label = `${fi===0 ? "Nikoh" : `${fi+1}-nikoh`}: ${fam.partner_name}`
     const ageAtEvent = (person.birth_date && fam.wedding_date) ? calcAge(person.birth_date, fam.wedding_date) : null
-    if (fam.wedding_date) {
-      if (fi > 0 || !weddingR)
-        raw.push({ icon:'💍', label, date: fam.wedding_date, color:'#f43f5e', order:4, ageAtEvent })
-    } else if (!weddingR || fi > 0) {
-      raw.push({ icon:'💍', label, date: null, color:'#f43f5e', order:4 })
-    }
+    raw.push({ icon:'💍', label, date: fam.wedding_date || null,
+               color:'#f43f5e', order:4, ageAtEvent })
     if (fam.divorce_date) {
       const ageDiv = (person.birth_date && fam.divorce_date) ? calcAge(person.birth_date, fam.divorce_date) : null
       raw.push({ icon:'💔', label:`Ajralish (${fam.partner_name})`, date: fam.divorce_date, color:'#94a3b8', order:4, ageAtEvent: ageDiv })

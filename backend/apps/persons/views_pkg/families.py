@@ -13,18 +13,13 @@ class FamilyListCreateView(generics.ListCreateAPIView):
         return qs
 
     def perform_create(self, serializer):
+        from apps.persons.services import (adopt_orphan_wedding_reminders,
+                                           sync_family_reminders)
         instance = serializer.save(created_by=self.request.user)
         log_action(self.request, 'create', instance)
-        if instance.wedding_date and instance.husband:
-            Reminder.objects.get_or_create(
-                person=instance.husband,
-                type='wedding',
-                date=instance.wedding_date,
-                defaults={
-                    'note': f"To'y kuni — {instance.wife.full_name if instance.wife else ''}",
-                    'created_by': self.request.user,
-                }
-            )
+        # Eski ma'lumotda sana faqat eslatmada qolgan bo'lsa — oilaga ko'chiramiz
+        adopt_orphan_wedding_reminders(instance)
+        sync_family_reminders(instance, self.request.user)
 
 
 class FamilyDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -38,3 +33,15 @@ class FamilyDetailView(generics.RetrieveUpdateDestroyAPIView):
         if self.request.method in ('PUT', 'PATCH'):
             return [IsAuthenticated()]
         return [AllowAny()]
+
+    def perform_update(self, serializer):
+        from apps.persons.services import sync_family_reminders
+        instance = serializer.save()
+        log_action(self.request, 'update', instance)
+        # To'y sanasi o'zgarsa ikkala juftning eslatmasi ham yangilanadi
+        sync_family_reminders(instance, self.request.user)
+
+    def perform_destroy(self, instance):
+        # family=CASCADE — shu oiladan kelib chiqqan to'y eslatmalari ham o'chadi
+        log_action(self.request, 'delete', instance)
+        instance.delete()

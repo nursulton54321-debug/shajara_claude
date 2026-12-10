@@ -297,6 +297,7 @@ class PersonSerializer(serializers.ModelSerializer):
             'color':        r.color,
             'date':         str(r.date) if r.date else None,
             'note':         r.note,
+            'family':       r.family_id,
         } for r in qs]
 
 
@@ -350,7 +351,7 @@ class ReminderSerializer(serializers.ModelSerializer):
     class Meta:
         model  = Reminder
         fields = ['id', 'person', 'person_name', 'person_photo', 'person_gender',
-                  'type', 'type_display', 'icon', 'color', 'date', 'note',
+                  'type', 'type_display', 'icon', 'color', 'date', 'note', 'family',
                   'is_active', 'days_until', 'created_at']
         read_only_fields = ['created_by', 'created_at']
 

@@ -598,7 +598,8 @@ export default function StatisticsPage() {
                         <ResponsiveContainer width="100%" height={300}>
                           <BarChart data={S.decades} margin={{ top: 24, right: 6, left: -14, bottom: 0 }} barCategoryGap="20%">
                             {grid}
-                            <XAxis dataKey="name" {...axis} interval="preserveStartEnd" />
+                            <XAxis dataKey="name" {...axis} interval="preserveStartEnd"
+                              tickFormatter={v => `${v}-lar`} />
                             <YAxis allowDecimals={false} {...axis} />
                             <Tooltip cursor={cursor} content={<ChartTip labelFormatter={(l, p) => p?.[0]?.payload?.label || l} />} />
                             <Bar dataKey="male" name="O'g'il" stackId="d" fill={C.male} stroke={t.surface} strokeWidth={2}>
@@ -637,7 +638,7 @@ export default function StatisticsPage() {
                         <ResponsiveContainer width="100%" height={240}>
                           <BarChart data={S.weddingData} margin={{ top: 24, right: 6, left: -14, bottom: 0 }} barCategoryGap="30%">
                             {grid}
-                            <XAxis dataKey="name" {...axis} />
+                            <XAxis dataKey="name" {...axis} tickFormatter={v => `${v}-lar`} />
                             <YAxis allowDecimals={false} {...axis} />
                             <Tooltip cursor={cursor} content={<ChartTip labelFormatter={(l, p) => p?.[0]?.payload?.label || l} />} />
                             <Bar dataKey="count" name="To'ylar" fill={C.female} radius={[6, 6, 0, 0]}>

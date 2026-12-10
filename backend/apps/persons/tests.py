@@ -1031,3 +1031,74 @@ class LifeEventEndToEndTests(TestCase):
         self.assertEqual(kinds.index('school_start') < kinds.index('work_start'), True,
                          'voqealar sana bo‘yicha tartiblanishi kerak')
         self.assertIn('school_start', kinds)
+
+
+class WeddingDateIsOneSourceTests(TestCase):
+    """To'y sanasi — yagona manba: Family. Eslatmalar undan kelib chiqadi."""
+
+    def setUp(self):
+        from apps.persons.models import Person
+        from apps.users.models import User
+        from rest_framework.test import APIClient
+        self.u = User.objects.create_user('toychi', password='x', role='admin')
+        self.er = Person.objects.create(first_name='Er', last_name='Oila', gender='male')
+        self.xotin = Person.objects.create(first_name='Xotin', last_name='Oila', gender='female')
+        self.c = APIClient()
+        self.c.force_authenticate(self.u)
+
+    def _weddings(self, person):
+        from apps.persons.models import Reminder
+        return list(Reminder.objects.filter(person=person, type='wedding')
+                    .values_list('date', flat=True))
+
+    def test_both_partners_get_one_reminder(self):
+        res = self.c.post('/api/persons/families/', {
+            'husband': self.er.id, 'wife': self.xotin.id,
+            'wedding_date': '2012-06-11',
+        }, format='json')
+        self.assertEqual(res.status_code, 201, res.content[:300])
+        self.assertEqual(self._weddings(self.er), [__import__('datetime').date(2012, 6, 11)])
+        self.assertEqual(self._weddings(self.xotin), [__import__('datetime').date(2012, 6, 11)])
+
+    def test_changing_date_updates_both_reminders(self):
+        import datetime
+        res = self.c.post('/api/persons/families/', {
+            'husband': self.er.id, 'wife': self.xotin.id,
+            'wedding_date': '2012-06-11',
+        }, format='json')
+        fam_id = res.json()['id']
+
+        res2 = self.c.patch(f'/api/persons/families/{fam_id}/',
+                            {'wedding_date': '2013-09-20'}, format='json')
+        self.assertEqual(res2.status_code, 200, res2.content[:300])
+        self.assertEqual(self._weddings(self.er), [datetime.date(2013, 9, 20)])
+        self.assertEqual(self._weddings(self.xotin), [datetime.date(2013, 9, 20)])
+
+    def test_clearing_date_removes_reminders(self):
+        res = self.c.post('/api/persons/families/', {
+            'husband': self.er.id, 'wife': self.xotin.id,
+            'wedding_date': '2012-06-11',
+        }, format='json')
+        fam_id = res.json()['id']
+        self.c.patch(f'/api/persons/families/{fam_id}/',
+                     {'wedding_date': None}, format='json')
+        self.assertEqual(self._weddings(self.er), [])
+        self.assertEqual(self._weddings(self.xotin), [])
+
+    def test_orphan_reminder_is_adopted_into_family(self):
+        """Sana faqat eslatmada qolgan eski ma'lumot oilaga ko'chadi."""
+        import datetime
+        from apps.persons.models import Reminder, Family
+        Reminder.objects.create(person=self.er, type='wedding',
+                                date='2005-04-02', is_active=True)
+        res = self.c.post('/api/persons/families/', {
+            'husband': self.er.id, 'wife': self.xotin.id,
+        }, format='json')
+        self.assertEqual(res.status_code, 201, res.content[:300])
+        fam = Family.objects.get(pk=res.json()['id'])
+        self.assertEqual(fam.wedding_date, datetime.date(2005, 4, 2))
+        # Endi ikkala juftda ham bitta, oilaga bog'langan eslatma bor
+        self.assertEqual(self._weddings(self.er), [datetime.date(2005, 4, 2)])
+        self.assertEqual(self._weddings(self.xotin), [datetime.date(2005, 4, 2)])
+        self.assertTrue(all(r.family_id == fam.pk for r in
+                            Reminder.objects.filter(type='wedding')))
