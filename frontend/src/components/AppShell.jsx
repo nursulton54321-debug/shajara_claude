@@ -11,6 +11,7 @@ import { useBreakpoints } from '../hooks/useMediaQuery'
 import GlobalSearch, { useGlobalSearchTrigger } from './GlobalSearch'
 import AuthModal from './AuthModal'
 import { clearPinSession } from './PinGate'
+import { FAMILY_TITLE } from '../utils/family'
 
 const BOT_URL = 'https://t.me/mening_shajarambot'
 const EXPANDED = 236
@@ -218,7 +219,7 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
                   <div style={{
                     fontSize: fz(11.5), color: c.txtM, overflow: 'hidden',
                     textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                  }}>Matayev & Abdumannonovlar</div>
+                  }}>{FAMILY_TITLE}</div>
                 </div>
               )}
             </div>

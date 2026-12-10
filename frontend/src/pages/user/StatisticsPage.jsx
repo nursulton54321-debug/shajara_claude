@@ -227,11 +227,33 @@ export default function StatisticsPage() {
     const tid = toast.loading('📄 PDF tayyorlanmoqda...')
     try {
       const { exportFamilyPDF } = await import('../../utils/exportPDF.js')
+
+      // Hayot voqealari — kitobdagi "hayot yo'li" qatori uchun
+      let events = {}
+      try {
+        const { getReminders } = await import('../../api/reminders')
+        const r = await getReminders({ active: 'true' })
+        const rows = Array.isArray(r.data) ? r.data : (r.data?.results || [])
+        rows.forEach(ev => {
+          if (!events[ev.person]) events[ev.person] = []
+          events[ev.person].push(ev)
+        })
+        Object.values(events).forEach(list =>
+          list.sort((a, b) => (a.date || '').localeCompare(b.date || '')))
+      } catch { /* voqealarsiz ham kitob tuziladi */ }
+
       await exportFamilyPDF({
-        persons, genStats: S.genStats,
+        persons, genStats: S.genStats, events,
+        title: FAMILY_TITLE,
         stats: { total: S.total, male: S.males, female: S.females, alive: S.alive, deceased: S.dead },
+        onProgress: (bosqich, qilingan, jami) => {
+          const matn = bosqich === 'photos'
+            ? `🖼 Suratlar yuklanmoqda ${qilingan}/${jami}`
+            : `📖 Kitob tuzilmoqda ${qilingan}/${jami}`
+          toast.loading(matn, { id: tid })
+        },
       })
-      toast.success('✅ PDF yuklandi!', { id: tid })
+      toast.success('📖 Shajara kitobi yuklandi!', { id: tid })
     } catch (e) {
       logger.error('PDF export xatosi:', e)
       toast.error('❌ PDF xatosi: ' + (e?.message || e), { id: tid })

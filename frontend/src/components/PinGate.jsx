@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import AncestryCanvas from './AncestryCanvas'
 import useThemeStore from '../store/themeStore'
 import api from '../api/axios'
+import { FAMILY_TITLE } from '../utils/family'
 
 const KEY_EXP  = 'pin_expires_at'
 const PIN_TTL  = 5 * 60 * 1000
@@ -227,7 +228,7 @@ export default function PinGate({ children }) {
             <>
               <div style={{ textAlign:'center', marginBottom:20 }}>
                 <div className="pg-logo">🌳</div>
-                <div className="pg-family-name">Matayev & Abdumannonovlar</div>
+                <div className="pg-family-name">{FAMILY_TITLE}</div>
                 <div className="pg-shajarasi">
                   <span className="pg-star">✦</span>
                   <span className="pg-shajarasi-text"> SHAJARASI </span>

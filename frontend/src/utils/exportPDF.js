@@ -1,299 +1,1044 @@
 /**
- * Shajara PDF eksporti — jsPDF yordamida chiroyli oila hujjati
+ * Shajara kitobi — PDF.
+ *
+ * Maqsad: oddiy hisobot emas, haqiqiy oila kitobi. Muqova, epigraf,
+ * mundarija, avlod bo'limlari, har bir shaxsga alohida sahifa o'rni,
+ * rasm, katta shrift, sahifa chetida xira naqsh va bezakli raqam.
+ *
+ * Texnik eslatmalar:
+ *  - jsPDF ning ichki shriftlari WinAnsi kodlashda ishlaydi, shuning uchun
+ *    o'zbekcha tutuq belgilari (ʻ ʼ ' ') oddiy apostrofga almashtiriladi,
+ *    aks holda PDF da krakozyabra chiqadi (uz() funksiyasi).
+ *  - Emoji ham chiqmaydi, shuning uchun barcha bezaklar vektor chiziq
+ *    bilan chiziladi.
+ *  - Rasmlar tarmoqdan olinadi; biri yuklanmasa butun kitob to'xtamaydi,
+ *    o'rniga ism harflaridan monogramma chiziladi.
  */
 import { jsPDF } from 'jspdf'
 
-// Ranglar
+// ── O'lchamlar (mm) ───────────────────────────────────────────────
+const W = 210
+const H = 297
+const MARGIN = 20          // matn maydoni cheti
+const ORN = 11             // naqsh chizig'i cheti
+const CONTENT_W = W - MARGIN * 2
+
+// ── Ranglar ───────────────────────────────────────────────────────
 const C = {
-  primary:  [79,  70,  229],
-  violet:   [124, 58,  237],
-  male:     [99,  102, 241],
-  female:   [236, 72,  153],
-  dark:     [15,  23,  42],
-  text:     [30,  41,  59],
-  muted:    [100, 116, 139],
-  light:    [241, 245, 249],
+  ink:      [26, 32, 54],     // asosiy matn
+  inkSoft:  [86, 96, 124],
+  muted:    [128, 138, 160],
+  gold:     [176, 137, 60],
+  goldPale: [226, 206, 158],
+  indigo:   [63, 61, 134],
+  indigoLt: [122, 119, 196],
+  male:     [72, 94, 170],
+  female:   [178, 78, 126],
+  cream:    [250, 247, 240],
+  creamDk:  [243, 237, 224],
+  line:     [214, 206, 188],
   white:    [255, 255, 255],
-  gold:     [217, 119, 6],
-  green:    [16,  185, 129],
-  gray:     [148, 163, 184],
-  border:   [226, 232, 240],
+  night:    [22, 25, 48],
 }
 
-function rgb(doc, type, color) {
-  if (type === 'fill') doc.setFillColor(...color)
-  else if (type === 'text') doc.setTextColor(...color)
-  else doc.setDrawColor(...color)
+const fill = (d, c) => d.setFillColor(c[0], c[1], c[2])
+const ink  = (d, c) => d.setTextColor(c[0], c[1], c[2])
+const draw = (d, c) => d.setDrawColor(c[0], c[1], c[2])
+
+/** Shaffoflik — xira naqshlar uchun. */
+function alpha(doc, a) {
+  doc.setGState(new doc.GState({ opacity: a }))
+}
+function opaque(doc) {
+  doc.setGState(new doc.GState({ opacity: 1 }))
 }
 
-// ── Asosiy eksport funksiyasi ──────────────────────────────────────
-export async function exportFamilyPDF({ persons, genStats, stats }) {
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
-  const W = 210, H = 297, PAD = 14
-  const today = new Date().toLocaleDateString('ru-RU') // 09.06.2026 formatda
-
-  // ═══════════════════════════════════════════════════════════════
-  // 1-SAHIFA: Muqova
-  // ═══════════════════════════════════════════════════════════════
-
-  // Ustki gradient fon (to'q indigo)
-  rgb(doc, 'fill', C.primary)
-  doc.rect(0, 0, W, 75, 'F')
-  rgb(doc, 'fill', C.violet)
-  doc.rect(0, 55, W, 22, 'F')
-
-  // Sarlavha
-  doc.setFontSize(30)
-  doc.setFont('helvetica', 'bold')
-  rgb(doc, 'text', C.white)
-  doc.text('OILA SHAJARASI', W / 2, 38, { align: 'center' })
-
-  doc.setFontSize(11)
-  doc.setFont('helvetica', 'normal')
-  rgb(doc, 'text', [199, 210, 254])
-  doc.text('Family Tree Document', W / 2, 48, { align: 'center' })
-
-  // Oltin chiziq
-  rgb(doc, 'fill', C.gold)
-  doc.rect(PAD * 4, 53, W - PAD * 8, 1.5, 'F')
-
-  // Sana
-  doc.setFontSize(9)
-  rgb(doc, 'text', C.white)
-  doc.text(today, W / 2, 63, { align: 'center' })
-
-  // ── 4 ta stat karta ──────────────────────────────────────────
-  const cardData = [
-    { label: 'Jami shaxslar',  value: stats.total,     color: C.primary },
-    { label: 'Erkaklar',       value: stats.male,      color: C.male   },
-    { label: 'Ayollar',        value: stats.female,    color: C.female },
-    { label: 'Avlodlar',       value: genStats.length, color: C.green  },
-  ]
-  const cW = (W - PAD * 2 - 9) / 4, cH = 26, cY = 84
-
-  cardData.forEach((c, i) => {
-    const cx = PAD + i * (cW + 3)
-    rgb(doc, 'fill', c.color)
-    doc.roundedRect(cx, cY, cW, cH, 3, 3, 'F')
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(17)
-    rgb(doc, 'text', C.white)
-    doc.text(String(c.value), cx + cW / 2, cY + 12, { align: 'center' })
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(7)
-    doc.text(c.label, cx + cW / 2, cY + 21, { align: 'center' })
-  })
-
-  // ── Avlodlar taqsimoti bar ───────────────────────────────────
-  let y = 122
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(11)
-  rgb(doc, 'text', C.dark)
-  doc.text('Avlodlar taqsimoti', PAD, y)
-  y += 7
-
-  const barAreaW = W - PAD * 2 - 30
-  genStats.forEach(g => {
-    const filledW = stats.total > 0 ? (g.total / stats.total) * barAreaW : 0
-    const mW = g.total > 0 ? (g.male / g.total) * filledW : 0
-    const fW = g.total > 0 ? (g.female / g.total) * filledW : 0
-
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(8)
-    rgb(doc, 'text', C.muted)
-    doc.text(g.name, PAD, y + 4)
-
-    rgb(doc, 'fill', C.light)
-    doc.roundedRect(PAD + 20, y, barAreaW, 6, 1, 1, 'F')
-    if (mW > 0) { rgb(doc, 'fill', C.male);   doc.roundedRect(PAD + 20, y, mW, 6, 1, 1, 'F') }
-    if (fW > 0) { rgb(doc, 'fill', C.female); doc.roundedRect(PAD + 20 + mW, y, fW, 6, 0, 0, 'F') }
-
-    rgb(doc, 'text', C.text)
-    doc.setFontSize(7.5)
-    doc.text(`${g.total} kishi`, W - PAD, y + 4, { align: 'right' })
-    if (g.avgAge) {
-      rgb(doc, 'text', C.muted)
-      doc.text(`o'rt. ${g.avgAge}y`, W - PAD - 18, y + 4, { align: 'right' })
-    }
-    y += 10
-  })
-
-  // ── Umumiy statistika qutilari ───────────────────────────────
-  y += 4
-  const sBoxes = [
-    { label: 'Tirik',        value: stats.alive,    color: C.green },
-    { label: 'Vafot etgan',  value: stats.deceased, color: C.gray  },
-    { label: "O'rtacha yosh", value: (() => {
-      const ages = persons.map(p => {
-        if (!p.birth_date) return null
-        const e = p.death_date ? new Date(p.death_date+'T00:00:00') : new Date()
-        return Math.floor((e - new Date(p.birth_date+'T00:00:00')) / (365.25*86400000))
-      }).filter(a => a != null && a >= 0)
-      return ages.length ? Math.round(ages.reduce((a,b)=>a+b,0)/ages.length) + ' yosh' : '—'
-    })(), color: C.primary },
-  ]
-  const sbW = (W - PAD * 2 - 6) / 3
-  sBoxes.forEach((sb, i) => {
-    const sx = PAD + i * (sbW + 3)
-    rgb(doc, 'fill', C.light)
-    doc.roundedRect(sx, y, sbW, 18, 3, 3, 'F')
-    rgb(doc, 'fill', sb.color)
-    doc.roundedRect(sx, y, 3, 18, 2, 2, 'F')
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(13)
-    rgb(doc, 'text', sb.color)
-    doc.text(String(sb.value), sx + sbW / 2 + 1, y + 8, { align: 'center' })
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(7)
-    rgb(doc, 'text', C.muted)
-    doc.text(sb.label, sx + sbW / 2 + 1, y + 15, { align: 'center' })
-  })
-
-  // Footer
-  _footer(doc, W, H, PAD, today, 1)
-
-  // ═══════════════════════════════════════════════════════════════
-  // 2+ SAHIFALAR: Avlod bo'yicha shaxslar
-  // ═══════════════════════════════════════════════════════════════
-  const COLS = 2
-  const CW = (W - PAD * 2 - 6) / COLS
-  const CH = 36
-  const AV = 6.5   // avatar radius
-
-  let pageNum = 2
-
-  for (const gs of genStats) {
-    const genPersons = gs._persons || []
-    if (!genPersons.length) continue
-
-    doc.addPage()
-    _genHeader(doc, W, PAD, gs)
-    y = 22
-    let col = 0
-
-    for (const p of genPersons) {
-      if (y + CH + 4 > H - 18) {
-        _footer(doc, W, H, PAD, today, pageNum++)
-        doc.addPage()
-        _subHeader(doc, W, PAD, gs.name)
-        y = 18; col = 0
-      }
-
-      const cx = PAD + col * (CW + 6)
-      _personCard(doc, p, cx, y, CW, CH, AV)
-
-      col++
-      if (col >= COLS) { col = 0; y += CH + 5 }
-    }
-
-    if (col > 0) y += CH + 5
-    _footer(doc, W, H, PAD, today, pageNum++)
-  }
-
-  doc.save(`shajara-${new Date().toISOString().slice(0, 10)}.pdf`)
+/**
+ * O'zbekcha matnni PDF shriftlari tushunadigan ko'rinishga keltiradi.
+ * Tutuq belgilarining har xil ko'rinishlari bitta apostrofga keltiriladi.
+ */
+export function uz(value) {
+  if (value == null) return ''
+  return String(value)
+    .replace(/[ʻʼˈ‘’‛`´]/g, "'")
+    .replace(/[“”„]/g, '"')
+    .replace(/[–—]/g, '-')
+    .replace(/…/g, '...')
+    .replace(/ /g, ' ')
+    // Qolgan lotin bo'lmagan belgilar (emoji va h.k.) olib tashlanadi
+    .replace(/[^\x20-\x7E -ɏ]/g, '')
 }
 
-// ── Yordamchi funksiyalar ─────────────────────────────────────────
+const t = (doc, text, x, y, opts) => doc.text(uz(text), x, y, opts)
 
-function _footer(doc, W, H, PAD, date, pageNum) {
-  rgb(doc, 'fill', C.light)
-  doc.rect(0, H - 14, W, 14, 'F')
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(7)
-  rgb(doc, 'text', C.muted)
-  doc.text('Shajara — Oila Shajarasi Tizimi  |  ' + date, PAD, H - 5)
-  doc.text('Sahifa ' + pageNum, W - PAD, H - 5, { align: 'right' })
+// ── Sana va yosh ──────────────────────────────────────────────────
+const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun',
+  'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr']
+
+function longDate(iso) {
+  if (!iso) return ''
+  const d = new Date(iso + 'T00:00:00')
+  if (isNaN(d)) return ''
+  return `${d.getDate()}-${MONTHS[d.getMonth()]}, ${d.getFullYear()}`
+}
+function shortDate(iso) {
+  if (!iso) return ''
+  const d = new Date(iso + 'T00:00:00')
+  if (isNaN(d)) return ''
+  const p = n => String(n).padStart(2, '0')
+  return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}`
+}
+function ageOf(p) {
+  if (!p.birth_date) return null
+  const end = p.death_date ? new Date(p.death_date + 'T00:00:00') : new Date()
+  const born = new Date(p.birth_date + 'T00:00:00')
+  if (isNaN(born) || isNaN(end)) return null
+  return Math.floor((end - born) / 31557600000)
 }
 
-function _genHeader(doc, W, PAD, gs) {
-  rgb(doc, 'fill', C.primary)
-  doc.rect(0, 0, W, 16, 'F')
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(11)
-  rgb(doc, 'text', C.white)
-  doc.text(gs.name.toUpperCase() + '  —  ' + gs.total + ' ta shaxs', PAD, 11)
-  if (gs.avgAge) {
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(8)
-    rgb(doc, 'text', [199, 210, 254])
-    doc.text("O'rtacha yosh: " + gs.avgAge, W - PAD, 11, { align: 'right' })
+// ── Rasmlarni yuklash ─────────────────────────────────────────────
+// Kitobda surat 40x50 mm bo'lib chiqadi — 300 nuqta/duymda ~600 px yetadi.
+// Asl rasm 3-4 megapiksel bo'lishi mumkin; uni shundayligicha joylasak
+// PDF o'nlab megabaytga chiqib, yuklab olish ham, ochish ham og'irlashadi.
+const PHOTO_MAX_PX = 760
+const PHOTO_QUALITY = 0.82
+
+/** Rasmni kitobga yetarli o'lchamgacha kichraytiradi. */
+function shrink(imgEl, dataUrl) {
+  const w = imgEl.naturalWidth, h = imgEl.naturalHeight
+  const big = Math.max(w, h)
+  if (big <= PHOTO_MAX_PX) return { dataUrl, w, h }
+  if (typeof document === 'undefined' || !document.createElement) return { dataUrl, w, h }
+  try {
+    const k = PHOTO_MAX_PX / big
+    const cw = Math.max(1, Math.round(w * k))
+    const ch = Math.max(1, Math.round(h * k))
+    const cv = document.createElement('canvas')
+    cv.width = cw; cv.height = ch
+    const cx = cv.getContext('2d')
+    if (!cx) return { dataUrl, w, h }
+    // Shaffof PNG qora bo'lib qolmasligi uchun avval oq fon
+    cx.fillStyle = '#ffffff'
+    cx.fillRect(0, 0, cw, ch)
+    cx.imageSmoothingQuality = 'high'
+    cx.drawImage(imgEl, 0, 0, cw, ch)
+    return { dataUrl: cv.toDataURL('image/jpeg', PHOTO_QUALITY), w: cw, h: ch }
+  } catch {
+    return { dataUrl, w, h }
   }
 }
 
-function _subHeader(doc, W, PAD, name) {
-  rgb(doc, 'fill', C.light)
-  doc.rect(0, 0, W, 12, 'F')
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(9)
-  rgb(doc, 'text', C.primary)
-  doc.text(name + ' (davomi)', PAD, 8)
+/**
+ * Rasmni data URL ga o'giradi va kitobga mos o'lchamga keltiradi.
+ * Yuklanmasa null qaytaradi — bitta rasm tufayli butun kitob
+ * yaratilmay qolmasligi kerak.
+ */
+async function loadPhoto(url) {
+  if (!url) return null
+
+  const grab = async init => {
+    const res = await fetch(url, init)
+    if (!res.ok) throw new Error(String(res.status))
+    return res.blob()
+  }
+
+  try {
+    let blob
+    try {
+      blob = await grab({ mode: 'cors', cache: 'force-cache' })
+    } catch {
+      // Keshdagi "opaque" javob xalaqit berishi mumkin — qaytadan so'raymiz
+      blob = await grab({ mode: 'cors', cache: 'reload' })
+    }
+    if (!blob.type.startsWith('image/')) return null
+
+    const dataUrl = await new Promise((resolve, reject) => {
+      const fr = new FileReader()
+      fr.onload = () => resolve(fr.result)
+      fr.onerror = reject
+      fr.readAsDataURL(blob)
+    })
+
+    const imgEl = await new Promise(resolve => {
+      const img = new Image()
+      img.onload = () => resolve(img)
+      img.onerror = () => resolve(null)
+      img.src = dataUrl
+    })
+    if (!imgEl) return null
+
+    return shrink(imgEl, dataUrl)
+  } catch {
+    return null
+  }
 }
 
-function _personCard(doc, p, cx, y, CW, CH, AV) {
-  const isMale = p.gender === 'male'
-  const accentColor = isMale ? C.male : C.female
-  const bgColor     = isMale ? [238, 242, 255] : [255, 240, 248]
+/** Barcha rasmlarni yonma-yon yuklaydi (bir vaqtda ko'pi bilan 6 ta). */
+async function loadAllPhotos(persons, onProgress) {
+  const out = new Map()
+  const queue = persons.filter(p => p.photo_url)
+  let done = 0
+  const worker = async () => {
+    for (;;) {
+      const p = queue.shift()
+      if (!p) return
+      const img = await loadPhoto(p.photo_url)
+      if (img) out.set(p.id, img)
+      done += 1
+      onProgress?.(done, done + queue.length)
+    }
+  }
+  await Promise.all(Array.from({ length: 6 }, worker))
+  return out
+}
 
-  // Karta fon
-  rgb(doc, 'fill', bgColor)
-  doc.roundedRect(cx, y, CW, CH, 3, 3, 'F')
+// ══════════════════════════════════════════════════════════════════
+//  BEZAKLAR — hammasi vektor chiziq bilan
+// ══════════════════════════════════════════════════════════════════
+
+/** Burchak gulnaqshi: ingichka yoylar va nuqtalar. */
+function cornerFlourish(doc, x, y, sx, sy) {
+  const P = (dx, dy) => [x + dx * sx, y + dy * sy]
+  draw(doc, C.gold)
+  doc.setLineWidth(0.4)
+
+  // Ichki burchak yoyi
+  doc.lines([[0, 10], [0, 6, 2, 10, 8, 10]], ...P(0, 0), [sx, sy], 'S')
+  // Tashqi yoy
+  doc.setLineWidth(0.22)
+  doc.lines([[0, 15], [0, 9, 3, 15, 12, 15]], ...P(2.5, 2.5), [sx, sy], 'S')
+
+  // Uch barg
+  fill(doc, C.gold)
+  const leaf = (dx, dy, r) => {
+    const [px, py] = P(dx, dy)
+    doc.circle(px, py, r, 'F')
+  }
+  leaf(9.2, 11.6, 0.8)
+  leaf(13.5, 9.0, 0.55)
+  leaf(5.4, 15.0, 0.55)
+}
+
+/** Yon tomondagi xira o'simlik naqshi. */
+function sideVine(doc, x, dir) {
+  const top = 62, bottom = H - 62
+
+  // Juda xira o'q chizig'i
+  alpha(doc, 0.12)
+  draw(doc, C.indigo)
+  doc.setLineWidth(0.35)
+  doc.line(x, top, x, bottom)
+  opaque(doc)
+
+  // Nozik barglar — bir-biridan uzoqroq, mayda
+  alpha(doc, 0.2)
+  draw(doc, C.gold)
+  fill(doc, C.gold)
+  const step = 26
+  for (let y = top + 13, i = 0; y < bottom - 10; y += step, i++) {
+    const w = (i % 2 === 0 ? 3.4 : 2.4) * dir
+    doc.setLineWidth(0.3)
+    doc.lines([[w, -2.4, w, 2.4, 0, 0]], x, y, [1, 1], 'S')
+    doc.circle(x, y, 0.3, 'F')
+  }
+  opaque(doc)
+}
+
+/** Har bir sahifaning ramkasi va xira naqshlari. */
+function pageDecor(doc, { tone = 'light' } = {}) {
+  if (tone === 'dark') {
+    fill(doc, C.night)
+    doc.rect(0, 0, W, H, 'F')
+  } else {
+    fill(doc, C.cream)
+    doc.rect(0, 0, W, H, 'F')
+  }
+
+  // Ikki qatlamli ramka
+  alpha(doc, tone === 'dark' ? 0.55 : 0.75)
+  draw(doc, tone === 'dark' ? C.goldPale : C.gold)
+  doc.setLineWidth(0.7)
+  doc.rect(ORN, ORN, W - ORN * 2, H - ORN * 2, 'S')
+  doc.setLineWidth(0.25)
+  doc.rect(ORN + 2.6, ORN + 2.6, W - (ORN + 2.6) * 2, H - (ORN + 2.6) * 2, 'S')
+  opaque(doc)
+
+  // Burchaklar
+  alpha(doc, tone === 'dark' ? 0.5 : 0.65)
+  cornerFlourish(doc, ORN + 3.4, ORN + 3.4,  1,  1)
+  cornerFlourish(doc, W - ORN - 3.4, ORN + 3.4, -1,  1)
+  cornerFlourish(doc, ORN + 3.4, H - ORN - 3.4,  1, -1)
+  cornerFlourish(doc, W - ORN - 3.4, H - ORN - 3.4, -1, -1)
+  opaque(doc)
+
+  if (tone !== 'dark') {
+    sideVine(doc, ORN - 4.2, -1)
+    sideVine(doc, W - ORN + 4.2, 1)
+  }
+}
+
+/** Pastdagi bezakli sahifa raqami. */
+function pageNumber(doc, n, tone = 'light') {
+  const dark = tone === 'dark'
+  const cy = H - 14
+  const cx = W / 2
+
+  alpha(doc, 0.8)
+  draw(doc, dark ? C.goldPale : C.gold)
+  doc.setLineWidth(0.35)
+  doc.line(cx - 34, cy, cx - 11, cy)
+  doc.line(cx + 11, cy, cx + 34, cy)
+  // Chiziq uchidagi nuqtalar
+  fill(doc, dark ? C.goldPale : C.gold)
+  doc.circle(cx - 36.5, cy, 0.7, 'F')
+  doc.circle(cx + 36.5, cy, 0.7, 'F')
+  opaque(doc)
+
+  // Medalyon
+  fill(doc, dark ? C.night : C.creamDk)
+  doc.circle(cx, cy, 7.2, 'F')
+  draw(doc, dark ? C.goldPale : C.gold)
+  doc.setLineWidth(0.5)
+  doc.circle(cx, cy, 7.2, 'S')
+  doc.setLineWidth(0.22)
+  doc.circle(cx, cy, 5.6, 'S')
+
+  doc.setFont('times', 'bold')
+  doc.setFontSize(12)
+  ink(doc, dark ? C.goldPale : C.gold)
+  t(doc, String(n), cx, cy + 4.1, { align: 'center' })
+}
+
+/**
+ * Muqova uchun vektor shajara daraxti.
+ * doc.lines segmentlari faqat 2 (to'g'ri chiziq) yoki 6 (bezier) sonli
+ * bo'lishi mumkin — boshqa uzunlik jsPDF ni xatoga olib boradi.
+ */
+function treeEmblem(doc, cx, cy, s) {
+  const X = d => cx + d * s
+  const Y = d => cy + d * s
+  const curve = (x0, y0, c1x, c1y, c2x, c2y, x1, y1) =>
+    doc.lines([[(c1x - x0), (c1y - y0), (c2x - x0), (c2y - y0), (x1 - x0), (y1 - y0)]],
+              X(x0), Y(y0), [s, s], 'S')
+
+  draw(doc, C.goldPale)
+  fill(doc, C.goldPale)
+
+  // ── Ildizlar ──
+  doc.setLineWidth(0.6 * s)
+  curve(-1.5, 22, -5, 24, -7, 26, -11, 28)
+  curve(1.5, 22, 5, 24, 7, 26, 11, 28)
+  curve(-1, 22, -2, 25, -3, 27, -4, 30)
+  curve(1, 22, 2, 25, 3, 27, 4, 30)
+  doc.setLineWidth(0.35 * s)
+  curve(0, 23, 0, 26, 0, 28, 0, 31)
+
+  // ── Tana — pastga kengayadi ──
+  doc.setLineWidth(1.4 * s)
+  doc.line(X(-1.7), Y(22), X(-0.9), Y(2))
+  doc.line(X(1.7), Y(22), X(0.9), Y(2))
+  doc.setLineWidth(0.35 * s)
+  doc.line(X(-1.3), Y(14), X(1.3), Y(14))
+  doc.line(X(-1.1), Y(9), X(1.1), Y(9))
+
+  // ── Shoxlar ──
+  doc.setLineWidth(0.85 * s)
+  curve(-0.9, 5, -4, 2, -6, -2, -9, -6)
+  curve(0.9, 5, 4, 2, 6, -2, 9, -6)
+  doc.setLineWidth(0.55 * s)
+  curve(-0.9, -1, -5, -3, -8, -5, -12, -6)
+  curve(0.9, -1, 5, -3, 8, -5, 12, -6)
+  curve(0, 2, 0, -3, 0, -6, 0, -10)
+
+  // ── Barg massasi — uchta yoy ──
+  doc.setLineWidth(0.7 * s)
+  doc.circle(X(0), Y(-15), 11.5 * s, 'S')
+  doc.setLineWidth(0.5 * s)
+  doc.circle(X(-9), Y(-8), 7 * s, 'S')
+  doc.circle(X(9), Y(-8), 7 * s, 'S')
+
+  // Tashqi halqa
+  doc.setLineWidth(0.28 * s)
+  doc.circle(X(0), Y(-11), 18 * s, 'S')
+
+  // ── Mevalar ──
+  ;[[0, -21], [-6, -16], [6, -16], [-11, -7], [11, -7], [0, -10]]
+    .forEach(([dx, dy]) => doc.circle(X(dx), Y(dy), 1.1 * s, 'F'))
+}
+
+/** Bo'lim sarlavhasi ostidagi bezakli ajratgich. */
+function divider(doc, cx, y, halfWidth, color = C.gold) {
+  draw(doc, color)
+  fill(doc, color)
+  doc.setLineWidth(0.4)
+  doc.line(cx - halfWidth, y, cx - 4, y)
+  doc.line(cx + 4, y, cx + halfWidth, y)
+  // O'rtadagi romb
+  doc.lines([[2.6, -2.6], [2.6, 2.6], [-2.6, 2.6], [-2.6, -2.6]], cx - 2.6, y, [1, 1], 'F')
+}
+
+/** Kichik yorliq (TUG'ILGAN SANA kabi). */
+function label(doc, text, x, y) {
+  doc.setFont('times', 'bold')
+  doc.setFontSize(8.2)
+  ink(doc, C.muted)
+  t(doc, String(text).toUpperCase(), x, y)
+}
+function value(doc, text, x, y, maxW, size = 12) {
+  doc.setFont('times', 'normal')
+  doc.setFontSize(size)
+  ink(doc, C.ink)
+  const lines = doc.splitTextToSize(uz(text || ''), maxW)
+  doc.text(lines.slice(0, 2), x, y)
+  return lines.length > 1 ? 1 : 0
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  SAHIFALAR
+// ══════════════════════════════════════════════════════════════════
+
+function coverPage(doc, { title, subtitle, stats, genCount, year }) {
+  pageDecor(doc, { tone: 'dark' })
+
+  // Yuqoridagi kichik yozuv
+  doc.setFont('times', 'normal')
+  doc.setFontSize(11)
+  ink(doc, C.goldPale)
+  doc.setCharSpace(2.2)
+  t(doc, 'AVLODLAR XOTIRASI', W / 2, 44, { align: 'center' })
+  doc.setCharSpace(0)
+
+  divider(doc, W / 2, 52, 38, C.goldPale)
+
+  // Oila nomi
+  doc.setFont('times', 'bold')
+  ink(doc, C.white)
+  const nameLines = doc.splitTextToSize(uz(title), CONTENT_W - 14)
+  const big = nameLines.length > 1 ? 27 : 33
+  doc.setFontSize(big)
+  nameLines.slice(0, 2).forEach((ln, i) => {
+    doc.text(ln, W / 2, 76 + i * (big * 0.42), { align: 'center' })
+  })
+
+  const afterName = 76 + Math.min(nameLines.length, 2) * (big * 0.42)
+
+  doc.setFont('times', 'italic')
+  doc.setFontSize(17)
+  ink(doc, C.goldPale)
+  t(doc, subtitle, W / 2, afterName + 6, { align: 'center' })
+
+  // Emblema
+  treeEmblem(doc, W / 2, 168, 1.25)
+
+  // Pastdagi raqamlar
+  const boxY = 218
+  const items = [
+    [String(stats.total), 'SHAXS'],
+    [String(genCount), 'AVLOD'],
+    [String(stats.male), 'ERKAK'],
+    [String(stats.female), 'AYOL'],
+  ]
+  const bw = (CONTENT_W - 12) / 4
+  items.forEach(([v, l], i) => {
+    const x = MARGIN + i * (bw + 4) + bw / 2
+    doc.setFont('times', 'bold')
+    doc.setFontSize(21)
+    ink(doc, C.white)
+    t(doc, v, x, boxY, { align: 'center' })
+    doc.setFont('times', 'normal')
+    doc.setFontSize(8.5)
+    ink(doc, C.goldPale)
+    doc.setCharSpace(1.1)
+    t(doc, l, x, boxY + 7, { align: 'center' })
+    doc.setCharSpace(0)
+    if (i < 3) {
+      alpha(doc, 0.4)
+      draw(doc, C.goldPale)
+      doc.setLineWidth(0.3)
+      doc.line(MARGIN + (i + 1) * (bw + 4) - 2, boxY - 7, MARGIN + (i + 1) * (bw + 4) - 2, boxY + 9)
+      opaque(doc)
+    }
+  })
+
+  divider(doc, W / 2, 238, 46, C.goldPale)
+
+  doc.setFont('times', 'normal')
+  doc.setFontSize(10.5)
+  ink(doc, C.goldPale)
+  t(doc, `${year}-yil`, W / 2, 252, { align: 'center' })
+}
+
+function forewordPage(doc, { title, stats, genCount, today }) {
+  pageDecor(doc)
+
+  doc.setFont('times', 'bold')
+  doc.setFontSize(10)
+  ink(doc, C.gold)
+  doc.setCharSpace(2)
+  t(doc, 'SO‘Z BOSHI', W / 2, 46, { align: 'center' })
+  doc.setCharSpace(0)
+  divider(doc, W / 2, 53, 30)
+
+  // Epigraf
+  doc.setFont('times', 'italic')
+  doc.setFontSize(16)
+  ink(doc, C.indigo)
+  const epi = doc.splitTextToSize(
+    uz('"Ajdodlarni bilmagan — o‘z yo‘lini bilmaydi."'), CONTENT_W - 30)
+  epi.forEach((ln, i) => doc.text(ln, W / 2, 72 + i * 8, { align: 'center' }))
+
+  doc.setFont('times', 'normal')
+  doc.setFontSize(10)
+  ink(doc, C.muted)
+  t(doc, 'Sharq hikmati', W / 2, 72 + epi.length * 8 + 4, { align: 'center' })
+
+  // Matn
+  const body = [
+    `Bu kitob ${uz(title)} oilasining shajarasi — avlodlar silsilasini ` +
+    'bir joyga jamlagan xotira daftari.',
+    '',
+    `Kitobga ${stats.total} nafar oila a‘zosi kiritilgan. Ular ${genCount} ta avlodga ` +
+    `bo‘lingan: ${stats.male} nafar erkak va ${stats.female} nafar ayol. ` +
+    `Hozirda ${stats.alive} nafari hayot, ${stats.deceased} nafari esa abadiy xotiramizda qoldi.`,
+    '',
+    'Har bir sahifada bir insonning ismi, tug‘ilgan sanasi, tug‘ilgan joyi, ' +
+    'ota-onasi, turmush o‘rtog‘i va farzandlari haqidagi ma‘lumotlar ' +
+    'keltirilgan. Imkon bo‘lgan joyda surati ham qo‘yildi.',
+    '',
+    'Shajara — faqat ismlar ro‘yxati emas. U bugungi kunni o‘tmish bilan ' +
+    'bog‘laydigan ko‘prik. Ushbu kitob kelajak avlodlar uchun saqlansin.',
+  ]
+  let y = 108
+  doc.setFont('times', 'normal')
+  doc.setFontSize(12.5)
+  ink(doc, C.ink)
+  body.forEach(par => {
+    if (!par) { y += 5; return }
+    const lines = doc.splitTextToSize(uz(par), CONTENT_W - 10)
+    lines.forEach(ln => { doc.text(ln, MARGIN + 5, y); y += 7 })
+  })
+
+  divider(doc, W / 2, 240, 34)
+
+  doc.setFont('times', 'italic')
+  doc.setFontSize(10.5)
+  ink(doc, C.muted)
+  t(doc, `Kitob ${today} sanasida shakllantirildi`, W / 2, 252, { align: 'center' })
+}
+
+/**
+ * Mundarija — ikki ustunli, haqiqiy kitobdagidek.
+ * Satrlar avval chap ustunni to'ldiradi, keyin o'ng ustunga o'tadi.
+ */
+const TOC_TOP_FIRST = 72
+const TOC_TOP_NEXT = 40
+const TOC_BOTTOM = 266
+const TOC_COL_W = (CONTENT_W - 12) / 2
+const TOC_H = { section: 13, person: 8, plain: 11 }
+
+/**
+ * Satrlarni ustun va sahifalarga taqsimlaydi.
+ *
+ * Ro'yxat qisqa bo'lsa — bitta ustun (markazda). Uzun bo'lsa — ikki ustun,
+ * balandliklari teng bo'lishi uchun o'rtasidan bo'linadi, aks holda chap
+ * ustun to'lib, o'ngi bo'sh qolib ketadi.
+ */
+function layoutContents(rows) {
+  const h = r => TOC_H[r.kind] || TOC_H.plain
+  const total = rows.reduce((n, r) => n + h(r), 0)
+  const roomFirst = TOC_BOTTOM - TOC_TOP_FIRST
+  const roomNext = TOC_BOTTOM - TOC_TOP_NEXT
+
+  // Qisqa ro'yxat — bitta ustun, markazda
+  const single = rows.length <= 12 && total <= roomFirst
+  const cols = single ? 1 : 2
+
+  const slots = []
+  let page = 0, col = 0, y = TOC_TOP_FIRST
+  // Ikki ustunda balandlik teng bo'lsin
+  let target = single ? roomFirst : Math.min(roomFirst, TOC_TOP_FIRST + total / 2)
+
+  const nextColumn = () => {
+    if (col < cols - 1) {
+      col += 1
+      y = page === 0 ? TOC_TOP_FIRST : TOC_TOP_NEXT
+      target = TOC_BOTTOM
+    } else {
+      page += 1; col = 0; y = TOC_TOP_NEXT
+      target = TOC_BOTTOM
+    }
+  }
+
+  rows.forEach(row => {
+    const need = row.kind === 'section' ? h(row) + TOC_H.person : h(row)
+    // Ustun to'ldi yoki teng bo'linish nuqtasiga yetdi
+    if (y + need > TOC_BOTTOM || (y + need > target && col < cols - 1)) nextColumn()
+    slots.push({ row, page, col, y })
+    y += h(row)
+  })
+  return { slots, pages: page + 1, cols, single }
+}
+
+function contentsPages(doc, rows, firstPageNo) {
+  const { slots, single } = layoutContents(rows)
+  const colX = col => single
+    ? MARGIN + (CONTENT_W - TOC_COL_W) / 2
+    : MARGIN + col * (TOC_COL_W + 12)
+
+  let current = 0
+  const openPage = n => {
+    if (n > 0) { doc.addPage(); pageDecor(doc) }
+    if (n === 0) {
+      doc.setFont('times', 'bold')
+      doc.setFontSize(10)
+      ink(doc, C.gold)
+      doc.setCharSpace(2)
+      t(doc, 'MUNDARIJA', W / 2, 46, { align: 'center' })
+      doc.setCharSpace(0)
+      divider(doc, W / 2, 53, 30)
+    } else {
+      runningHead(doc, 'Mundarija (davomi)')
+    }
+    // Ustunlar orasidagi nozik chiziq
+    if (!single) {
+      alpha(doc, 0.3)
+      draw(doc, C.line)
+      doc.setLineWidth(0.3)
+      doc.line(W / 2, n === 0 ? TOC_TOP_FIRST - 8 : TOC_TOP_NEXT - 8, W / 2, TOC_BOTTOM - 6)
+      opaque(doc)
+    }
+  }
+  openPage(0)
+
+  slots.forEach(({ row, page, col, y }) => {
+    if (page !== current) {
+      pageNumber(doc, firstPageNo + current)
+      current = page
+      openPage(page)
+    }
+
+    const isSection = row.kind === 'section'
+    const x0 = colX(col)
+    const indent = row.kind === 'person' ? 7 : 0
+
+    if (isSection) {
+      // Sarlavha ustidagi ingichka chiziq
+      alpha(doc, 0.5)
+      draw(doc, C.gold)
+      doc.setLineWidth(0.3)
+      doc.line(x0, y - 7, x0 + TOC_COL_W, y - 7)
+      opaque(doc)
+    }
+
+    doc.setFont('times', isSection ? 'bold' : 'normal')
+    doc.setFontSize(isSection ? 12.5 : 10.5)
+    ink(doc, isSection ? C.indigo : C.ink)
+    const text = uz(row.title)
+    t(doc, text, x0 + indent, y)
+    const textW = doc.getTextWidth(text)
+
+    const numStr = String(row.page)
+    doc.setFont('times', isSection ? 'bold' : 'normal')
+    doc.setFontSize(isSection ? 11.5 : 10.5)
+    const numW = doc.getTextWidth(numStr)
+
+    const from = x0 + indent + textW + 2
+    const to = x0 + TOC_COL_W - numW - 2
+    if (to > from) {
+      alpha(doc, isSection ? 0.5 : 0.35)
+      ink(doc, C.muted)
+      doc.setFont('times', 'normal')
+      doc.setFontSize(10)
+      const dotW = doc.getTextWidth('.')
+      doc.text('.'.repeat(Math.max(0, Math.floor((to - from) / dotW))), from, y)
+      opaque(doc)
+    }
+
+    ink(doc, isSection ? C.gold : C.inkSoft)
+    doc.setFont('times', isSection ? 'bold' : 'normal')
+    doc.setFontSize(isSection ? 11.5 : 10.5)
+    t(doc, numStr, x0 + TOC_COL_W, y, { align: 'right' })
+
+    if (row.note) {
+      doc.setFont('times', 'italic')
+      doc.setFontSize(8.8)
+      ink(doc, C.muted)
+      t(doc, row.note, x0 + 1, y + 4.6)
+    }
+  })
+
+  pageNumber(doc, firstPageNo + current)
+  return firstPageNo + current
+}
+
+function generationBanner(doc, gs, y) {
+  const cx = W / 2
+
+  doc.setFont('times', 'normal')
+  doc.setFontSize(9)
+  ink(doc, C.gold)
+  doc.setCharSpace(2.4)
+  t(doc, 'BO‘LIM', cx, y, { align: 'center' })
+  doc.setCharSpace(0)
+
+  doc.setFont('times', 'bold')
+  doc.setFontSize(22)
+  ink(doc, C.indigo)
+  t(doc, gs.name, cx, y + 11, { align: 'center' })
+
+  divider(doc, cx, y + 17, 36)
+
+  doc.setFont('times', 'italic')
+  doc.setFontSize(10.5)
+  ink(doc, C.inkSoft)
+  const bits = [`${gs.total} nafar a‘zo`]
+  if (gs.male) bits.push(`${gs.male} erkak`)
+  if (gs.female) bits.push(`${gs.female} ayol`)
+  if (gs.avgAge) bits.push(`o‘rtacha ${gs.avgAge} yosh`)
+  t(doc, bits.join('  ·  '), cx, y + 24, { align: 'center' })
+
+  return y + 32
+}
+
+/** Davom sahifasidagi ingichka sarlavha. */
+function runningHead(doc, text) {
+  doc.setFont('times', 'italic')
+  doc.setFontSize(9.5)
+  ink(doc, C.muted)
+  t(doc, text, W / 2, 24, { align: 'center' })
+  alpha(doc, 0.6)
+  draw(doc, C.line)
+  doc.setLineWidth(0.3)
+  doc.line(MARGIN + 18, 27.5, W - MARGIN - 18, 27.5)
+  opaque(doc)
+}
+
+// ── Shaxs yozuvi ──────────────────────────────────────────────────
+const ENTRY_H = 98
+
+function personEntry(doc, p, y, ctx) {
+  const x = MARGIN
+  const male = p.gender === 'male'
+  const accent = male ? C.male : C.female
+  const dead = !!p.death_date
+
+  // Yengil fon va ramka
+  fill(doc, C.white)
+  doc.roundedRect(x, y, CONTENT_W, ENTRY_H, 2.5, 2.5, 'F')
+  alpha(doc, 0.5)
+  draw(doc, C.line)
+  doc.setLineWidth(0.4)
+  doc.roundedRect(x, y, CONTENT_W, ENTRY_H, 2.5, 2.5, 'S')
+  opaque(doc)
 
   // Chap yon rang chizig'i
-  rgb(doc, 'fill', accentColor)
-  doc.roundedRect(cx, y, 3, CH, 2, 2, 'F')
+  fill(doc, accent)
+  doc.rect(x, y + 2.5, 1.6, ENTRY_H - 5, 'F')
 
-  // Avatar doira
-  const avX = cx + 3 + AV + 5
-  const avY = y + CH / 2
-  rgb(doc, 'fill', isMale ? [221, 228, 255] : [255, 221, 241])
-  doc.circle(avX, avY, AV, 'F')
+  // ── Surat lavhasi ──
+  const pw = 40, ph = 50
+  const px = x + 9, py = y + 9
+  const img = ctx.photos.get(p.id)
 
-  // Jins belgisi
-  doc.setFontSize(8)
-  rgb(doc, 'text', accentColor)
-  doc.text(isMale ? 'E' : 'A', avX, avY + 2.5, { align: 'center' })
+  // Oltin ramka
+  draw(doc, C.gold)
+  doc.setLineWidth(0.5)
+  doc.rect(px - 1.6, py - 1.6, pw + 3.2, ph + 3.2, 'S')
+
+  if (img) {
+    fill(doc, C.creamDk)
+    doc.rect(px, py, pw, ph, 'F')
+
+    // Ramka ichini kesib qo'yamiz — rasm chetidan oshib chiqmasin
+    doc.saveGraphicsState()
+    doc.rect(px, py, pw, ph, null)
+    doc.clip()
+    doc.discardPath()
+
+    // Nisbatni saqlab, ramkani to'liq qoplaydigan o'lcham
+    const scale = Math.max(pw / img.w, ph / img.h)
+    const dw = img.w * scale, dh = img.h * scale
+    // Yuzlar odatda tepada bo'ladi — gorizontal markaz, vertikal yuqoriroq
+    doc.addImage(img.dataUrl, px - (dw - pw) / 2, py - (dh - ph) * 0.3, dw, dh,
+                 `ph${p.id}`, 'MEDIUM')
+
+    doc.restoreGraphicsState()
+  } else {
+    // Rasm yo'q — monogramma
+    fill(doc, male ? [232, 236, 248] : [250, 234, 242])
+    doc.rect(px, py, pw, ph, 'F')
+    const initials = uz(p.full_name || '?').split(/\s+/).filter(Boolean)
+      .slice(0, 2).map(s => s[0]).join('').toUpperCase()
+    doc.setFont('times', 'bold')
+    doc.setFontSize(26)
+    ink(doc, accent)
+    t(doc, initials || '?', px + pw / 2, py + ph / 2 + 5, { align: 'center' })
+    doc.setFont('times', 'italic')
+    doc.setFontSize(8)
+    ink(doc, C.muted)
+    t(doc, 'surat yo‘q', px + pw / 2, py + ph - 5, { align: 'center' })
+  }
+
+  // ── Matn qismi ──
+  const tx = px + pw + 13
+  const tw = x + CONTENT_W - tx - 9
 
   // Ism
-  const tx = cx + 3 + AV * 2 + 10
-  const maxW = CW - AV * 2 - 16
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(9)
-  rgb(doc, 'text', C.dark)
-  const name = doc.splitTextToSize(p.full_name || '—', maxW)[0]
-  doc.text(name, tx, y + 9)
+  doc.setFont('times', 'bold')
+  doc.setFontSize(17)
+  ink(doc, C.ink)
+  const nameLines = doc.splitTextToSize(uz(p.full_name || '—'), tw)
+  let ty = y + 15
+  nameLines.slice(0, 2).forEach(ln => { doc.text(ln, tx, ty); ty += 7.2 })
 
-  // Tug'ilgan sana + yosh
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(7.5)
-  rgb(doc, 'text', C.muted)
-  let line1 = ''
-  if (p.birth_date) {
-    const bd = new Date(p.birth_date + 'T00:00:00')
-    line1 = bd.toLocaleDateString('ru-RU')
+  // Belgi qatori
+  doc.setFont('times', 'italic')
+  doc.setFontSize(10.5)
+  ink(doc, accent)
+  const tags = [male ? 'Erkak' : 'Ayol']
+  if (p.child_number) tags.push(`${p.child_number}-farzand`)
+  if (dead) tags.push('vafot etgan')
+  t(doc, tags.join('  ·  '), tx, ty + 0.5)
+
+  alpha(doc, 0.6)
+  draw(doc, C.line)
+  doc.setLineWidth(0.3)
+  doc.line(tx, ty + 4.5, x + CONTENT_W - 9, ty + 4.5)
+  opaque(doc)
+
+  // ── Ma'lumot ustunlari ──
+  const colW = (tw - 8) / 2
+  const c1 = tx, c2 = tx + colW + 8
+  let ry = ty + 12
+
+  const years = p.birth_date
+    ? (dead ? `${shortDate(p.birth_date)} - ${shortDate(p.death_date)}`
+            : longDate(p.birth_date))
+    : null
+  const age = ageOf(p)
+  const ageText = age == null ? null
+    : (dead ? `${age} yil umr ko‘rgan` : `${age} yosh`)
+
+  const father = p.father_id ? ctx.byId.get(p.father_id) : null
+  const mother = p.mother_id ? ctx.byId.get(p.mother_id) : null
+  const spouses = (p.families || []).map(f => f.partner_name).filter(Boolean)
+  const kids = ctx.childrenOf.get(p.id) || []
+
+  // Faqat ma'lumoti bor maydonlar chiqadi — kitobda bo'sh "-" turmasin
+  const fields = [
+    ['Tug‘ilgan', years],
+    ['Yoshi', ageText],
+    ['Tug‘ilgan joy', p.birth_place],
+    ['Vafot etgan', dead ? longDate(p.death_date) : null],
+    ['Otasi', father?.full_name],
+    ['Onasi', mother?.full_name],
+    ['Turmush o‘rtog‘i', spouses.length ? spouses.join(', ') : null],
+    ['Farzandlari', kids.length ? `${kids.length} nafar` : null],
+    ['Telefon', p.phone],
+  ].filter(([, v]) => v)
+
+  for (let i = 0; i < fields.length; i += 2) {
+    const [l1, v1] = fields[i]
+    const pair = fields[i + 1]
+    label(doc, l1, c1, ry)
+    const e1 = value(doc, v1, c1, ry + 5.6, colW, 11.5)
+    let e2 = 0
+    if (pair) {
+      label(doc, pair[0], c2, ry)
+      e2 = value(doc, pair[1], c2, ry + 5.6, colW, 11.5)
+    }
+    ry += 10.4 + Math.max(e1, e2) * 4.6
   }
-  if (p.age != null) line1 += (line1 ? ' · ' : '') + p.age + ' yosh'
-  if (line1) doc.text(line1, tx, y + 16)
 
-  // Vafot etgan
-  if (p.death_date) {
-    doc.setFontSize(7)
-    rgb(doc, 'text', C.gray)
-    const dd = new Date(p.death_date + 'T00:00:00')
-    doc.text('† ' + dd.toLocaleDateString('ru-RU'), tx, y + 22)
-  }
+  // ── Hayot yo'li ──
+  const evs = (ctx.eventsOf.get(p.id) || [])
+    .filter(e => e.type !== 'birthday' && e.type !== 'death')
+  const kidNames = kids.map(k => k.full_name)
 
-  // Tug'ilgan joy
-  if (p.birth_place) {
-    doc.setFontSize(7)
-    rgb(doc, 'text', C.muted)
-    const bpY = p.death_date ? 29 : 22
-    doc.text(p.birth_place.slice(0, 28), tx, y + bpY)
-  }
+  // Izoh ma'lumot qatorlaridan keyin turadi; joy yetmasa — chizilmaydi
+  const noteY = Math.max(ry + 4, y + ENTRY_H - 18)
+  if ((evs.length || kidNames.length) && noteY + 9 <= y + ENTRY_H) {
+    alpha(doc, 0.5)
+    draw(doc, C.line)
+    doc.setLineWidth(0.3)
+    doc.line(tx, noteY - 4, x + CONTENT_W - 9, noteY - 4)
+    opaque(doc)
 
-  // Telefon (o'ng pastda)
-  if (p.phone) {
-    doc.setFontSize(6.5)
-    rgb(doc, 'text', accentColor)
-    doc.text(p.phone, cx + CW - 3, y + CH - 4, { align: 'right' })
+    const pieces = []
+    evs.slice(0, 3).forEach(e => {
+      const yr = e.date ? e.date.slice(0, 4) : ''
+      pieces.push(`${yr} ${uz(e.type_display)}`.trim())
+    })
+    if (kidNames.length) {
+      pieces.push('Farzandlari: ' + kidNames.slice(0, 3).join(', ') +
+                  (kidNames.length > 3 ? ` va yana ${kidNames.length - 3} nafar` : ''))
+    }
+    doc.setFont('times', 'italic')
+    doc.setFontSize(10)
+    ink(doc, C.inkSoft)
+    const lines = doc.splitTextToSize(uz(pieces.join('  ·  ')), tw).slice(0, 2)
+    lines.forEach((ln, i) => doc.text(ln, tx, noteY + 2 + i * 4.6))
+  } else if (ry + 16 < y + ENTRY_H) {
+    // Ma'lumot kam bo'lsa — pastdagi bo'sh joyga mayda bezak
+    alpha(doc, 0.45)
+    divider(doc, tx + tw / 2, y + ENTRY_H - 13, Math.min(26, tw / 3), C.goldPale)
+    opaque(doc)
   }
 }
+
+function closingPage(doc, { title, today }) {
+  pageDecor(doc, { tone: 'dark' })
+
+  treeEmblem(doc, W / 2, 110, 1.0)
+
+  divider(doc, W / 2, 158, 38, C.goldPale)
+
+  doc.setFont('times', 'italic')
+  doc.setFontSize(15)
+  ink(doc, C.white)
+  const words = ["Shajara saqlangan uyda - ildiz bor,", 'ildiz bor joyda - kelajak bor.']
+  words.forEach((ln, i) => t(doc, ln, W / 2, 176 + i * 9, { align: 'center' }))
+
+  doc.setFont('times', 'bold')
+  doc.setFontSize(13)
+  ink(doc, C.goldPale)
+  t(doc, uz(title), W / 2, 206, { align: 'center' })
+
+  doc.setFont('times', 'normal')
+  doc.setFontSize(10)
+  ink(doc, C.goldPale)
+  t(doc, today, W / 2, 216, { align: 'center' })
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  ASOSIY FUNKSIYA
+// ══════════════════════════════════════════════════════════════════
+
+/**
+ * @param persons   ro'yxatdagi barcha shaxslar (photo_url bilan)
+ * @param genStats  avlodlar statistikasi (_persons bilan)
+ * @param stats     { total, male, female, alive, deceased }
+ * @param title     oila nomi (muqovaga chiqadi)
+ * @param events    { [personId]: [{type, type_display, date}] } — ixtiyoriy
+ * @param onProgress(bosqich, qilingan, jami)
+ */
+export async function exportFamilyPDF({
+  persons = [], genStats = [], stats = {}, title, events = {}, onProgress,
+} = {}) {
+  const bookTitle = title || 'Oila shajarasi'
+  const today = shortDate(new Date().toISOString().slice(0, 10))
+  const year = new Date().getFullYear()
+
+  // Rasmlarni oldindan yuklaymiz
+  onProgress?.('photos', 0, persons.filter(p => p.photo_url).length)
+  const photos = await loadAllPhotos(persons, (d, total) =>
+    onProgress?.('photos', d, total))
+
+  // Tezkor qidiruv jadvallari
+  const byId = new Map(persons.map(p => [p.id, p]))
+  const childrenOf = new Map()
+  persons.forEach(p => {
+    for (const pid of [p.father_id, p.mother_id]) {
+      if (!pid) continue
+      if (!childrenOf.has(pid)) childrenOf.set(pid, [])
+      childrenOf.get(pid).push(p)
+    }
+  })
+  childrenOf.forEach(list => list.sort(
+    (a, b) => (a.child_number || 99) - (b.child_number || 99)))
+  const eventsOf = new Map(Object.entries(events).map(([k, v]) => [Number(k), v]))
+
+  const ctx = { photos, byId, childrenOf, eventsOf }
+
+  // ── Sahifalarni oldindan hisoblaymiz ──
+  // Har sahifaga ikkita yozuv sig'adi; bo'lim birinchi sahifasida ham ikkita.
+  const PER_PAGE = 2
+  const sections = genStats
+    .map(gs => ({ gs, people: gs._persons || [] }))
+    .filter(s => s.people.length)
+
+  // Avval mundarija necha sahifa olishini bilib olamiz — shundagina
+  // bo'limlar qaysi sahifadan boshlanishi aniq bo'ladi.
+  const tocRows = []
+  sections.forEach(s => {
+    tocRows.push({ kind: 'section', title: s.gs.name })
+    s.people.forEach(p => tocRows.push({ kind: 'person', title: p.full_name }))
+  })
+  tocRows.push({ kind: 'plain', title: 'Yakun' })
+
+  const tocPages = layoutContents(tocRows).pages
+  const firstSectionPage = 3 + tocPages   // Muqova(1) + So'z boshi(2) + mundarija
+
+  // Endi haqiqiy raqamlarni qo'yamiz
+  let cursor = firstSectionPage
+  let ri = 0
+  sections.forEach(s => {
+    tocRows[ri].page = cursor
+    tocRows[ri].note = `${s.people.length} nafar a‘zo`
+    ri += 1
+    s.people.forEach((p, i) => {
+      tocRows[ri].page = cursor + Math.floor(i / PER_PAGE)
+      ri += 1
+    })
+    cursor += Math.ceil(s.people.length / PER_PAGE)
+  })
+  tocRows[ri].page = cursor   // Yakun
+
+  // ── Chizish ──
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+
+  coverPage(doc, {
+    title: bookTitle, subtitle: 'SHAJARA KITOBI',
+    stats: { total: stats.total ?? persons.length,
+             male: stats.male ?? 0, female: stats.female ?? 0 },
+    genCount: sections.length, year,
+  })
+
+  doc.addPage()
+  forewordPage(doc, {
+    title: bookTitle, today,
+    stats: {
+      total: stats.total ?? persons.length,
+      male: stats.male ?? 0, female: stats.female ?? 0,
+      alive: stats.alive ?? 0, deceased: stats.deceased ?? 0,
+    },
+    genCount: sections.length,
+  })
+  pageNumber(doc, 2)
+
+  doc.addPage()
+  pageDecor(doc)
+  let pageNo = contentsPages(doc, tocRows, 3)
+
+  let drawn = 0
+  const totalPeople = sections.reduce((n, s) => n + s.people.length, 0)
+
+  for (const { gs, people } of sections) {
+    people.forEach((p, i) => {
+      const slot = i % PER_PAGE
+      if (slot === 0) {
+        doc.addPage()
+        pageDecor(doc)
+        pageNo += 1
+        if (i === 0) generationBanner(doc, gs, 32)
+        else runningHead(doc, `${gs.name} (davomi)`)
+      }
+      // Birinchi sahifada sarlavha bor — yozuvlar biroz pastroqdan boshlanadi
+      const top = (i < PER_PAGE) ? 68 : 36
+      personEntry(doc, p, top + slot * (ENTRY_H + 8), ctx)
+      if (slot === PER_PAGE - 1 || i === people.length - 1) pageNumber(doc, pageNo)
+      drawn += 1
+      onProgress?.('draw', drawn, totalPeople)
+    })
+  }
+
+  doc.addPage()
+  pageNo += 1
+  closingPage(doc, { title: bookTitle, today })
+  pageNumber(doc, pageNo, 'dark')
+
+  const safe = uz(bookTitle).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  doc.save(`${safe || 'shajara'}-kitobi-${new Date().toISOString().slice(0, 10)}.pdf`)
+}
+
+export default exportFamilyPDF
