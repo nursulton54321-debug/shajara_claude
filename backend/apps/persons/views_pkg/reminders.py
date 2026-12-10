@@ -113,3 +113,28 @@ class AutoCreateRemindersView(APIView):
                 )
                 created += 1
         return Response({'created': created, 'message': f"{created} ta eslatma yaratildi"})
+
+
+class ReminderTypesView(APIView):
+    """
+    Voqea turlari — nom, ikonka va rang bitta joydan (modeldan) keladi.
+
+    Nega kerak: ilgari interfeys nomlarni o'zida yozib qo'ygan edi, server
+    esa boshqacha nom qaytarardi. Natijada bitta voqea tahrirlash oynasida
+    "Maktabga borgan", shaxs kartasida esa "O'qishga kirish" deb ko'rinardi.
+    Endi ikkala joy ham shu ro'yxatdan foydalanadi.
+    """
+    permission_classes = [AllowAny]
+
+    # Avtomatik qo'yiladigan turlar qo'lda tanlanmaydi
+    AUTO = {'birthday', 'death', 'wedding'}
+
+    def get(self, request):
+        rows = [
+            {'value': value, 'label': label,
+             'icon': Reminder.TYPE_ICONS.get(value, '📌'),
+             'color': Reminder.TYPE_COLORS.get(value, '#a855f7'),
+             'manual': value not in self.AUTO}
+            for value, label in Reminder.TYPE_CHOICES
+        ]
+        return Response(rows)

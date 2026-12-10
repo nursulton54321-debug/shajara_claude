@@ -210,7 +210,7 @@ export default function BirthdayBoard({ people, onOpen }) {
           <EmptyState icon="🎂" title="Hech kim topilmadi"
             text="Filtrlarni kengaytiring — davrni uzaytiring yoki oy tanlovini olib tashlang." />
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(330px,1fr))', gap: 12 }}>
             {royxat.map(p => {
               const bugungi = p.daysUntil === 0
               const yaqin = p.daysUntil > 0 && p.daysUntil <= 7
@@ -218,35 +218,56 @@ export default function BirthdayBoard({ people, onOpen }) {
               const ring = bugungi ? C.amber : p.gender === 'male' ? C.male : C.female
               return (
                 <div key={p.id} onClick={() => onOpen(p.id)} style={{
-                  display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px',
+                  display: 'flex', flexDirection: 'column', gap: 9, padding: '14px 16px',
                   borderRadius: 16, cursor: 'pointer',
                   background: bugungi ? (t.isDark ? '#2d1f05' : '#fffbeb') : t.sunken,
                   border: `1.5px solid ${bugungi ? C.amber : yub ? C.amber + '70' : t.border}`,
                 }}>
-                  <div style={{
-                    width: 54, height: 54, borderRadius: 16, overflow: 'hidden', flexShrink: 0,
-                    border: `2.5px solid ${ring}`, background: ring + '18',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: fs(24),
-                  }}>
-                    <PhotoOrIcon person={p} />
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: fs(15.5), fontWeight: 800, color: t.text, lineHeight: 1.25,
-                      wordBreak: 'break-word' }}>
-                      {p.full_name}
-                      {yub && <span style={{ marginLeft: 6, fontSize: fs(12.5), color: C.amber, fontWeight: 800 }}>🎉 yubiley</span>}
+                  {/* Yuqori qator: rasm + to'liq ism (ism butun kenglikni oladi) */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
+                    <div style={{
+                      width: 52, height: 52, borderRadius: 15, overflow: 'hidden',
+                      flexShrink: 0, flexGrow: 0, flexBasis: 52,
+                      border: `2.5px solid ${ring}`, background: ring + '18',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: fs(23),
+                    }}>
+                      <PhotoOrIcon person={p} />
                     </div>
-                    <div style={{ fontSize: fs(13.5), color: t.muted }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{
+                        fontSize: fs(15), fontWeight: 800, color: t.text, lineHeight: 1.3,
+                        // So'zlar butunligicha ko'chsin; faqat juda uzun so'z bo'linadi
+                        overflowWrap: 'break-word', wordBreak: 'normal', hyphens: 'auto',
+                      }}>
+                        {p.full_name}
+                      </div>
+                      {yub && (
+                        <span style={{
+                          display: 'inline-block', marginTop: 3, padding: '1px 8px', borderRadius: 8,
+                          fontSize: fs(11.5), fontWeight: 800, color: C.amber,
+                          background: C.amber + '1f', whiteSpace: 'nowrap',
+                        }}>🎉 yubiley</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Pastki qator: sana va necha kun qolgani */}
+                  <div style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    gap: 10, flexWrap: 'wrap',
+                  }}>
+                    <span style={{ fontSize: fs(13), color: t.muted, minWidth: 0 }}>
                       📅 {fmtDate(p.birth_date)} · {p.turns} yosh {bugungi ? "to'ldi" : "to'ladi"} · {p.gen}-avlod
-                    </div>
-                  </div>
-                  <div style={{
-                    padding: '7px 12px', borderRadius: 12, fontSize: fs(13.5), fontWeight: 800, whiteSpace: 'nowrap',
-                    background: bugungi ? C.amber : yaqin ? (t.isDark ? '#3b2a07' : '#fef3c7') : t.surface,
-                    color: bugungi ? 'white' : yaqin ? '#b45309' : t.muted,
-                    border: bugungi ? 'none' : `1px solid ${t.border}`,
-                  }}>
-                    {bugungi ? '🎉 Bugun' : p.daysUntil === 1 ? 'Ertaga' : `${p.daysUntil} kun`}
+                    </span>
+                    <span style={{
+                      padding: '6px 12px', borderRadius: 11, fontSize: fs(13), fontWeight: 800,
+                      whiteSpace: 'nowrap', flexShrink: 0,
+                      background: bugungi ? C.amber : yaqin ? (t.isDark ? '#3b2a07' : '#fef3c7') : t.surface,
+                      color: bugungi ? 'white' : yaqin ? '#b45309' : t.muted,
+                      border: bugungi ? 'none' : `1px solid ${t.border}`,
+                    }}>
+                      {bugungi ? '🎉 Bugun' : p.daysUntil === 1 ? 'Ertaga' : `${p.daysUntil} kun`}
+                    </span>
                   </div>
                 </div>
               )

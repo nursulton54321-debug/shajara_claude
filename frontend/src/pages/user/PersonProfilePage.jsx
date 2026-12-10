@@ -105,7 +105,7 @@ function TimelineItem({ icon, label, date, color, sub, ageAtEvent }) {
         {year && !sub && (
           <div style={{ display:'inline-flex', alignItems:'center', gap:4, marginBottom:3,
             padding:'1px 8px', borderRadius:8, background:`${color}15`, color, fontSize:'calc(10px * var(--fs, 1))', fontWeight:800 }}>
-            📅 {year} {date && `· ${fmtDate(date)}`}
+            📅 {date ? fmtDate(date) : year}
           </div>
         )}
         <div style={{ fontSize: sub ? 12 : 13, fontWeight: sub ? 500 : 700,
@@ -124,9 +124,6 @@ function TimelineItem({ icon, label, date, color, sub, ageAtEvent }) {
               }}>
                 {ageAtEvent} yoshida
               </span>
-            )}
-            {ageAtEvent == null && year && (
-              <span style={{ fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8' }}>{year}</span>
             )}
           </div>
         )}

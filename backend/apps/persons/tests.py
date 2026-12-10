@@ -1102,3 +1102,49 @@ class WeddingDateIsOneSourceTests(TestCase):
         self.assertEqual(self._weddings(self.xotin), [datetime.date(2005, 4, 2)])
         self.assertTrue(all(r.family_id == fam.pk for r in
                             Reminder.objects.filter(type='wedding')))
+
+
+class EventLabelsAreOneSourceTests(TestCase):
+    """Voqea nomi hamma bo'limda bir xil — manba modeldagi TYPE_CHOICES."""
+
+    def test_types_endpoint_lists_manual_events(self):
+        from rest_framework.test import APIClient
+        res = APIClient().get('/api/persons/reminders/types/')
+        self.assertEqual(res.status_code, 200)
+        rows = {r['value']: r for r in res.json()}
+
+        # Maktab va oliygoh alohida turlar — chalkashmasin
+        self.assertEqual(rows['school_start']['label'], 'Maktabga borgan')
+        self.assertEqual(rows['uni_start']['label'], "O'qishga kirgan")
+        self.assertTrue(rows['school_start']['manual'])
+
+        # Avtomatik turlar qo'lda tanlanmaydi
+        for auto in ('birthday', 'death', 'wedding'):
+            self.assertFalse(rows[auto]['manual'], auto)
+
+        # Har birida ikonka va rang bor
+        for r in res.json():
+            self.assertTrue(r['icon'])
+            self.assertTrue(r['color'].startswith('#'))
+
+    def test_saved_event_label_matches_types_endpoint(self):
+        from rest_framework.test import APIClient
+        from apps.persons.models import Person
+        from apps.users.models import User
+        u = User.objects.create_user('nomchi', password='x', role='admin')
+        p = Person.objects.create(first_name='Nom', last_name='Bir', gender='male')
+        c = APIClient()
+        c.force_authenticate(u)
+
+        created = c.post('/api/persons/reminders/', {
+            'person': p.id, 'type': 'school_start', 'date': '2022-09-02',
+        }, format='json').json()
+
+        types = {r['value']: r for r in c.get('/api/persons/reminders/types/').json()}
+        detail = c.get(f'/api/persons/{p.id}/').json()
+        shown = next(r for r in detail['reminders'] if r['type'] == 'school_start')
+
+        # Uchala joy — yaratish javobi, turlar ro'yxati va shaxs kartasi — bir xil
+        self.assertEqual(created['type_display'], types['school_start']['label'])
+        self.assertEqual(shown['type_display'], types['school_start']['label'])
+        self.assertEqual(shown['icon'], types['school_start']['icon'])

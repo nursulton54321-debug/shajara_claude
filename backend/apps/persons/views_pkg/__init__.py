@@ -10,6 +10,7 @@ from .reminders import (
     ReminderDetailView,
     ReminderStatsView,
     AutoCreateRemindersView,
+    ReminderTypesView,
 )
 from .families import (
     FamilyListCreateView,

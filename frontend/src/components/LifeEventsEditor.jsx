@@ -10,26 +10,31 @@
  */
 import { forwardRef, useEffect, useImperativeHandle, useState } from 'react'
 import toast from 'react-hot-toast'
-import { createReminder, deleteReminder, getReminders } from '../api/reminders'
+import { createReminder, deleteReminder, getReminders, getReminderTypes } from '../api/reminders'
 import useThemeStore from '../store/themeStore'
 
-/** Qo'lda qo'shsa bo'ladigan voqealar (tug'ilgan kun va vafot avtomatik). */
+/**
+ * Zaxira ro'yxat — server javob bermaganda ishlatiladi.
+ * Asosiy manba: /persons/reminders/types/ (modeldagi TYPE_CHOICES).
+ * Nomlarni bu yerda qo'lda o'zgartirmang: server bilan farq qilib ketadi.
+ */
 export const EVENT_TYPES = [
-  { value: 'school_start', label: "Maktabga borgan",      icon: '🎒' },
-  { value: 'school_end',   label: "Maktabni tugatgan",    icon: '🎓' },
-  { value: 'work_start',   label: "Ishga kirgan",         icon: '💼' },
-  { value: 'work_end',     label: "Ishdan ketgan",        icon: '📦' },
-  { value: 'military',     label: "Harbiy xizmat",        icon: '🎖️' },
-  { value: 'hajj',         label: "Haj / Umra",           icon: '🕋' },
-  { value: 'award',        label: "Mukofot / Unvon",      icon: '🏅' },
-  { value: 'move',         label: "Ko'chib o'tgan",       icon: '🚚' },
-  { value: 'travel',       label: "Sayohat",              icon: '✈️' },
+  { value: 'school_start', label: "Maktabga borgan",       icon: '🎒' },
+  { value: 'school_end',   label: "Maktabni tugatgan",     icon: '🎓' },
+  { value: 'uni_start',    label: "O'qishga kirgan",       icon: '📚' },
+  { value: 'uni_end',      label: "O'qishni tugatgan",     icon: '🎓' },
+  { value: 'work_start',   label: "Ishga kirgan",          icon: '💼' },
+  { value: 'work_end',     label: "Ishdan ketgan",         icon: '🏠' },
+  { value: 'military',     label: "Harbiy xizmat",         icon: '🎖️' },
+  { value: 'hajj',         label: "Haj / Umra",            icon: '🕌' },
+  { value: 'award',        label: "Mukofot / Unvon",       icon: '🏆' },
+  { value: 'move',         label: "Ko'chib o'tgan",        icon: '🏡' },
   { value: 'illness',      label: "Kasallik / Davolanish", icon: '🏥' },
-  { value: 'memorial',     label: "Xotira kuni",          icon: '🕯️' },
-  { value: 'other',        label: "Boshqa voqea",         icon: '📌' },
+  { value: 'travel',       label: "Sayohat",               icon: '✈️' },
+  { value: 'memorial',     label: "Xotira kuni",           icon: '🕯️' },
+  { value: 'other',        label: "Boshqa voqea",          icon: '📌' },
 ]
 
-const META = Object.fromEntries(EVENT_TYPES.map(e => [e.value, e]))
 const HIDDEN = new Set(['birthday', 'death', 'wedding'])
 
 const LifeEventsEditor = forwardRef(function LifeEventsEditor({ personId }, ref) {
@@ -39,6 +44,19 @@ const LifeEventsEditor = forwardRef(function LifeEventsEditor({ personId }, ref)
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [row, setRow] = useState({ type: 'school_start', date: '', note: '' })
+  // Turlar serverdan keladi — nom, ikonka va rang hamma bo'limda bir xil bo'lsin
+  const [types, setTypes] = useState(EVENT_TYPES)
+
+  useEffect(() => {
+    getReminderTypes()
+      .then(r => {
+        const rows = (r.data || []).filter(t => t.manual)
+        if (rows.length) setTypes(rows)
+      })
+      .catch(() => { /* server javob bermasa zaxira ro'yxat qoladi */ })
+  }, [])
+
+  const META = Object.fromEntries(types.map(e => [e.value, e]))
 
   useEffect(() => {
     if (!personId) return
@@ -137,7 +155,12 @@ const LifeEventsEditor = forwardRef(function LifeEventsEditor({ personId }, ref)
       )}
 
       {all.map(ev => {
-        const m = META[ev.type] || { icon: '📌', label: ev.type }
+        // Saqlangan yozuvda server bergan nom va ikonka ustuvor —
+        // shunda tahrirlash oynasi bilan shaxs kartasi bir xil ko'rinadi
+        const m = {
+          icon:  ev.icon  || META[ev.type]?.icon  || '📌',
+          label: ev.type_display || META[ev.type]?.label || ev.type,
+        }
         return (
           <div key={ev.id ?? ev._k} style={{ ...card, padding: '10px 12px',
             display: 'flex', alignItems: 'center', gap: 11 }}>
@@ -169,7 +192,7 @@ const LifeEventsEditor = forwardRef(function LifeEventsEditor({ personId }, ref)
         <div style={{ ...card, padding: 13, display: 'flex', flexDirection: 'column', gap: 9 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: 9 }}>
             <select value={row.type} onChange={e => setRow(r => ({ ...r, type: e.target.value }))} style={input}>
-              {EVENT_TYPES.map(t => (
+              {types.map(t => (
                 <option key={t.value} value={t.value}>{t.icon} {t.label}</option>
               ))}
             </select>

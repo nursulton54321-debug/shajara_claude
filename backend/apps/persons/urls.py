@@ -55,5 +55,6 @@ urlpatterns = [
     path('reminders/', views.ReminderListCreateView.as_view()),
     path('reminders/auto/', views.AutoCreateRemindersView.as_view()),
     path('reminders/stats/', views.ReminderStatsView.as_view()),
+    path('reminders/types/', views.ReminderTypesView.as_view()),
     path('reminders/<int:pk>/', views.ReminderDetailView.as_view()),
 ]
