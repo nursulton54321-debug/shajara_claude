@@ -87,7 +87,10 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return ConversationHandler.END
 
     # ── Kutilmoqda — faqat holat eslatmasi ──────────────────────
-    if tg_user and tg_user.status == TelegramUser.STATUS_PENDING and not tg_user.awaiting_invite_token:
+    # Ism hali kutilayotgan bo'lsa bu yerga tushmaydi: u odam hali
+    # so'rov yubormagan, shuning uchun quyida ism qayta so'raladi.
+    if (tg_user and tg_user.status == TelegramUser.STATUS_PENDING
+            and not tg_user.awaiting_name and not tg_user.awaiting_invite_token):
         await update.message.reply_text(
             "Sizning so'rovingiz admin tomonidan ko'rib chiqilmoqda.\n"
             "Tasdiqlangach xabar keladi."
@@ -111,19 +114,9 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         except BotInvite.DoesNotExist:
             invite_obj = None
 
-    if args and invite_obj is None:
-        await update.message.reply_text(
-            "Invite link noto'g'ri yoki muddati tugagan.\n"
-            "Admin bilan bog'laning."
-        )
-        return ConversationHandler.END
-
-    if invite_obj is None:
-        await update.message.reply_text(
-            "Bu bot faqat invite link orqali ishlaydi.\n"
-            "Admin sizga maxsus link yuborishi kerak."
-        )
-        return ConversationHandler.END
+    # Eskirgan yoki yaroqsiz invite odamni to'xtatib qo'ymaydi —
+    # ochiq qo'shilish bilan davom etadi, so'rovni baribir admin ko'radi.
+    invite_token = invite_obj.token if invite_obj else ''
 
     # ── Holatni DB ga yozish ─────────────────────────────────────
     if tg_user is None:
@@ -132,12 +125,16 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
             telegram_name=tg_name,
             full_name='',
             status=TelegramUser.STATUS_PENDING,
-            awaiting_invite_token=invite_obj.token,
+            awaiting_invite_token=invite_token,
+            awaiting_name=True,
         )
     else:
-        tg_user.telegram_name        = tg_name
-        tg_user.awaiting_invite_token = invite_obj.token
-        await tg_user.asave(update_fields=['telegram_name', 'awaiting_invite_token'])
+        tg_user.telegram_name         = tg_name
+        tg_user.awaiting_invite_token = invite_token
+        tg_user.awaiting_name         = True
+        await tg_user.asave(update_fields=[
+            'telegram_name', 'awaiting_invite_token', 'awaiting_name',
+        ])
 
     first_name = update.effective_user.first_name or tg_name or "Mehmon"
 
@@ -169,7 +166,7 @@ async def receive_name_db(update: Update, context: ContextTypes.DEFAULT_TYPE):
     tg_id = update.effective_user.id
     tg_user = await _get_tg_user(tg_id)
 
-    if not tg_user or not tg_user.awaiting_invite_token:
+    if not tg_user or not (tg_user.awaiting_name or tg_user.awaiting_invite_token):
         return  # bu handler uchun emas
 
     full_name = update.message.text.strip()
@@ -184,58 +181,88 @@ async def receive_name_db(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Ism juda uzun. Qaytadan kiriting:")
         return
 
-    # Invite tokenni yuklash
-    invite_token = tg_user.awaiting_invite_token
-    try:
-        invite_obj = await BotInvite.objects.select_related('created_by').aget(
-            token=invite_token
-        )
-    except BotInvite.DoesNotExist:
-        await update.message.reply_text("Xatolik yuz berdi. /start dan boshlang.")
-        tg_user.awaiting_invite_token = ''
-        await tg_user.asave(update_fields=['awaiting_invite_token'])
-        return
+    # Invite tokenni yuklash — invitesiz (ochiq link orqali) ham bo'lishi mumkin
+    invite_obj = None
+    if tg_user.awaiting_invite_token:
+        try:
+            invite_obj = await BotInvite.objects.select_related('created_by').aget(
+                token=tg_user.awaiting_invite_token
+            )
+        except BotInvite.DoesNotExist:
+            invite_obj = None
 
     # TelegramUser yangilash
-    tg_user.full_name            = full_name
-    tg_user.status               = TelegramUser.STATUS_PENDING
+    tg_user.full_name             = full_name
+    tg_user.status                = TelegramUser.STATUS_PENDING
     tg_user.awaiting_invite_token = ''
-    if invite_obj.created_by:
+    tg_user.awaiting_name         = False
+    if invite_obj and invite_obj.created_by:
         tg_user.invited_by = invite_obj.created_by
-    await tg_user.asave(update_fields=['full_name', 'status', 'awaiting_invite_token', 'invited_by'])
+    await tg_user.asave(update_fields=[
+        'full_name', 'status', 'awaiting_invite_token', 'awaiting_name', 'invited_by',
+    ])
 
     # Invite ishlatilgan deb belgilash
-    invite_obj.is_used = True
-    invite_obj.used_by = tg_user
-    await invite_obj.asave()
-
-    # Foydalanuvchiga tasdiqlash kutilmoqda xabari
-    await update.message.reply_text(
-        f"✅ *So'rovingiz Yuborildi!*\n\n"
-        f"Salom, *{full_name}*!\n\n"
-        "⏳ Admin tasdiqlashini kuting.\n"
-        "Tasdiqlangandan so'ng darhol xabar keladi 🔔",
-        parse_mode='Markdown',
-    )
+    if invite_obj:
+        invite_obj.is_used = True
+        invite_obj.used_by = tg_user
+        await invite_obj.asave()
 
     # Barcha adminlarga xabar yuborish
-    await _notify_admins(context, tg_user)
+    yuborildi = await _notify_admins(
+        context, tg_user,
+        invite_obj=invite_obj,
+        username=update.effective_user.username or '',
+    )
+
+    if yuborildi:
+        await update.message.reply_text(
+            f"✅ *So'rovingiz Yuborildi!*\n\n"
+            f"Salom, *{full_name}*!\n\n"
+            "⏳ Admin tasdiqlashini kuting.\n"
+            "Tasdiqlangandan so'ng darhol xabar keladi 🔔",
+            parse_mode='Markdown',
+        )
+    else:
+        # Admin topilmasa so'rov jim qolib ketmasin — odam nima qilishni bilsin
+        logger.error("[Bot] Yangi so'rov keldi, lekin xabar yuboradigan admin yo'q!")
+        await update.message.reply_text(
+            f"✅ *So'rovingiz saqlandi.*\n\n"
+            f"Salom, *{full_name}*!\n\n"
+            "⚠️ Hozir so'rovni ko'radigan admin topilmadi.\n"
+            "Oila a'zolaringizdan biriga ayting — u sizni tasdiqlasin.",
+            parse_mode='Markdown',
+        )
 
 
-async def _notify_admins(context: ContextTypes.DEFAULT_TYPE, tg_user: TelegramUser):
+async def _notify_admins(context: ContextTypes.DEFAULT_TYPE, tg_user: TelegramUser,
+                         invite_obj=None, username: str = '') -> int:
+    """Barcha adminlarga so'rov yuboradi. Nechta adminga yetib borgani qaytadi."""
+    if invite_obj and invite_obj.created_by:
+        qayerdan = f"✉️ Taklif qildi: {invite_obj.created_by.full_name}"
+    elif invite_obj:
+        qayerdan = "✉️ Taklif linki orqali"
+    else:
+        qayerdan = "📥 Umumiy link orqali"
+
     text = (
         f"🔔 *Yangi A'zolik So'rovi*\n"
         f"━━━━━━━━━━━━━━━\n\n"
         f"👤 Ism: *{tg_user.full_name}*\n"
         f"🆔 Telegram ID: `{tg_user.telegram_id}`"
-        + (f"\n💬 Login: @{tg_user.telegram_name}" if tg_user.telegram_name else "")
+        # telegram_name — ko'rsatiladigan ism, @ qo'shilmaydi;
+        # haqiqiy login faqat username bo'lsa yoziladi
+        + (f"\n💬 Telegramda: {tg_user.telegram_name}" if tg_user.telegram_name else "")
+        + (f"\n🔗 @{username}" if username else "")
+        + f"\n{qayerdan}"
         + f"\n\nBu shaxsni shajara botiga qabul qilasizmi?"
     )
     kb = InlineKeyboardMarkup([[
-        InlineKeyboardButton("Tasdiqlash", callback_data=f"approve_{tg_user.telegram_id}"),
-        InlineKeyboardButton("Rad etish",  callback_data=f"reject_{tg_user.telegram_id}"),
+        InlineKeyboardButton("✅ Tasdiqlash", callback_data=f"approve_{tg_user.telegram_id}"),
+        InlineKeyboardButton("❌ Rad etish",  callback_data=f"reject_{tg_user.telegram_id}"),
     ]])
 
+    yuborildi = 0
     async for admin in TelegramUser.objects.select_related('user').filter(
         status=TelegramUser.STATUS_APPROVED
     ):
@@ -248,9 +275,11 @@ async def _notify_admins(context: ContextTypes.DEFAULT_TYPE, tg_user: TelegramUs
                 parse_mode='Markdown',
                 reply_markup=kb,
             )
+            yuborildi += 1
             logger.info(f"[Bot] Admin {admin.telegram_id} ga so'rov xabari yuborildi")
         except Exception as e:
             logger.warning(f"Admin {admin.telegram_id} ga xabar yuborib bo'lmadi: {e}")
+    return yuborildi
 
 
 async def approve_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):

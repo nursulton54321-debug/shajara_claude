@@ -182,15 +182,10 @@ async def backup_document_handler(update: Update, context: ContextTypes.DEFAULT_
     size_mb = (doc.file_size or 0) / 1048576
     if size_mb > MAX_DOWNLOAD_MB:
         await update.message.reply_text(
-            f"⚠️ <b>Fayl juda katta: {size_mb:.1f} MB</b>
-
-"
+            f"⚠️ <b>Fayl juda katta: {size_mb:.1f} MB</b>\n\n"
             f"Telegram botlarga {MAX_DOWNLOAD_MB} MB dan katta faylni o'qishga ruxsat bermaydi — "
-            "bu bot emas, Telegramning cheklovi.
-
-"
-            "Shuning uchun katta nusxani saytdan tiklang:
-"
+            "bu bot emas, Telegramning cheklovi.\n\n"
+            "Shuning uchun katta nusxani saytdan tiklang:\n"
             "<b>Sozlamalar → Zahira → ZIP dan tiklash</b>",
             parse_mode='HTML')
         context.user_data.pop('awaiting_backup_zip', None)
@@ -208,11 +203,8 @@ async def backup_document_handler(update: Update, context: ContextTypes.DEFAULT_
         logger.exception("Botda ZIP o'qish xatosi")
         if 'too big' in str(e).lower():
             await note.edit_text(
-                f"⚠️ <b>Faylni Telegram orqali olib bo'lmadi</b>
-
-"
-                f"Botlar {MAX_DOWNLOAD_MB} MB dan katta faylni yuklab ololmaydi.
-"
+                f"⚠️ <b>Faylni Telegram orqali olib bo'lmadi</b>\n\n"
+                f"Botlar {MAX_DOWNLOAD_MB} MB dan katta faylni yuklab ololmaydi.\n"
                 "Saytdagi <b>Sozlamalar → Zahira → ZIP dan tiklash</b> bo'limidan tiklang.",
                 parse_mode='HTML')
         else:

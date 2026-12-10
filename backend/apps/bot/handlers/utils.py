@@ -39,7 +39,10 @@ async def check_approved(update: Update):
     if not tg_user or not tg_user.is_approved:
         msg = update.message or (update.callback_query and update.callback_query.message)
         if msg:
-            await msg.reply_text("🔒 Kirish cheklangan.\nAdmin sizga invite link yuborishi kerak.")
+            await msg.reply_text(
+                "🔒 Kirish cheklangan.\n"
+                "/start bosib ism yuboring — admin tasdiqlagach ochiladi."
+            )
         return None
     return tg_user
 

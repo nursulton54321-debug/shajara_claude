@@ -253,7 +253,7 @@ async def _dispatch_text(update, context):
         from apps.bot.handlers.start import receive_name_db
         try:
             _tgu = await TelegramUser.objects.aget(telegram_id=tg_id)
-            if _tgu.awaiting_invite_token:
+            if _tgu.awaiting_name or _tgu.awaiting_invite_token:
                 await receive_name_db(update, context)
                 return
         except TelegramUser.DoesNotExist:

@@ -1270,18 +1270,23 @@ async def handle_invite(update: Update, context: ContextTypes.DEFAULT_TYPE):
         created_by=tg_user,
         expires_at=timezone.now() + timezone.timedelta(days=7),
     )
-    me   = await context.bot.get_me()
-    link = f"https://t.me/{me.username}?start=INV_{invite.token}"
+    me      = await context.bot.get_me()
+    umumiy  = f"https://t.me/{me.username}"
+    shaxsiy = f"{umumiy}?start=INV_{invite.token}"
     await update.message.reply_text(
-        f"🔗 <b>Yangi Invite Link</b>\n"
+        f"🔗 <b>Botga Taklif Qilish</b>\n"
         f"━━━━━━━━━━━━━━━\n\n"
-        f"<code>{link}</code>\n\n"
-        f"⏳ Muddat: <b>7 kun</b>\n"
-        f"🔂 Foydalanish: <b>1 marta</b>\n\n"
-        f"<i>Bu linkni faqat ishonchli shaxsga yuboring.</i>",
+        f"<b>1. Umumiy link</b> — hammaga yuborsa bo'ladi:\n"
+        f"<code>{umumiy}</code>\n"
+        f"<i>Bosgan odamdan ism so'raladi, so'rov sizga keladi.</i>\n\n"
+        f"<b>2. Shaxsiy taklif</b> — kim taklif qilgani yozib qo'yiladi:\n"
+        f"<code>{shaxsiy}</code>\n"
+        f"<i>Muddat 7 kun, 1 marta ishlaydi.</i>\n\n"
+        f"⚠️ Ikkalasida ham botdan foydalanish\n"
+        f"faqat siz tasdiqlaganingizdan keyin ochiladi.",
         parse_mode='HTML',
         reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton("📤 Ulashish", switch_inline_query=link)
+            InlineKeyboardButton("📤 Umumiy linkni ulashish", switch_inline_query=umumiy)
         ]]),
     )
 
