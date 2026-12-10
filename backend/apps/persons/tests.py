@@ -997,3 +997,37 @@ class MissingPhotoTests(TestCase):
         self.assertFalse(p.photo)
         self.assertEqual(p.photo_url, '')
         self.assertIsNone(res.json()['photo_url'])
+
+
+class LifeEventEndToEndTests(TestCase):
+    """Interfeys yuboradigan aynan shu so'rov ishlashini tekshiramiz."""
+
+    def test_editor_payload_creates_event_shown_on_profile(self):
+        from rest_framework.test import APIClient
+        from apps.persons.models import Person
+        from apps.users.models import User
+        u = User.objects.create_user('voqeachi', password='x', role='admin')
+        p = Person.objects.create(first_name='Tar', last_name='Ixiy',
+                                  gender='male', birth_date='1987-01-04')
+        c = APIClient()
+        c.force_authenticate(u)
+
+        # LifeEventsEditor aynan shu maydonlarni yuboradi
+        res = c.post('/api/persons/reminders/', {
+            'person': p.id, 'type': 'school_start',
+            'date': '1994-09-01', 'note': '15-maktab', 'is_active': True,
+        }, format='json')
+        self.assertEqual(res.status_code, 201, res.content[:300])
+        self.assertEqual(res.json()['icon'], '\U0001F392')
+        self.assertTrue(res.json()['color'])
+
+        # Shaxs kartasida xronologik tartibda chiqadimi
+        c.post('/api/persons/reminders/', {
+            'person': p.id, 'type': 'work_start',
+            'date': '2005-03-10', 'note': '', 'is_active': True,
+        }, format='json')
+        detail = c.get(f'/api/persons/{p.id}/').json()
+        kinds = [r['type'] for r in detail['reminders']]
+        self.assertEqual(kinds.index('school_start') < kinds.index('work_start'), True,
+                         'voqealar sana bo‘yicha tartiblanishi kerak')
+        self.assertIn('school_start', kinds)
