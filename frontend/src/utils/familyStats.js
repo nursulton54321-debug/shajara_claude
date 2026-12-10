@@ -116,3 +116,89 @@ export function computeGenerations(persons) {
   persons.forEach(p => { if (!genMap[p.id]) genMap[p.id] = 1 })
   return genMap
 }
+
+/**
+ * Shaxslarni shajara daraxtidagi kabi mantiqiy tartibga soladi.
+ *
+ * Avlod ichida faqat farzand raqami bo'yicha saralash yetarli emas:
+ * turli oilalarning birinchi farzandlari yonma-yon tushib, aka-uka
+ * bir-biridan ajralib ketadi. Shuning uchun tartib daraxt bo'ylab
+ * quriladi:
+ *   - oldingi avlod qanday tartibda tursa, farzandlar ham shu tartibda;
+ *   - bir ota-onaning farzandlari farzand raqami bo'yicha ketma-ket;
+ *   - turmush o'rtog'i darhol juftining ortidan qo'yiladi.
+ *
+ * @param persons  barcha shaxslar
+ * @param genMap   computeGenerations() natijasi
+ * @returns Map(avlod raqami -> tartiblangan shaxslar)
+ */
+export function orderByLineage(persons, genMap = {}) {
+  const gen = p => genMap[p.id] || 1
+  const byId = new Map(persons.map(p => [p.id, p]))
+
+  // Ota-ona → farzandlar (farzand raqami bo'yicha)
+  const childrenOf = new Map()
+  persons.forEach(p => {
+    for (const pid of [p.father_id, p.mother_id]) {
+      if (!pid) continue
+      if (!childrenOf.has(pid)) childrenOf.set(pid, [])
+      childrenOf.get(pid).push(p)
+    }
+  })
+  childrenOf.forEach(list => list.sort(
+    (a, b) => (a.child_number || 99) - (b.child_number || 99) ||
+              (a.birth_date || '').localeCompare(b.birth_date || '')))
+
+  const spousesOf = new Map(persons.map(p =>
+    [p.id, (p.families || []).map(f => f.partner_id).filter(Boolean)]))
+
+  // Avlodlarga ajratish
+  const groups = new Map()
+  persons.forEach(p => {
+    const g = gen(p)
+    if (!groups.has(g)) groups.set(g, [])
+    groups.get(g).push(p)
+  })
+  const levels = [...groups.keys()].sort((a, b) => a - b)
+
+  // Hech kimga bog'lanmaganlar uchun zaxira tartib:
+  // daraxtda er chapda turadi, shuning uchun avval erkak, keyin tug'ilgan sana
+  const fallback = (a, b) =>
+    (a.gender === 'male' ? 0 : 1) - (b.gender === 'male' ? 0 : 1) ||
+    (a.birth_date || '9999').localeCompare(b.birth_date || '9999') ||
+    (a.child_number || 99) - (b.child_number || 99)
+
+  const placed = new Set()
+  const result = new Map()
+
+  levels.forEach((level, i) => {
+    const out = []
+
+    const add = person => {
+      if (!person || placed.has(person.id) || gen(person) !== level) return
+      placed.add(person.id)
+      out.push(person)
+      // Juftini darhol yoniga qo'yamiz
+      for (const sid of spousesOf.get(person.id) || []) {
+        const sp = byId.get(sid)
+        if (sp && !placed.has(sp.id) && gen(sp) === level) {
+          placed.add(sp.id)
+          out.push(sp)
+        }
+      }
+    }
+
+    // Oldingi avlod tartibida yurib, farzandlarini joylaymiz
+    if (i > 0) {
+      ;(result.get(levels[i - 1]) || []).forEach(parent => {
+        ;(childrenOf.get(parent.id) || []).forEach(add)
+      })
+    }
+    // Qolganlar (ota-onasi bazada yo'qlar, yolg'iz yozuvlar)
+    groups.get(level).slice().sort(fallback).forEach(add)
+
+    result.set(level, out)
+  })
+
+  return result
+}

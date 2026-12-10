@@ -9,7 +9,7 @@ import ErrorCard from '../../components/ErrorCard'
 import AnimCount from '../../components/AnimCount'
 import LeafletMap from '../../components/charts/LeafletMap'
 import { fs, C, useChartTheme, Panel, KpiTile, ChartTip, LegendRow, Donut, EmptyState , SegLabel } from '../../components/charts/ChartKit'
-import { calcAge, getCoords, getPlaceLabel, computeGenerations } from '../../utils/familyStats'
+import { calcAge, getCoords, getPlaceLabel, computeGenerations, orderByLineage } from '../../utils/familyStats'
 import { personIcon } from '../../utils/avatar'
 import BirthdayBoard from '../../components/charts/BirthdayBoard'
 import PhotoOrIcon from '../../components/PhotoOrIcon'
@@ -89,9 +89,13 @@ export default function StatisticsPage() {
       if (a != null && a >= 0) o.ages.push(a)
       o._persons.push(p)
     })
+    // Avlod ichidagi tartib daraxtdagidek bo'lsin — aka-uka yonma-yon,
+    // juftlar birga. Faqat farzand raqami bo'yicha saralansa, turli
+    // oilalarning farzandlari aralashib ketadi.
+    const lineage = total ? orderByLineage(persons, genMap) : new Map()
     const genStats = Object.values(genObj).sort((a, b) => a.gen - b.gen).map(g => ({
       ...g, total: g.male + g.female, avgAge: avg(g.ages),
-      _persons: g._persons.sort((a, b) => (a.child_number || 99) - (b.child_number || 99)),
+      _persons: lineage.get(g.gen) || g._persons,
     }))
 
     // Oilalar (er-xotin juftliklari, takrorlarsiz)
@@ -223,8 +227,10 @@ export default function StatisticsPage() {
   }, [persons])
 
   const handleExportPDF = async () => {
+    // Ikki marta bosilsa ikkita kitob tuzilib ketmasin
+    if (pdfLoading) return
     setPdfLoading(true)
-    const tid = toast.loading('📄 PDF tayyorlanmoqda...')
+    const tid = toast.loading('📖 Shajara kitobi tayyorlanmoqda...')
     try {
       const { exportFamilyPDF } = await import('../../utils/exportPDF.js')
 
@@ -256,7 +262,7 @@ export default function StatisticsPage() {
       toast.success('📖 Shajara kitobi yuklandi!', { id: tid })
     } catch (e) {
       logger.error('PDF export xatosi:', e)
-      toast.error('❌ PDF xatosi: ' + (e?.message || e), { id: tid })
+      toast.error('❌ Kitob tuzilmadi: ' + (e?.message || e), { id: tid })
     } finally {
       setPdfLoading(false)
     }
@@ -330,7 +336,7 @@ export default function StatisticsPage() {
           </div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             {[
-              { onClick: handleExportPDF, busy: pdfLoading, icon: '📄', label: 'PDF hisobot' },
+              { onClick: handleExportPDF, busy: pdfLoading, icon: '📖', label: 'Shajara kitobi' },
               { onClick: handleExportBackup, busy: zipLoading, icon: '📦', label: 'Zahira (ZIP)' },
             ].map(b => (
               <button key={b.label} onClick={b.onClick} disabled={b.busy} style={{

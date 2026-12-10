@@ -811,10 +811,8 @@ function personEntry(doc, p, y, ctx) {
   const c1 = tx, c2 = tx + colW + 8
   let ry = ty + 12
 
-  const years = p.birth_date
-    ? (dead ? `${shortDate(p.birth_date)} - ${shortDate(p.death_date)}`
-            : longDate(p.birth_date))
-    : null
+  // Vafot sanasi alohida maydonda turadi — bu yerda takrorlamaymiz
+  const years = p.birth_date ? longDate(p.birth_date) : null
   const age = ageOf(p)
   const ageText = age == null ? null
     : (dead ? `${age} yil umr ko‘rgan` : `${age} yosh`)
