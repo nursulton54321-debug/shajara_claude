@@ -713,6 +713,372 @@ function runningHead(doc, text) {
   opaque(doc)
 }
 
+// ══════════════════════════════════════════════════════════════════
+//  STATISTIKA BO'LIMI — "Raqamlarda shajara"
+// ══════════════════════════════════════════════════════════════════
+
+const STAT_TOP_FIRST = 70
+const STAT_TOP_NEXT = 38
+const STAT_BOTTOM = 266
+
+/** Bo'lim ichidagi kichik sarlavha. */
+function blockTitle(doc, text, y) {
+  doc.setFont('times', 'bold')
+  doc.setFontSize(12.5)
+  ink(doc, C.indigo)
+  t(doc, text, MARGIN, y)
+  alpha(doc, 0.5)
+  draw(doc, C.gold)
+  doc.setLineWidth(0.4)
+  const w = doc.getTextWidth(uz(text))
+  doc.line(MARGIN + w + 5, y - 1.5, MARGIN + CONTENT_W, y - 1.5)
+  opaque(doc)
+}
+
+/** Katta raqamli kataklar. */
+function statTiles(doc, y, items) {
+  const n = items.length
+  const gap = 4
+  const tw = (CONTENT_W - gap * (n - 1)) / n
+  items.forEach((it, i) => {
+    const x = MARGIN + i * (tw + gap)
+    fill(doc, C.white)
+    doc.roundedRect(x, y, tw, 26, 2, 2, 'F')
+    alpha(doc, 0.5)
+    draw(doc, C.line)
+    doc.setLineWidth(0.35)
+    doc.roundedRect(x, y, tw, 26, 2, 2, 'S')
+    opaque(doc)
+    fill(doc, it.color || C.indigo)
+    doc.rect(x, y + 1.5, 1.4, 23, 'F')
+
+    doc.setFont('times', 'bold')
+    doc.setFontSize(17)
+    ink(doc, it.color || C.indigo)
+    t(doc, String(it.value), x + tw / 2, y + 13, { align: 'center' })
+    doc.setFont('times', 'normal')
+    doc.setFontSize(8.6)
+    ink(doc, C.muted)
+    t(doc, it.label, x + tw / 2, y + 21, { align: 'center' })
+  })
+}
+
+/**
+ * Yotiq ustunlar. Har bir qator: { label, value, parts? }
+ * parts — [{ value, color }] ko'rinishida bo'laklarga ajratish uchun.
+ */
+function barRows(doc, y, rows, opts = {}) {
+  const labelW = opts.labelW ?? 34
+  const valueW = opts.valueW ?? 26
+  const barW = CONTENT_W - labelW - valueW
+  const max = Math.max(1, ...rows.map(r => r.value))
+  const h = opts.h ?? 7
+
+  rows.forEach((r, i) => {
+    const ry = y + i * (h + 3.6)
+
+    doc.setFont('times', 'normal')
+    doc.setFontSize(10)
+    ink(doc, C.inkSoft)
+    t(doc, r.label, MARGIN, ry + h - 1.6)
+
+    // Fon yo'lakchasi
+    fill(doc, C.creamDk)
+    doc.roundedRect(MARGIN + labelW, ry, barW, h, 1, 1, 'F')
+
+    const full = (r.value / max) * barW
+    let x = MARGIN + labelW
+    const parts = r.parts && r.parts.length ? r.parts : [{ value: r.value, color: opts.color || C.indigo }]
+    const sum = parts.reduce((a, b) => a + b.value, 0) || 1
+    parts.forEach(part => {
+      const pw = (part.value / sum) * full
+      if (pw <= 0) return
+      fill(doc, part.color)
+      doc.roundedRect(x, ry, pw, h, 1, 1, 'F')
+      // Bo'lak ichidagi raqam (joy yetsa)
+      if (pw > 9) {
+        doc.setFont('times', 'bold')
+        doc.setFontSize(8)
+        ink(doc, C.white)
+        t(doc, String(part.value), x + pw / 2, ry + h - 2, { align: 'center' })
+      }
+      x += pw
+    })
+
+    doc.setFont('times', 'bold')
+    doc.setFontSize(10)
+    ink(doc, C.ink)
+    t(doc, r.right ?? String(r.value), MARGIN + CONTENT_W, ry + h - 1.6, { align: 'right' })
+  })
+  return rows.length * (h + 3.6)
+}
+
+/** Yosh piramidasi — chapda erkaklar, o'ngda ayollar. */
+function pyramidRows(doc, y, rows) {
+  const midW = 24
+  const half = (CONTENT_W - midW) / 2
+  const cx = MARGIN + half
+  const max = Math.max(1, ...rows.map(r => Math.max(r.male, r.female)))
+  const h = 6.4
+
+  // Sarlavhalar
+  doc.setFont('times', 'bold')
+  doc.setFontSize(9)
+  ink(doc, C.male)
+  t(doc, 'ERKAKLAR', cx - 3, y - 2, { align: 'right' })
+  ink(doc, C.female)
+  t(doc, 'AYOLLAR', cx + midW + 3, y - 2)
+
+  rows.forEach((r, i) => {
+    const ry = y + i * (h + 3)
+    const mw = (r.male / max) * half
+    const fw = (r.female / max) * half
+
+    if (mw > 0) { fill(doc, C.male); doc.roundedRect(cx - mw, ry, mw, h, 1, 1, 'F') }
+    if (fw > 0) { fill(doc, C.female); doc.roundedRect(cx + midW, ry, fw, h, 1, 1, 'F') }
+
+    doc.setFont('times', 'normal')
+    doc.setFontSize(9)
+    ink(doc, C.inkSoft)
+    t(doc, r.group, cx + midW / 2, ry + h - 1.4, { align: 'center' })
+
+    doc.setFont('times', 'bold')
+    doc.setFontSize(8.6)
+    if (r.male) { ink(doc, C.male); t(doc, String(r.male), cx - mw - 2, ry + h - 1.4, { align: 'right' }) }
+    if (r.female) { ink(doc, C.female); t(doc, String(r.female), cx + midW + fw + 2, ry + h - 1.4) }
+  })
+  return rows.length * (h + 3)
+}
+
+/** Mayda tik ustunlar (oylar bo'yicha). */
+function miniColumns(doc, y, rows) {
+  const gap = 2.4
+  const cw = (CONTENT_W - gap * (rows.length - 1)) / rows.length
+  const max = Math.max(1, ...rows.map(r => r.value))
+  const H0 = 26
+
+  rows.forEach((r, i) => {
+    const x = MARGIN + i * (cw + gap)
+    const bh = Math.max(0.8, (r.value / max) * H0)
+    fill(doc, C.creamDk)
+    doc.roundedRect(x, y, cw, H0, 1, 1, 'F')
+    fill(doc, r.highlight ? C.gold : C.indigoLt)
+    doc.roundedRect(x, y + H0 - bh, cw, bh, 1, 1, 'F')
+
+    doc.setFont('times', 'bold')
+    doc.setFontSize(8.4)
+    ink(doc, C.ink)
+    t(doc, String(r.value), x + cw / 2, y - 1.5, { align: 'center' })
+    doc.setFont('times', 'normal')
+    doc.setFontSize(8.4)
+    ink(doc, C.muted)
+    t(doc, r.label, x + cw / 2, y + H0 + 4.5, { align: 'center' })
+  })
+  return H0 + 8
+}
+
+/** Yorliq — qiymat juftlari (rekordlar, oila ma'lumotlari). */
+function factList(doc, y, items) {
+  items.forEach((it, i) => {
+    const ry = y + i * 9.4
+    doc.setFont('times', 'normal')
+    doc.setFontSize(10.5)
+    ink(doc, C.muted)
+    t(doc, it.label, MARGIN, ry)
+
+    doc.setFont('times', 'bold')
+    doc.setFontSize(11)
+    ink(doc, it.color || C.ink)
+    const val = uz(it.value)
+    const maxW = CONTENT_W - 62
+    const line = doc.splitTextToSize(val, maxW)[0]
+    doc.text(line, MARGIN + 60, ry)
+
+    if (i < items.length - 1) {
+      alpha(doc, 0.35)
+      draw(doc, C.line)
+      doc.setLineWidth(0.25)
+      doc.line(MARGIN, ry + 3.2, MARGIN + CONTENT_W, ry + 3.2)
+      opaque(doc)
+    }
+  })
+  return items.length * 9.4
+}
+
+/**
+ * Statistika bloklarini tayyorlaydi.
+ *
+ * Har bir blok qatorlardan iborat va bir qator balandligi ma'lum.
+ * Shu sababli blokni sahifalar orasida bo'lish mumkin — aks holda
+ * katta blok keyingi sahifaga butunlay ko'chib, oldingi sahifaning
+ * yarmi bo'sh qolardi.
+ */
+function buildStatBlocks(report, stats, genStats) {
+  const B = []
+  const bars = (title, rows, opts) => {
+    if (rows.length) B.push({ title, rows, rowH: 10.6,
+      render: (doc, y, rs) => barRows(doc, y, rs, opts) })
+  }
+  const facts = (title, rows) => {
+    if (rows.length) B.push({ title, rows, rowH: 9.4,
+      render: (doc, y, rs) => factList(doc, y, rs) })
+  }
+
+  // 1. Umumiy raqamlar
+  const tiles = [
+    { value: stats.total, label: 'JAMI SHAXS', color: C.indigo },
+    { value: stats.male, label: 'ERKAK', color: C.male },
+    { value: stats.female, label: 'AYOL', color: C.female },
+    { value: stats.alive, label: 'HAYOTDA', color: [22, 140, 96] },
+    { value: stats.deceased, label: 'VAFOT ETGAN', color: C.muted },
+    { value: genStats.length, label: 'AVLOD', color: C.gold },
+  ]
+  B.push({ title: 'Umumiy ko\u2018rsatkichlar', atomic: true, height: 26,
+    render: (doc, y) => statTiles(doc, y, tiles) })
+
+  // 2. Avlodlar bo'yicha
+  bars('Avlodlar bo\u2018yicha', genStats.map(g => ({
+    label: g.name, value: g.total, right: `${g.total} kishi`,
+    parts: [{ value: g.male, color: C.male }, { value: g.female, color: C.female }]
+      .filter(x => x.value > 0),
+  })))
+
+  // 3. O'n yilliklar bo'yicha tug'ilish
+  bars('O\u2018n yilliklar bo\u2018yicha tug\u2018ilish',
+    (report.decades || []).filter(d => d.total > 0).map(d => ({
+      label: `${d.name}-lar`, value: d.total, right: String(d.total),
+      parts: [{ value: d.male, color: C.male }, { value: d.female, color: C.female }]
+        .filter(x => x.value > 0),
+    })))
+
+  // 4. Yosh piramidasi (hayotdagilar)
+  const pyr = (report.pyramid || [])
+    .map(r => ({ group: r.group, male: Math.abs(r.male || 0), female: r.female || 0 }))
+    .filter(r => r.male || r.female)
+  if (pyr.length) {
+    B.push({ title: 'Yosh piramidasi (hayotdagilar)', rows: pyr, rowH: 9.4,
+      render: (doc, y, rs) => pyramidRows(doc, y + 4, rs) })
+  }
+
+  // 5. Umr davomiyligi
+  bars('Umr davomiyligi', (report.lifeBuckets || []).filter(x => x.count > 0)
+    .map(x => ({ label: `${x.name} yosh`, value: x.count, right: `${x.count} kishi` })),
+    { color: C.gold })
+
+  // 6. Rekordlar
+  const rec = []
+  const yoshi = p => (p?.age != null ? ` (${p.age} yosh)` : '')
+  if (report.oldest) rec.push({ label: 'Eng katta yoshli',
+    value: report.oldest.full_name + yoshi(report.oldest) })
+  if (report.youngest) rec.push({ label: 'Eng kichik',
+    value: report.youngest.full_name + yoshi(report.youngest) })
+  if (report.longestLived?.p) rec.push({ label: 'Eng uzoq umr',
+    value: `${report.longestLived.p.full_name} - ${report.longestLived.a} yil` })
+  if (report.avgAge) rec.push({ label: 'O\u2018rtacha yosh', value: `${report.avgAge} yosh` })
+  if (report.avgLife) rec.push({ label: 'O\u2018rtacha umr', value: `${report.avgLife} yil` })
+  if (report.lifeM || report.lifeF) rec.push({ label: 'Umr: erkak / ayol',
+    value: `${report.lifeM || '?'} / ${report.lifeF || '?'} yil` })
+  facts('Rekordlar', rec)
+
+  // 7. Oila
+  const fam = []
+  if (report.familiesCount) fam.push({ label: 'Oilalar soni', value: `${report.familiesCount} ta` })
+  if (report.avgKids) fam.push({ label: 'O\u2018rtacha farzand', value: `${report.avgKids} nafar` })
+  if (report.biggestFamily) fam.push({ label: 'Eng ko\u2018p farzandli',
+    value: `${report.biggestFamily.names} - ${report.biggestFamily.count} nafar` })
+  facts('Oila', fam)
+
+  // 8. Oylar bo'yicha tug'ilish
+  const months = report.months || []
+  if (months.some(m => m.count > 0)) {
+    const top = report.topMonth?.name
+    const cols = months.map(m => ({ label: m.name, value: m.count, highlight: m.name === top }))
+    B.push({ title: 'Oylar bo\u2018yicha tug\u2018ilish', atomic: true, height: 38,
+      render: (doc, y) => miniColumns(doc, y + 4, cols) })
+  }
+
+  // 9. Tug'ilgan joylar
+  bars('Tug\u2018ilgan joylar', (report.places || []).filter(x => x.count > 0).slice(0, 10)
+    .map(x => ({ label: '', value: x.count, right: `${x.name} - ${x.count}` })),
+    { labelW: 0, valueW: 74, color: C.indigoLt })
+
+  return B
+}
+
+/**
+ * Bloklarni sahifalarga taqsimlaydi. Sig'maydigan blok qatorlarga
+ * bo'linib, keyingi sahifada "(davomi)" sarlavhasi bilan davom etadi.
+ */
+function layoutStats(blocks) {
+  const HEAD = 9      // sarlavha balandligi
+  const AFTER = 9     // blokdan keyingi bo'shliq
+  const pages = [[]]
+  let y = STAT_TOP_FIRST
+
+  const oxirgi = () => pages[pages.length - 1]
+  const yangiSahifa = () => { pages.push([]); y = STAT_TOP_NEXT }
+
+  for (const b of blocks) {
+    if (b.atomic) {
+      const need = HEAD + b.height + AFTER
+      if (y + need > STAT_BOTTOM && oxirgi().length) yangiSahifa()
+      oxirgi().push({ ...b, y })
+      y += need
+      continue
+    }
+
+    let rows = b.rows
+    let birinchi = true
+    while (rows.length) {
+      const joy = STAT_BOTTOM - y - HEAD - AFTER
+      let sigadi = Math.floor(joy / b.rowH)
+      if (sigadi < 1) {
+        if (oxirgi().length) { yangiSahifa(); continue }
+        sigadi = 1                       // juda tor sahifa — bitta qator
+      }
+      const bolak = rows.slice(0, sigadi)
+      oxirgi().push({
+        ...b, y, rows: bolak,
+        title: birinchi ? b.title : `${b.title} (davomi)`,
+      })
+      y += HEAD + bolak.length * b.rowH + AFTER
+      rows = rows.slice(sigadi)
+      birinchi = false
+      if (rows.length) yangiSahifa()
+    }
+  }
+  return pages
+}
+
+function statPages(doc, blocks, firstPageNo) {
+  const pages = layoutStats(blocks)
+  pages.forEach((page, i) => {
+    doc.addPage()
+    pageDecor(doc)
+    if (i === 0) {
+      doc.setFont('times', 'normal')
+      doc.setFontSize(9)
+      ink(doc, C.gold)
+      doc.setCharSpace(2.4)
+      t(doc, 'BO\u2018LIM', W / 2, 40, { align: 'center' })
+      doc.setCharSpace(0)
+      doc.setFont('times', 'bold')
+      doc.setFontSize(22)
+      ink(doc, C.indigo)
+      t(doc, 'Raqamlarda shajara', W / 2, 52, { align: 'center' })
+      divider(doc, W / 2, 58, 36)
+    } else {
+      runningHead(doc, 'Raqamlarda shajara (davomi)')
+    }
+    page.forEach(b => {
+      blockTitle(doc, b.title, b.y)
+      b.render(doc, b.y + 6, b.rows)
+    })
+    pageNumber(doc, firstPageNo + i)
+  })
+  return firstPageNo + pages.length - 1
+}
+
 // ── Shaxs yozuvi ──────────────────────────────────────────────────
 const ENTRY_H = 98
 
@@ -918,10 +1284,12 @@ function closingPage(doc, { title, today }) {
  * @param stats     { total, male, female, alive, deceased }
  * @param title     oila nomi (muqovaga chiqadi)
  * @param events    { [personId]: [{type, type_display, date}] } — ixtiyoriy
+ * @param report    statistika bo'limi uchun raqamlar (ixtiyoriy)
  * @param onProgress(bosqich, qilingan, jami)
  */
 export async function exportFamilyPDF({
-  persons = [], genStats = [], stats = {}, title, events = {}, onProgress,
+  persons = [], genStats = [], stats = {}, title, events = {},
+  report = {}, onProgress,
 } = {}) {
   const bookTitle = title || 'Oila shajarasi'
   const today = shortDate(new Date().toISOString().slice(0, 10))
@@ -957,7 +1325,16 @@ export async function exportFamilyPDF({
 
   // Avval mundarija necha sahifa olishini bilib olamiz — shundagina
   // bo'limlar qaysi sahifadan boshlanishi aniq bo'ladi.
+  const fullStats = {
+    total: stats.total ?? persons.length,
+    male: stats.male ?? 0, female: stats.female ?? 0,
+    alive: stats.alive ?? 0, deceased: stats.deceased ?? 0,
+  }
+  const statBlocks = buildStatBlocks(report, fullStats, genStats)
+  const statPageCount = statBlocks.length ? layoutStats(statBlocks).length : 0
+
   const tocRows = []
+  if (statPageCount) tocRows.push({ kind: 'section', title: 'Raqamlarda shajara' })
   sections.forEach(s => {
     tocRows.push({ kind: 'section', title: s.gs.name })
     s.people.forEach(p => tocRows.push({ kind: 'person', title: p.full_name }))
@@ -965,11 +1342,18 @@ export async function exportFamilyPDF({
   tocRows.push({ kind: 'plain', title: 'Yakun' })
 
   const tocPages = layoutContents(tocRows).pages
-  const firstSectionPage = 3 + tocPages   // Muqova(1) + So'z boshi(2) + mundarija
+  // Muqova(1) + So'z boshi(2) + mundarija + statistika
+  const firstStatPage = 3 + tocPages
+  const firstSectionPage = firstStatPage + statPageCount
 
   // Endi haqiqiy raqamlarni qo'yamiz
   let cursor = firstSectionPage
   let ri = 0
+  if (statPageCount) {
+    tocRows[0].page = firstStatPage
+    tocRows[0].note = `${statBlocks.length} ta ko‘rsatkich`
+    ri = 1
+  }
   sections.forEach(s => {
     tocRows[ri].page = cursor
     tocRows[ri].note = `${s.people.length} nafar a‘zo`
@@ -987,26 +1371,20 @@ export async function exportFamilyPDF({
 
   coverPage(doc, {
     title: bookTitle, subtitle: 'SHAJARA KITOBI',
-    stats: { total: stats.total ?? persons.length,
-             male: stats.male ?? 0, female: stats.female ?? 0 },
-    genCount: sections.length, year,
+    stats: fullStats, genCount: sections.length, year,
   })
 
   doc.addPage()
-  forewordPage(doc, {
-    title: bookTitle, today,
-    stats: {
-      total: stats.total ?? persons.length,
-      male: stats.male ?? 0, female: stats.female ?? 0,
-      alive: stats.alive ?? 0, deceased: stats.deceased ?? 0,
-    },
-    genCount: sections.length,
-  })
+  forewordPage(doc, { title: bookTitle, today, stats: fullStats, genCount: sections.length })
   pageNumber(doc, 2)
 
   doc.addPage()
   pageDecor(doc)
   let pageNo = contentsPages(doc, tocRows, 3)
+
+  if (statPageCount) {
+    pageNo = statPages(doc, statBlocks, firstStatPage)
+  }
 
   let drawn = 0
   const totalPeople = sections.reduce((n, s) => n + s.people.length, 0)

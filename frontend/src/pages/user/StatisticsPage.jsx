@@ -17,6 +17,7 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, LabelList, CartesianGrid,
   AreaChart, Area, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
 } from 'recharts'
+import { FAMILY_TITLE } from '../../utils/family'
 
 const MONTH_NAMES = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr']
 const MONTH_SHORT = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyn', 'Iyl', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek']
@@ -252,6 +253,25 @@ export default function StatisticsPage() {
         persons, genStats: S.genStats, events,
         title: FAMILY_TITLE,
         stats: { total: S.total, male: S.males, female: S.females, alive: S.alive, deceased: S.dead },
+        // Kitobdagi "Raqamlarda shajara" bo'limi — sahifadagi diagrammalar bilan bir manbadan
+        report: {
+          decades: S.decades,
+          pyramid: S.pyramidData,
+          lifeBuckets: S.lifeBuckets,
+          months: S.months,
+          topMonth: S.topMonth,
+          places: S.placeData,
+          familiesCount: S.families.length,
+          avgKids: S.avgKids,
+          biggestFamily: S.biggestFamily,
+          oldest: S.oldest,
+          youngest: S.youngest,
+          longestLived: S.longestLived,
+          avgAge: S.avgAge,
+          avgLife: S.avgLife,
+          lifeM: S.lifeM,
+          lifeF: S.lifeF,
+        },
         onProgress: (bosqich, qilingan, jami) => {
           const matn = bosqich === 'photos'
             ? `🖼 Suratlar yuklanmoqda ${qilingan}/${jami}`
