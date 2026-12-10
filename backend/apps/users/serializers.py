@@ -61,17 +61,46 @@ class UserSerializer(serializers.ModelSerializer):
     role_label = serializers.ReadOnlyField()
     can_edit = serializers.ReadOnlyField()
     linked_person_name = serializers.SerializerMethodField()
+    # Admin boshqa hisobga yangi parol qo'yishi uchun (eski parol talab qilinmaydi).
+    # Faqat yozish uchun — hech qachon javobda qaytmaydi.
+    password = serializers.CharField(write_only=True, required=False,
+                                     allow_blank=True, min_length=8,
+                                     style={'input_type': 'password'})
 
     class Meta:
         model = User
         fields = ['id', 'username', 'first_name', 'last_name', 'email', 'role', 'role_label',
                   'can_edit', 'phone', 'date_joined', 'last_login', 'is_active', 'is_superuser',
-                  'linked_person_name']
+                  'linked_person_name', 'password']
         read_only_fields = ['is_superuser', 'date_joined', 'last_login']
 
     def get_linked_person_name(self, obj):
         person = getattr(obj, 'linked_person', None)
         return person.full_name if person else None
+
+    def validate_password(self, value):
+        if value:
+            _validate_password_strength(value)
+        return value
+
+    def validate_username(self, value):
+        value = (value or '').strip()
+        if not value:
+            raise serializers.ValidationError("Login bo'sh bo'lishi mumkin emas")
+        qs = User.objects.filter(username__iexact=value)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError("Bu login allaqachon band")
+        return value
+
+    def update(self, instance, validated_data):
+        raw = validated_data.pop('password', None)
+        user = super().update(instance, validated_data)
+        if raw:
+            user.set_password(raw)
+            user.save(update_fields=['password'])
+        return user
 
 
 class ChangePasswordSerializer(serializers.Serializer):

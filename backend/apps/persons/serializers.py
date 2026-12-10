@@ -344,12 +344,13 @@ class ReminderSerializer(serializers.ModelSerializer):
     person_gender = serializers.CharField(source='person.gender',    read_only=True)
     type_display  = serializers.CharField(source='get_type_display', read_only=True)
     icon          = serializers.ReadOnlyField()
+    color         = serializers.ReadOnlyField()
     days_until    = serializers.ReadOnlyField()
 
     class Meta:
         model  = Reminder
         fields = ['id', 'person', 'person_name', 'person_photo', 'person_gender',
-                  'type', 'type_display', 'icon', 'date', 'note',
+                  'type', 'type_display', 'icon', 'color', 'date', 'note',
                   'is_active', 'days_until', 'created_at']
         read_only_fields = ['created_by', 'created_at']
 

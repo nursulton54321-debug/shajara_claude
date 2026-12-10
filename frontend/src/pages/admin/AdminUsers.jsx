@@ -4,7 +4,7 @@ import toast from 'react-hot-toast'
 import { fmtDate } from '../../utils/date'
 import useThemeStore from '../../store/themeStore'
 import useAuthStore from '../../store/authStore'
-import { getRoles, listUsers, updateUserRole, deleteUser } from '../../api/users'
+import { getRoles, listUsers, updateUserRole, deleteUser, updateUser } from '../../api/users'
 import { useBreakpoints } from '../../hooks/useMediaQuery'
 
 /* Rol ko'rinishi — butun sahifada bir xil */
@@ -175,6 +175,155 @@ function AddUserModal({ onClose, onAdded, isDark, roles }) {
   )
 }
 
+/* ── Hisobni tahrirlash: login, parol, ism ── */
+function EditUserModal({ user, onClose, onSaved, isDark }) {
+  const [form, setForm] = useState({
+    first_name: user.first_name || '', last_name: user.last_name || '',
+    username: user.username || '', password: '',
+  })
+  const [showPw, setShowPw]   = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError]     = useState('')
+
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
+
+  const bg   = isDark ? '#0f172a' : '#ffffff'
+  const bg2  = isDark ? '#1e293b' : '#f8fafc'
+  const brd  = isDark ? '#334155' : '#e2e8f0'
+  const txt  = isDark ? '#f1f5f9' : '#1e293b'
+  const muted= isDark ? '#94a3b8' : '#64748b'
+
+  async function submit(e) {
+    e.preventDefault()
+    if (!form.username.trim()) { setError("Login bo'sh bo'lishi mumkin emas"); return }
+    if (form.password && form.password.length < 8) {
+      setError("Parol kamida 8 ta belgidan iborat bo'lsin"); return
+    }
+    setLoading(true); setError('')
+    try {
+      // Faqat o'zgargan maydonlarni yuboramiz
+      const payload = {}
+      if (form.username.trim() !== user.username) payload.username = form.username.trim()
+      if (form.first_name !== (user.first_name || '')) payload.first_name = form.first_name
+      if (form.last_name !== (user.last_name || '')) payload.last_name = form.last_name
+      if (form.password) payload.password = form.password
+
+      if (!Object.keys(payload).length) { onClose(); return }
+      await updateUser(user.id, payload)
+      toast.success(form.password
+        ? `✅ ${form.username} — ma'lumotlar va parol yangilandi`
+        : `✅ ${form.username} yangilandi`)
+      onSaved()
+      onClose()
+    } catch (err) {
+      setError(errText(err, "Saqlab bo'lmadi"))
+    } finally { setLoading(false) }
+  }
+
+  const inp = {
+    width:'100%', padding:'10px 13px', borderRadius:11,
+    border:`1.5px solid ${brd}`, background:bg2, color:txt,
+    fontSize:'calc(13px * var(--fs, 1))', fontWeight:500, outline:'none', boxSizing:'border-box',
+  }
+  const lab = { fontSize:'calc(11.5px * var(--fs, 1))', fontWeight:700, color:muted, marginBottom:5 }
+
+  return (
+    <div onClick={e => e.target===e.currentTarget && onClose()} style={{
+      position:'fixed', inset:0, zIndex:99999,
+      background:'rgba(0,0,0,0.55)', backdropFilter:'blur(8px)',
+      display:'flex', alignItems:'center', justifyContent:'center', padding:16, overflowY:'auto',
+    }}>
+      <div style={{
+        width:'100%', maxWidth:440, background:bg, borderRadius:22,
+        border:`1.5px solid ${brd}`, padding:'28px 28px 24px',
+      }}>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+            <div style={{
+              width:42, height:42, borderRadius:13, display:'flex', alignItems:'center',
+              justifyContent:'center', fontSize:'calc(20px * var(--fs, 1))',
+              background:'linear-gradient(135deg,#6366f1,#8b5cf6)',
+              boxShadow:'0 4px 16px rgba(99,102,241,0.4)',
+            }}>🔑</div>
+            <div>
+              <div style={{ fontSize:'calc(17px * var(--fs, 1))', fontWeight:900, color:txt }}>
+                Hisobni tahrirlash
+              </div>
+              <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', color:muted }}>
+                @{user.username}
+              </div>
+            </div>
+          </div>
+          <button onClick={onClose} style={{
+            width:30, height:30, borderRadius:8, border:'none', cursor:'pointer',
+            background: isDark?'#334155':'#f1f5f9', color:muted, fontSize:'calc(16px * var(--fs, 1))',
+          }}>×</button>
+        </div>
+
+        <form onSubmit={submit} style={{ display:'flex', flexDirection:'column', gap:13 }}>
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:11 }}>
+            <div>
+              <div style={lab}>ISM</div>
+              <input style={inp} value={form.first_name} placeholder="Ism"
+                onChange={e => set('first_name', e.target.value)} />
+            </div>
+            <div>
+              <div style={lab}>FAMILIYA</div>
+              <input style={inp} value={form.last_name} placeholder="Familiya"
+                onChange={e => set('last_name', e.target.value)} />
+            </div>
+          </div>
+
+          <div>
+            <div style={lab}>LOGIN *</div>
+            <input style={inp} value={form.username} autoComplete="off"
+              onChange={e => set('username', e.target.value)} />
+          </div>
+
+          <div>
+            <div style={lab}>YANGI PAROL</div>
+            <div style={{ position:'relative' }}>
+              <input style={{ ...inp, paddingRight:42 }} value={form.password}
+                type={showPw ? 'text' : 'password'} autoComplete="new-password"
+                placeholder="O'zgartirmaslik uchun bo'sh qoldiring"
+                onChange={e => set('password', e.target.value)} />
+              <button type="button" onClick={() => setShowPw(v => !v)} style={{
+                position:'absolute', right:8, top:'50%', transform:'translateY(-50%)',
+                background:'none', border:'none', cursor:'pointer',
+                fontSize:'calc(15px * var(--fs, 1))',
+              }}>{showPw ? '🙈' : '👁️'}</button>
+            </div>
+            <div style={{ fontSize:'calc(10.5px * var(--fs, 1))', color:muted, marginTop:5 }}>
+              Kamida 8 ta belgi. Eski parol so'ralmaydi — admin to'g'ridan-to'g'ri yangilaydi.
+            </div>
+          </div>
+
+          {error && (
+            <div style={{
+              padding:'9px 12px', borderRadius:10, fontSize:'calc(12px * var(--fs, 1))',
+              background: isDark?'rgba(239,68,68,0.12)':'#fef2f2', color:'#ef4444', fontWeight:600,
+            }}>{error}</div>
+          )}
+
+          <div style={{ display:'flex', gap:9, marginTop:4 }}>
+            <button type="button" onClick={onClose} style={{
+              flex:1, padding:'11px', borderRadius:12, border:`1.5px solid ${brd}`,
+              background:'transparent', color:muted, fontWeight:700, cursor:'pointer',
+              fontSize:'calc(13px * var(--fs, 1))',
+            }}>Bekor qilish</button>
+            <button type="submit" disabled={loading} style={{
+              flex:1.5, padding:'11px', borderRadius:12, border:'none',
+              background:'linear-gradient(135deg,#6366f1,#8b5cf6)', color:'white',
+              fontWeight:800, cursor: loading?'wait':'pointer',
+              fontSize:'calc(13px * var(--fs, 1))',
+            }}>{loading ? '⏳ Saqlanmoqda...' : '✓ Saqlash'}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
 /* ══════════════════════════════════════════════════════════ */
 export default function AdminUsers() {
   const [users, setUsers]     = useState([])
@@ -184,6 +333,7 @@ export default function AdminUsers() {
     { value:'user', label:'Foydalanuvchi', description:'' },
   ])
   const [showAdd, setShowAdd] = useState(false)
+  const [editing, setEditing] = useState(null)   // tahrirlanayotgan hisob
   const [saving, setSaving]   = useState(null)   // o'zgarayotgan foydalanuvchi id
   const [q, setQ]             = useState('')
   const { isDark } = useThemeStore()
@@ -299,6 +449,29 @@ export default function AdminUsers() {
   const fullName = u => (u.first_name || u.last_name)
     ? `${u.first_name || ''} ${u.last_name || ''}`.trim() : '—'
 
+  // O'z hisobini bu yerdan tahrirlab bo'lmaydi — server ham ruxsat bermaydi
+  const editLocked = u => u.id === me?.id
+    ? "O'z hisobingizni bu yerdan tahrirlab bo'lmaydi"
+    : (u.is_superuser && !me?.is_superuser
+        ? "Bosh adminni faqat bosh admin o'zgartiradi" : null)
+
+  const EditBtn = ({ u, wide }) => {
+    const locked = editLocked(u)
+    return (
+      <button onClick={() => setEditing(u)} disabled={!!locked}
+        title={locked || "Login va parolni o'zgartirish"}
+        style={{
+          fontSize:'calc(12px * var(--fs, 1))', padding: wide ? '8px 14px' : '6px 12px',
+          borderRadius:9, border:'none', marginRight:6,
+          cursor: locked ? 'not-allowed' : 'pointer', opacity: locked ? 0.4 : 1,
+          background: isDark ? 'rgba(99,102,241,0.14)' : '#eef2ff',
+          color: isDark ? '#a5b4fc' : '#4f46e5', fontWeight:600,
+        }}>
+        🔑 {wide ? 'Tahrirlash' : ''}
+      </button>
+    )
+  }
+
   const DeleteBtn = ({ u, wide }) => (
     <button onClick={() => handleDelete(u)} disabled={u.is_superuser || u.id === me?.id}
       title={u.is_superuser ? "Bosh adminni o'chirib bo'lmaydi" : "O'chirish"}
@@ -322,6 +495,15 @@ export default function AdminUsers() {
         .au-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
         .au-table { width:100%; border-collapse:collapse; min-width:860px; }
       `}</style>
+
+      {editing && (
+        <EditUserModal
+          isDark={isDark}
+          user={editing}
+          onClose={() => setEditing(null)}
+          onSaved={load}
+        />
+      )}
 
       {showAdd && (
         <AddUserModal
@@ -411,6 +593,7 @@ export default function AdminUsers() {
                 📅 {fmtDate(u.date_joined)}
               </div>
               <RoleSelect u={u} />
+              <EditBtn u={u} wide />
               <DeleteBtn u={u} wide />
             </div>
           ))}
@@ -473,7 +656,9 @@ export default function AdminUsers() {
                       {fmtDate(u.date_joined)}
                     </td>
 
-                    <td style={{ padding:'12px 16px' }}><DeleteBtn u={u} /></td>
+                    <td style={{ padding:'12px 16px', whiteSpace:'nowrap' }}>
+                      <EditBtn u={u} /><DeleteBtn u={u} />
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -138,9 +138,9 @@ export default function PersonFormPage() {
   const [photoBroken, setPhotoBroken] = useState(false)
   // Foydalanuvchi "Rasmni o'chirish"ni bosgan bo'lsa — saqlashda serverdan ham o'chiriladi
   const [photoCleared, setPhotoCleared] = useState(false)
+  const [photoPreview, setPhotoPreview] = useState(null)
   // Haqiqatda ko'rsatiladigan rasm bormi? (yuklanmagan rasm — yo'q hisoblanadi)
   const hasPhoto = !!photoPreview && !photoBroken
-  const [photoPreview, setPhotoPreview] = useState(null)
   const [uploadPct, setUploadPct] = useState(0)
   const [persons, setPersons] = useState([])
   const [loading, setLoading] = useState(false)

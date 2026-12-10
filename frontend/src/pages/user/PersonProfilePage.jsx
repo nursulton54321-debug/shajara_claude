@@ -426,9 +426,13 @@ export default function PersonProfilePage() {
   // Reminder voqealari (birthday/death takrorlanmasin)
   ;(person.reminders || []).forEach(r => {
     if (r.type === 'birthday' || r.type === 'death') return
+    // Voqea sodir bo'lgan paytdagi yoshi — tasmani o'qishni osonlashtiradi
+    const ageAtEvent = (person.birth_date && r.date)
+      ? calcAge(person.birth_date, r.date)
+      : null
     raw.push({
       icon: r.icon, label: r.note ? `${r.type_display}: ${r.note}` : r.type_display,
-      date: r.date, color: r.color || '#a855f7', order: 2, sub: false,
+      date: r.date, color: r.color || '#a855f7', order: 2, sub: false, ageAtEvent,
     })
   })
   // Farzandlar — ota/onaning o'sha paytdagi yoshini hisoblaymiz
