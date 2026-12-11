@@ -5,6 +5,18 @@ from apps.persons.views_pkg.media import serve_media
 from django.http import JsonResponse
 from apps.bot.views import telegram_webhook, set_webhook, webhook_info
 
+# Ishlab turgan kod qaysi commit ekani.
+#
+# Render har servisga RENDER_GIT_COMMIT o'zgaruvchisini beradi. Busiz
+# deploy haqiqatan chiqqanini tashqaridan bilib bo'lmasdi: sog'lom
+# holatda eski va yangi kod bir xil javob qaytarardi.
+#
+# Bir marta — modul yuklanganda — o'qiladi: har ping da jarayon
+# ochmaslik uchun.
+import os as _os
+
+_COMMIT = (_os.environ.get('RENDER_GIT_COMMIT') or '')[:7] or 'local'
+
 
 def health_check(request):
     """
@@ -50,6 +62,7 @@ def health_check(request):
             'status': 'ok' if bot_ishlayapti else 'degraded',
             'bot': bot_status,
             'django': django.get_version(),
+            'commit': _COMMIT,
         },
         status=200 if bot_ishlayapti else 503,
     )
