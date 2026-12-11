@@ -21,7 +21,14 @@ def health_check(request):
         bot_status = f'warn:{str(e)[:60]}'
     from apps.persons.backup import maybe_auto_backup
     maybe_auto_backup()
-    return JsonResponse({'status': 'ok', 'bot': bot_status})
+    # Django versiyasi ham qaytariladi: deploy haqiqatan yangi kod bilan
+    # ko'tarilganini tashqaridan tekshirish uchun yagona ishonchli belgi.
+    import django
+    return JsonResponse({
+        'status': 'ok',
+        'bot': bot_status,
+        'django': django.get_version(),
+    })
 
 
 urlpatterns = [
