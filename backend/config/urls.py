@@ -10,25 +10,49 @@ def health_check(request):
     """
     Ping endpoint — UptimeRobot yoki boshqa monitoring xizmati tomonidan
     har 5 daqiqada chaqiriladi. Bot app ni ham ishga tushiradi (warm-up).
+
+    Bot qurilmagan bo'lsa 503 qaytaradi.
+
+    Ilgari bu yer har doim 200 qaytarardi: _ensure_app() o'z xatosini
+    ichida yutib None qaytarsa ham, natija tekshirilmasdi. Natijada bot
+    butunlay o'lik turganda ham monitoring "ishlayapti" deb ko'rsatardi —
+    10-dekabrdagi nosozlik aynan shu sababdan sezilmay qolgan edi.
     """
     bot_status = 'ok'
-    try:
-        from apps.bot.views import _ensure_app, _bot_app
-        if _bot_app is None:
-            _ensure_app()
-            bot_status = 'warmed_up'
-    except Exception as e:
-        bot_status = f'warn:{str(e)[:60]}'
+    bot_ishlayapti = True
+
+    if not getattr(settings, 'TELEGRAM_BOT_TOKEN', ''):
+        # Token yo'q — bot ataylab o'chirilgan (masalan mahalliy ishlab
+        # chiqishda). Bu nosozlik emas, shuning uchun 200 qoladi.
+        bot_status = 'disabled'
+    else:
+        try:
+            from apps.bot import views as bot_views
+            if bot_views._bot_app is None:
+                bot_views._ensure_app()
+            if bot_views._bot_app is None:
+                bot_status = 'qurilmadi'
+                bot_ishlayapti = False
+        except Exception as e:
+            bot_status = f'xato: {str(e)[:80]}'
+            bot_ishlayapti = False
+
+    # Zahira nusxa bot holatidan qat'i nazar olinaveradi: bot o'lsa ham
+    # ma'lumotni saqlab qolish to'xtamasligi kerak.
     from apps.persons.backup import maybe_auto_backup
     maybe_auto_backup()
+
     # Django versiyasi ham qaytariladi: deploy haqiqatan yangi kod bilan
     # ko'tarilganini tashqaridan tekshirish uchun yagona ishonchli belgi.
     import django
-    return JsonResponse({
-        'status': 'ok',
-        'bot': bot_status,
-        'django': django.get_version(),
-    })
+    return JsonResponse(
+        {
+            'status': 'ok' if bot_ishlayapti else 'degraded',
+            'bot': bot_status,
+            'django': django.get_version(),
+        },
+        status=200 if bot_ishlayapti else 503,
+    )
 
 
 urlpatterns = [

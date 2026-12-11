@@ -75,6 +75,11 @@ def build_app():
         .build()
     )
 
+    # Xato ishlovchisi birinchi bo'lib ulanadi: handlerlardagi har
+    # qanday xato endi jim yo'qolmay, adminga yetib boradi.
+    from apps.bot.handlers.errors import register as register_errors
+    register_errors(app)
+
     # /start va shaxs qo'shish ConversationHandlerlar (birinchi)
     app.add_handler(get_start_conversation())
     app.add_handler(get_add_person_conversation())

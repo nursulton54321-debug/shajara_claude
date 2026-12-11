@@ -48,13 +48,17 @@ jobs:
           class Sanagich:
               def __init__(self):
                   self.n = 0
+                  self.xato_ishlovchi = 0
               def add_handler(self, h):
                   self.n += 1
+              def add_error_handler(self, h):
+                  self.xato_ishlovchi += 1
 
           s = Sanagich()
           views._register_handlers(s)
           assert s.n > 20, f"handlerlar juda kam: {s.n}"
-          print(f"OK — {s.n} ta handler ro'yxatdan o'tdi")
+          assert s.xato_ishlovchi == 1, "xato ishlovchisi ulanmagan"
+          print(f"OK — {s.n} ta handler + xato ishlovchisi ro'yxatdan o'tdi")
 
           import apps.bot.bot          # polling varianti ham import bo'lsin
           print("OK — bot.py import bo'ldi")

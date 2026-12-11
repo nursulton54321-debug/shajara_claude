@@ -145,6 +145,12 @@ def _register_handlers(app):
     )
 
     from telegram.ext import CommandHandler as CmdHandler
+
+    # Xato ishlovchisi birinchi bo'lib ulanadi: handlerlardagi
+    # har qanday xato endi jim yo'qolmay, adminga yetib boradi.
+    from apps.bot.handlers.errors import register as register_errors
+    register_errors(app)
+
     app.add_handler(get_start_conversation())
     app.add_handler(get_add_person_conversation())
     app.add_handler(CmdHandler('fix_photos', _fix_photos_cmd))
