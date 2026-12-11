@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import useThemeStore from '../../../store/themeStore'
 import PhotoOrIcon from '../../../components/PhotoOrIcon'
 import { fmtDate } from './treeConstants'
+import { isDead, ageLabel } from '../../../utils/familyStats'
 import { computeGenerations } from './treeLayout'
 
 // ── MobileListView ─────────────────────────────────────────────
@@ -78,11 +79,11 @@ export function MobileListView({ rawPersons, onPersonClick, toolbarSearch = '', 
           <div style={{ display:'flex', flexDirection:'column', gap:7 }}>
             {byGen[gen].sort((a,b) => (a.child_number||99)-(b.child_number||99)).map(p => {
               const male = p.gender === 'male'
-              const dead = !!p.death_date || !!p.deceased || !!p.is_deceased
+              const dead = isDead(p)
               const accent = dead ? '#6b7280' : male ? '#6366f1' : '#ec4899'
-              const age = p.birth_date
-                ? Math.floor((new Date() - new Date(p.birth_date + 'T00:00:00')) / (365.25*86400000))
-                : null
+              // Vafot etgan odamga "96 yosh" deyish uni tirikdek ko'rsatadi;
+              // ageLabel vafot sanasini hisobga oladi va "yil yashagan" deydi
+              const yoshi = ageLabel(p)
 
               return (
                 <div key={p.id}
@@ -128,7 +129,7 @@ export function MobileListView({ rawPersons, onPersonClick, toolbarSearch = '', 
                     <div style={{ display:'flex', gap:8, flexWrap:'wrap', alignItems:'center' }}>
                       {p.birth_date && (
                         <span style={{ fontSize:'calc(11px * var(--fs, 1))', color:textSecondary }}>
-                          🎂 {fmtDate(p.birth_date)}{age!=null?` · ${age} yosh`:''}
+                          🎂 {fmtDate(p.birth_date)}{yoshi ? ` · ${yoshi}` : ''}
                         </span>
                       )}
                       {p.birth_place && (
