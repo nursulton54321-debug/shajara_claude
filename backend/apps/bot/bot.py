@@ -23,7 +23,7 @@ from apps.bot.handlers.add_person import (
 )
 from apps.bot.handlers.menu import (
     handle_stats, handle_dashboard, handle_persons, handle_my_profile,
-    handle_invite, handle_users, handle_web, handle_reminders, handle_tree,
+    handle_users, handle_web, handle_reminders, handle_tree,
     persons_page_callback, person_detail_callback,
     persons_filter_open_callback, persons_filter_callback, _persons_list_msg as persons_filter_list,
     edit_select_callback, edit_field_callback, edit_field_text_handler, edit_cancel_callback,
@@ -197,7 +197,6 @@ async def _dispatch_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         '👤 Foydalanuvchilar':    handle_users,
         '🔔 Eslatmalar':          handle_reminders,
         '🌳 Shajara daraxti':     handle_tree,
-        '🔗 Invite link':         handle_invite,
         "🌐 Veb saytga o'tish":   handle_web,
         '👤 Mening profilim':     handle_my_profile,
         '🎭 Rollar':              handle_roles,

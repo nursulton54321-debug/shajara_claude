@@ -1259,38 +1259,6 @@ async def handle_users(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(user_text, parse_mode='HTML', reply_markup=kb)
 
 
-async def handle_invite(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    tg_user = await _check_approved(update)
-    if not tg_user or not _is_admin(tg_user):
-        await update.message.reply_text("🚫 Bu funksiya faqat adminlar uchun.")
-        return
-    from apps.bot.models import BotInvite
-    from django.utils import timezone
-    invite = await BotInvite.objects.acreate(
-        created_by=tg_user,
-        expires_at=timezone.now() + timezone.timedelta(days=7),
-    )
-    me      = await context.bot.get_me()
-    umumiy  = f"https://t.me/{me.username}"
-    shaxsiy = f"{umumiy}?start=INV_{invite.token}"
-    await update.message.reply_text(
-        f"🔗 <b>Botga Taklif Qilish</b>\n"
-        f"━━━━━━━━━━━━━━━\n\n"
-        f"<b>1. Umumiy link</b> — hammaga yuborsa bo'ladi:\n"
-        f"<code>{umumiy}</code>\n"
-        f"<i>Bosgan odamdan ism so'raladi, so'rov sizga keladi.</i>\n\n"
-        f"<b>2. Shaxsiy taklif</b> — kim taklif qilgani yozib qo'yiladi:\n"
-        f"<code>{shaxsiy}</code>\n"
-        f"<i>Muddat 7 kun, 1 marta ishlaydi.</i>\n\n"
-        f"⚠️ Ikkalasida ham botdan foydalanish\n"
-        f"faqat siz tasdiqlaganingizdan keyin ochiladi.",
-        parse_mode='HTML',
-        reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton("📤 Umumiy linkni ulashish", switch_inline_query=umumiy)
-        ]]),
-    )
-
-
 # ══════════════════════════════════════════════════════════════════
 #  ESLATMALAR — to'liq tizim
 # ══════════════════════════════════════════════════════════════════
