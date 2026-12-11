@@ -63,7 +63,8 @@ function FamilyCard({ id, name, gender, birthDate, deathDate, photo, avatar, rol
             {birthDate ? new Date(birthDate + 'T00:00:00').getFullYear() : '?'}
             {deathDate ? ` – ${new Date(deathDate + 'T00:00:00').getFullYear()}` : ''}
             {age != null && !deathDate ? ` · ${age} yosh` : ''}
-            {dead && age != null ? ` · ${age} yosh` : ''}
+            {/* Vafot etgan odam yonida "67 yosh" tirikdek tuyuladi */}
+            {dead && age != null ? ` · ${age} yil yashagan` : ''}
           </div>
         )}
       </div>

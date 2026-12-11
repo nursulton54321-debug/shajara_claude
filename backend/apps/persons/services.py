@@ -149,6 +149,17 @@ def get_statistics(today=None):
     }
 
 
+def _yosh_izohi(age: int, vafot_etgan: bool) -> str:
+    """
+    Tug'ilgan kun eslatmasidagi yosh jumlasi.
+
+    Vafot etgan odam haqida "94 yosh bo'ladi" deyish uni tirikdek
+    ko'rsatadi. Tug'ilgan kuni eslatmalarda qoladi — xotira uchun kerak —
+    lekin jumla shart maylga o'tadi: "94 yosh bo'lar edi".
+    """
+    return f"{age} yosh bo'lar edi" if vafot_etgan else f"{age} yosh bo'ladi"
+
+
 async def collect_reminders(time_f: str, today=None) -> list[dict]:
     """
     Reminder modeli + Person.birth_date fallback.
@@ -176,7 +187,7 @@ async def collect_reminders(time_f: str, today=None) -> list[dict]:
             age = today.year - r.date.year + (
                 0 if (today.month, today.day) <= (r.date.month, r.date.day) else 1
             )
-            note = f"{age} yosh bo'ladi"
+            note = _yosh_izohi(age, p.is_deceased)
 
         items.append({
             'date':        nd,
@@ -191,9 +202,13 @@ async def collect_reminders(time_f: str, today=None) -> list[dict]:
         })
 
     # 2. Person.birth_date (Reminder DB da yo'q bo'lganlari)
+    # deceased=False ham shart: vafot sanasi noma'lum, lekin vafot etgani
+    # belgilangan odamlar ham bor. Ularsiz bu ro'yxatda "yosh bo'ladi"
+    # deb chiqib qolardi.
     async for p in Person.objects.filter(
-        birth_date__isnull=False, death_date__isnull=True
-    ).only('id', 'last_name', 'first_name', 'middle_name', 'birth_date', 'gender'):
+        birth_date__isnull=False, death_date__isnull=True, deceased=False
+    ).only('id', 'last_name', 'first_name', 'middle_name', 'birth_date',
+           'gender', 'death_date', 'deceased'):
         if p.id in seen_pids:
             continue
         bd = p.birth_date
@@ -216,7 +231,7 @@ async def collect_reminders(time_f: str, today=None) -> list[dict]:
             'person_name': p.full_name,
             'gender':      p.gender,
             'label':       "Tug'ilgan kun",
-            'note':        f"{age} yosh bo'ladi",
+            'note':        _yosh_izohi(age, p.is_deceased),
         })
 
     items.sort(key=lambda x: (x['days_until'], x['person_name']))

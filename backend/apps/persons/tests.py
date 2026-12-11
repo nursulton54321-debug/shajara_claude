@@ -1150,3 +1150,70 @@ class EventLabelsAreOneSourceTests(TestCase):
         self.assertEqual(created['type_display'], types['school_start']['label'])
         self.assertEqual(shown['type_display'], types['school_start']['label'])
         self.assertEqual(shown['icon'], types['school_start']['icon'])
+
+
+class VafotEtganYoshIzohiTests(TestCase):
+    """
+    Vafot etgan odam haqida "94 yosh bo'ladi" deb yozilmasin.
+
+    Eslatmalarda tug'ilgan kun qoladi — xotira uchun kerak — lekin
+    jumla shart maylda bo'lishi shart: "94 yosh bo'lar edi".
+    """
+
+    def setUp(self):
+        from apps.persons.models import Person, Reminder
+        import datetime
+
+        self.tirik = Person.objects.create(
+            first_name='Tirik', last_name='Odam', gender='male',
+            birth_date=datetime.date(1990, 2, 15),
+        )
+        self.olik = Person.objects.create(
+            first_name='Vafot', last_name='Etgan', gender='male',
+            birth_date=datetime.date(1932, 2, 15),
+            death_date=datetime.date(2010, 6, 10),
+        )
+        # Sanasi noma'lum, lekin vafot etgani belgilangan
+        self.olik_sanasiz = Person.objects.create(
+            first_name='Sanasiz', last_name='Vafot', gender='female',
+            birth_date=datetime.date(1940, 2, 15),
+            deceased=True,
+        )
+
+        # AutoCreateRemindersView tug'ilgan sanasi bor HAMMA odamga —
+        # vafot etganlarga ham — 'birthday' eslatmasi yasaydi. Haqiqiy
+        # bazada ham shunday, shuning uchun bu yerda ham shunday qilamiz:
+        # aks holda test vafot etganlar umuman ro'yxatga tushmaydigan
+        # boshqa yo'ldan ketib qolardi.
+        for p in (self.tirik, self.olik, self.olik_sanasiz):
+            Reminder.objects.create(
+                person=p, type='birthday', date=p.birth_date,
+                note=f"{p.full_name}ning tug'ilgan kuni", is_active=True,
+            )
+
+    def _izohlar(self):
+        from asgiref.sync import async_to_sync
+        from apps.persons.services import collect_reminders
+        items = async_to_sync(collect_reminders)('all')
+        return {
+            it['person_id']: it['note']
+            for it in items if it['type'] == 'birthday'
+        }
+
+    def test_tirik_odamga_kelasi_zamon(self):
+        izoh = self._izohlar().get(self.tirik.id)
+        self.assertIsNotNone(izoh, 'tirik odam eslatmalarda bo\'lishi kerak')
+        self.assertIn("yosh bo'ladi", izoh)
+        self.assertNotIn("bo'lar edi", izoh)
+
+    def test_vafot_etganga_shart_mayl(self):
+        izoh = self._izohlar().get(self.olik.id)
+        self.assertIsNotNone(izoh, 'vafot etgan odamning tug\'ilgan kuni qolishi kerak')
+        self.assertIn("bo'lar edi", izoh)
+
+    def test_sanasiz_vafot_etgan_ham_tirikdek_korinmasin(self):
+        """death_date yo'q, faqat deceased bayrog'i bor."""
+        izoh = self._izohlar().get(self.olik_sanasiz.id)
+        self.assertIsNotNone(izoh)
+        self.assertIn("bo'lar edi", izoh,
+                      f"vafot etgan odam uchun noto'g'ri jumla: {izoh}")

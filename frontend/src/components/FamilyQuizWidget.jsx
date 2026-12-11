@@ -124,7 +124,7 @@ export default function FamilyQuizWidget({ stats, persons }) {
     if (oldest) {
       const age = ageFrom(oldest.birth_date, oldest.death_date)
       res.push({ type:'fact', icon:'🧓', title:"Eng katta a'zo", accent:'#f59e0b',
-        text:`${name(oldest)} — oilangizning eng katta a'zosi${age!=null?`, ${age} yoshda`:''}!`,
+        text:`${name(oldest)} — oilangizning eng katta a'zosi${age!=null?(oldest.death_date?`, ${age} yil yashagan`:`, ${age} yoshda`):''}!`,
         personId:oldest.id })
     }
     if (youngest) {

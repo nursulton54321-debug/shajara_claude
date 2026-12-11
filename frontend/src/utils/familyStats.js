@@ -6,6 +6,22 @@ export const calcAge = (birth, death) => {
   return Math.floor((e - new Date(birth + 'T00:00:00')) / (365.25 * 86400000))
 }
 
+/** Vafot etganmi — sana bo'lmasa ham bayroq bo'yicha aniqlanadi. */
+export const isDead = p => !!(p?.death_date || p?.deceased || p?.is_deceased)
+
+/**
+ * Yoshni matn qilib qaytaradi.
+ *
+ * Vafot etgan odam yonida "67 yosh" deb yozish uni tirikdek ko'rsatadi.
+ * Shuning uchun o'tgan zamon ishlatiladi: "67 yil yashagan".
+ * Yoshi noma'lum bo'lsa null qaytadi — chaqiruvchi hech narsa chizmaydi.
+ */
+export const ageLabel = (p) => {
+  const age = calcAge(p?.birth_date, p?.death_date)
+  if (age == null) return null
+  return isDead(p) ? `${age} yil yashagan` : `${age} yosh`
+}
+
 // O'zbek viloyatlari + tumanlar koordinatalari
 export const PLACE_COORDS = [
   { keys: ['toshkent shahr', 'toshkent sh', 'chilonzor', 'yakkasaroy', 'shayxontohur', 'yunusobod', 'mirobod', 'mirzo ulug', 'olmaz', 'bektemir', 'uchtepa', 'sergeli'],

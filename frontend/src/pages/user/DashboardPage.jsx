@@ -8,7 +8,7 @@ import FamilyQuizWidget, { QUIZ_KEYFRAMES } from '../../components/FamilyQuizWid
 import { SkeletonDashboard } from '../../components/Skeleton'
 import ErrorCard from '../../components/ErrorCard'
 import { fmtDate } from '../../utils/date'
-import { calcAge, computeGenerations } from '../../utils/familyStats'
+import { calcAge, computeGenerations, ageLabel } from '../../utils/familyStats'
 import { fs, C, useChartTheme, Panel, KpiTile, ChartTip, Donut, EmptyState } from '../../components/charts/ChartKit'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LabelList } from 'recharts'
 import { personIcon } from '../../utils/avatar'
@@ -333,7 +333,7 @@ export default function DashboardPage() {
               bodyStyle={{ padding: '8px 12px 14px' }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(260px,1fr))', gap: 6 }}>
                 {D.recent.map(p => {
-                  const age = calcAge(p.birth_date, p.death_date || null)
+                  const yoshi = ageLabel(p)
                   return (
                     <div key={p.id} className="db-item" onClick={() => navigate(`/persons/${p.id}`)} style={{
                       display: 'flex', alignItems: 'center', gap: 12, padding: 10, borderRadius: 14, cursor: 'pointer',
@@ -343,7 +343,7 @@ export default function DashboardPage() {
                         <div style={{ fontSize: fs(15), fontWeight: 800, color: t.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.full_name}</div>
                         <div style={{ fontSize: fs(13), color: t.muted }}>
                           {p.birth_date ? `${p.birth_date.slice(0, 4)}-yil` : "Sana yo'q"}
-                          {age != null && ` · ${age} yosh`}{isDead(p) && ' · 🕯️'}
+                          {yoshi && ` · ${yoshi}`}{isDead(p) && ' · 🕯️'}
                         </div>
                       </div>
                     </div>

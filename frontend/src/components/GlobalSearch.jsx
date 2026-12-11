@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom'
 import { getPersons } from '../api/persons'
 import useThemeStore from '../store/themeStore'
 import PhotoOrIcon from './PhotoOrIcon'
+import { ageLabel } from '../utils/familyStats'
 
 // ── Highlight matching text ─────────────────────────────────────
 function Highlight({ text, query }) {
@@ -128,10 +129,6 @@ export default function GlobalSearch() {
     overflow: 'hidden',
   }
 
-  const calcAge = (b) => {
-    if (!b) return null
-    return Math.floor((Date.now() - new Date(b + 'T00:00:00')) / (365.25 * 86400000))
-  }
 
   return (
     <div style={overlay} onClick={() => setOpen(false)}>
@@ -206,7 +203,7 @@ export default function GlobalSearch() {
               {persons.map((p, i) => {
                 const isMale = p.gender === 'male'
                 const accent = isMale ? '#6366f1' : '#ec4899'
-                const age    = calcAge(p.birth_date)
+                const yoshi  = ageLabel(p)
                 const isAct  = active === i
                 return (
                   <div key={p.id}
@@ -236,7 +233,7 @@ export default function GlobalSearch() {
                       </div>
                       <div style={{ fontSize: 'calc(12px * var(--fs, 1))', color: isDark ? '#94a3b8' : '#64748b', marginTop: 1 }}>
                         {isMale ? '👨 Erkak' : '👩 Ayol'}
-                        {age != null && ` · ${age} yosh`}
+                        {yoshi && ` · ${yoshi}`}
                         {p.birth_place && (
                           <span style={{ marginLeft: 6 }}>
                             📍 <Highlight text={p.birth_place} query={query} />
