@@ -1,0 +1,95 @@
+name: Tekshiruv
+
+# Har push va pull request da ishlaydi.
+# Maqsad: buzuq kod main ga tushib, prodni o'ldirmasin.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  backend:
+    name: Backend — import va testlar
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Kutubxonalarni o'rnatish
+        run: pip install -r requirements.txt
+
+      - name: Hamma fayl kompilyatsiya bo'ladimi
+        # Eng arzon tekshiruv: sintaksis xatosi shu yerda tutiladi.
+        # 10-dekabr kuni bot aynan shunday xato tufayli to'liq o'lgan edi.
+        run: python -m compileall -q apps config
+
+      - name: Bot handlerlari ro'yxatdan o'tadimi
+        # compileall importni bajarmaydi. Bot webhook'i _register_handlers()
+        # ga tayanadi: bitta modul import bo'lmasa, bot har update ga 500 beradi
+        # va buni testlar sezmaydi. Shuning uchun alohida tekshiramiz.
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+        run: |
+          python - <<'PY'
+          import django
+          django.setup()
+          from apps.bot import views
+
+          class Sanagich:
+              def __init__(self):
+                  self.n = 0
+              def add_handler(self, h):
+                  self.n += 1
+
+          s = Sanagich()
+          views._register_handlers(s)
+          assert s.n > 20, f"handlerlar juda kam: {s.n}"
+          print(f"OK — {s.n} ta handler ro'yxatdan o'tdi")
+
+          import apps.bot.bot          # polling varianti ham import bo'lsin
+          print("OK — bot.py import bo'ldi")
+          PY
+
+      - name: Migratsiyalar modelga mos keladimi
+        # Modelni o'zgartirib, makemigrations qilishni unutish —
+        # prodda ustun yo'qligi xatosiga olib keladi.
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Testlar
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+        run: python manage.py test apps --verbosity 2
+
+  frontend:
+    name: Frontend — build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Kutubxonalarni o'rnatish
+        run: npm ci
+
+      - name: Build
+        run: npm run build

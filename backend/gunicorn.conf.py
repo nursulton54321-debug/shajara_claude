@@ -34,9 +34,28 @@ def _run(label, *args):
 
 def on_starting(server):
     """Har deploy/restart da migration avtomatik qo'llanadi."""
-    _run("migrate", "migrate", "--no-input")
+    kod = _run("migrate", "migrate", "--no-input")
+
+    # Migratsiya yiqilsa ishga tushmaymiz.
+    #
+    # Avval bu xato e'tiborsiz qoldirilardi: ilova eski sxema bilan
+    # ko'tarilaverardi va yangi ustunga tegadigan har bir so'rov 500
+    # berardi — buni sezish uchun odam bot yoki saytni sinab ko'rishi
+    # kerak edi. Endi deploy darhol yiqiladi, Render esa oldingi
+    # ishlaydigan versiyani ushlab turadi: ya'ni sayt o'chmaydi,
+    # faqat yangi versiya chiqmaydi va logda sabab ko'rinadi.
+    if kod != 0:
+        import sys
+        print(
+            "[gunicorn] TO'XTATILDI: migrate yiqildi (kod "
+            f"{kod}). Buzuq sxema bilan ishga tushmaymiz.",
+            file=sys.stderr, flush=True,
+        )
+        sys.exit(1)
 
     # BOOTSTRAP_ADMIN_USERNAME qo'yilgan bo'lsa — o'sha hisob admin qilinadi.
     # Env o'zgaruvchisi yo'q bo'lsa hech narsa qilmaydi.
+    # Bu yerdagi xato deployni to'xtatmaydi: admin tayinlash sxema
+    # kabi hayotiy emas, saytning qolgan qismi usiz ham ishlaydi.
     if os.environ.get("BOOTSTRAP_ADMIN_USERNAME"):
         _run("make_admin", "make_admin", "--if-env")
