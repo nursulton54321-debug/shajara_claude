@@ -588,14 +588,10 @@ class RestoreJobApiTests(TransactionTestCase):
         self.assertEqual(res.status_code, 202, res.content)
         job = res.json()['job']
 
-        # Tiklash fon threadida ketadi. Mahalliy mashinada u ~0.3 soniyada
-        # tugaydi, lekin umumiy CI mashinasi ancha sekin bo'lishi mumkin.
-        # Avvalgi 10 soniyalik chegara CI da ba'zan yetmay qolib, test
-        # goh o'tib, goh yiqilardi — kod o'zgarmagan holda. Ish hali
-        # ketayotgani xato emas, shuning uchun chegara kengaytirildi:
-        # odatiy holatda sikl baribir birinchi soniyada uziladi.
+        # Tiklash fon threadida ketadi, shuning uchun holatini so'rab turamiz.
+        # Odatda birinchi soniyada tugaydi; chegara sekin mashina uchun zaxira.
         state, data = None, {}
-        for _ in range(600):                       # eng ko'pi 60 soniya
+        for _ in range(300):                       # eng ko'pi 30 soniya
             r = c.get(f'/api/persons/backup/job/{job}/')
             self.assertEqual(r.status_code, 200, r.content)
             data = r.json()

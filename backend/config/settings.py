@@ -59,6 +59,24 @@ else:
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR / 'db.sqlite3',
+            # Boshqa ulanish yozayotgan bo'lsa darhol xato bermay, kutib tursin.
+            'OPTIONS': {'timeout': 20},
+            # Test bazasi fayl bo'lsin.
+            #
+            # Django SQLite testlarini xotirada (:memory:) bajaradi va
+            # TransactionTestCase threadlar bilan ishlaganda umumiy kesh
+            # rejimiga o'tadi. Umumiy keshda ikki thread bir jadvalga
+            # tegsa SQLite darhol "database table is locked" beradi va
+            # buni 'timeout' ham to'xtata olmaydi — natijada fon rejimida
+            # tiklash testlari goh o'tib, goh yiqilardi.
+            #
+            # Fayl bazasida har ulanish mustaqil bo'ladi, bloklanish esa
+            # oddiy "busy" holatiga aylanadi — uni yuqoridagi timeout
+            # hal qiladi.
+            #
+            # Bu faqat SQLite ga tegishli: prodda DATABASE_URL orqali
+            # PostgreSQL ishlaydi va u yerda bunday cheklov yo'q.
+            'TEST': {'NAME': BASE_DIR / 'test_db.sqlite3'},
         }
     }
 

@@ -1,14 +1,19 @@
 # Django core
-django==4.2.16
-djangorestframework==3.15.2
-djangorestframework-simplejwt==5.3.1
-django-cors-headers==4.4.0
+# 5.2 — LTS, 2028-yil aprelgacha qo'llab-quvvatlanadi.
+# (4.2 ning muddati 2026-yil aprelda tugagan edi.)
+django==5.2.20
+djangorestframework==3.18.3
+djangorestframework-simplejwt==5.5.1
+django-cors-headers==4.9.0
 
 # Auth & config
 python-decouple==3.8
 
 # Database
-psycopg[binary]>=3.1.0
+# Django 5.2 psycopg 3.1.8 dan pastini qabul qilmaydi (ishga tushishda
+# ImproperlyConfigured beradi), shuning uchun quyi chegara ko'tarildi.
+# Django 5.2 uchun PostgreSQL ham 14 dan past bo'lmasligi kerak.
+psycopg[binary]>=3.1.8
 dj-database-url==3.1.2
 
 # Images
