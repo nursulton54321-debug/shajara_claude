@@ -107,3 +107,85 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  smoke:
+    name: Smoke — sahifalar haqiqatan ochiladimi
+    runs-on: ubuntu-latest
+    # Build sintaksisni tekshiradi, ishlashini emas:
+    # `FAMILY_TITLE is not defined` build'dan o'tib, prodda shajara
+    # kitobini butunlay buzgan edi. Bu job o'sha turdagi xatoni tutadi.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Backend kutubxonalari
+        working-directory: backend
+        run: pip install -r requirements.txt
+
+      - name: Namuna baza va foydalanuvchi
+        working-directory: backend
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+          SECRET_KEY: ci-smoke
+          DEBUG: 'True'
+          # Parol shu yerda tug'iladi va ishdan keyin yo'qoladi
+        run: |
+          echo "E2E_PASS=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+          python manage.py migrate --no-input
+
+      - name: Backend'ni ishga tushirish
+        working-directory: backend
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+          SECRET_KEY: ci-smoke
+          DEBUG: 'True'
+        run: |
+          python manage.py ci_seed --password "$E2E_PASS"
+          python manage.py runserver 127.0.0.1:8000 --noreload &
+          for i in $(seq 1 30); do
+            curl -sf -o /dev/null http://127.0.0.1:8000/api/health/ && break
+            sleep 2
+          done
+
+      - name: Frontend kutubxonalari
+        working-directory: frontend
+        run: npm ci
+
+      - name: Brauzer
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Build
+        working-directory: frontend
+        run: npm run build
+
+      - name: Smoke test
+        working-directory: frontend
+        run: |
+          set +e
+          npm run e2e 2>&1 | tee smoke.log
+          kod=${PIPESTATUS[0]}
+          if [ "$kod" -ne 0 ]; then
+            xulosa=$(grep -E "^\s+(x|✘|[0-9]+\))" smoke.log | head -c 2000)
+            echo "::error title=Smoke test yiqildi::${xulosa//$'\n'/%0A}"
+          fi
+          exit "$kod"
+
+      - name: Yiqilgan testlarning izlari
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-izlari
+          path: frontend/test-results/
+          retention-days: 7

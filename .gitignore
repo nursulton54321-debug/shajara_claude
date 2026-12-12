@@ -54,3 +54,7 @@ backend/test_groq.py
 
 # staticfiles (serverdagi collectstatic natijasi)
 backend/staticfiles/
+
+# Playwright smoke test
+frontend/test-results/
+frontend/playwright-report/

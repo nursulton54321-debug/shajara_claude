@@ -69,5 +69,14 @@ export default defineConfig(({ mode }) => ({
     },
   },
 
-  preview: { port: 4173 },
+  // Smoke test build qilingan fayllar ustida ishlaydi. Build'dagi
+  // VITE_API_URL keyin o'zgarmaydi, shuning uchun preview ham
+  // dev server kabi backend'ga yo'naltiradi.
+  preview: {
+    port: 4173,
+    proxy: {
+      '/api':   process.env.E2E_API || 'http://127.0.0.1:8000',
+      '/media': process.env.E2E_API || 'http://127.0.0.1:8000',
+    },
+  },
 }))
