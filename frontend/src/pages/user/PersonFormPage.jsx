@@ -13,6 +13,7 @@ import LifeEventsEditor from '../../components/LifeEventsEditor'
 import { kichraytir } from '../../utils/resizeImage'
 import { shaxslarniOl, keshniTashla } from '../../api/personsCache'
 import { oxshashlarniTop } from '../../utils/duplicates'
+import { useModalA11y } from '../../hooks/useModalA11y'
 
 // ── O'zbek viloyatlari va shaharlari ─────────────────────────────
 const PLACES = [
@@ -158,6 +159,17 @@ export default function PersonFormPage() {
   const [ocrProgress, setOcrProgress] = useState(0)   // tesseract progress 0-100
   const [ocrSuggestions, setOcrSuggestions] = useState(null) // {full_name,birth_date,birth_place,gender,notes}
   const [showOcrModal, setShowOcrModal]     = useState(false)
+
+  // Ikki oyna: mehmon ogohlantirishi va OCR taklifi. Escape bilan
+  // yopiladi, Tab fokusni oyna ichida ushlab turadi
+  // (hooks/useModalA11y.js). Hook har renderda chaqirilishi shart —
+  // shuning uchun ko'rinish holati argument sifatida beriladi.
+  const mehmonOyna = useModalA11y(
+    guestModal && !showAuthModal, () => setGuestModal(false),
+    'Saqlash uchun tizimga kirish kerak')
+  const ocrOyna = useModalA11y(
+    showOcrModal && !!ocrSuggestions, () => setShowOcrModal(false),
+    'Rasmdan o\'qilgan ma\'lumotlar')
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
 
@@ -605,7 +617,7 @@ export default function PersonFormPage() {
         background:'rgba(2,8,23,0.7)', backdropFilter:'blur(6px)',
         display:'flex', alignItems:'center', justifyContent:'center', padding:16,
       }}>
-        <div style={{
+        <div {...mehmonOyna} style={{
           background: isDark ? '#1e293b' : 'white',
           borderRadius:24, width:'100%', maxWidth:380,
           boxShadow:'0 20px 60px rgba(0,0,0,0.35)', overflow:'hidden',
@@ -791,7 +803,7 @@ export default function PersonFormPage() {
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
         }}
         onClick={() => setShowOcrModal(false)}>
-          <div onClick={e => e.stopPropagation()}
+          <div {...ocrOyna} onClick={e => e.stopPropagation()}
             style={{
               background: isDark ? '#1e293b' : 'white', borderRadius: 24, width: '100%', maxWidth: 440,
               boxShadow: '0 20px 60px rgba(0,0,0,0.25)', overflow: 'hidden',

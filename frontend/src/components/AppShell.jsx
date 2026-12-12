@@ -79,6 +79,15 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
   const [showAuth, setShowAuth] = useState(false)
   const [fabOpen, setFabOpen] = useState(false)
 
+  // Tez amallar menyusi — oyna emas, shuning uchun role="dialog" bermaymiz;
+  // lekin Escape bilan yopilishi kerak (ochiq fon sahifani to'sib turadi)
+  useEffect(() => {
+    if (!fabOpen) return
+    const tugma = (e) => { if (e.key === 'Escape') setFabOpen(false) }
+    document.addEventListener('keydown', tugma)
+    return () => document.removeEventListener('keydown', tugma)
+  }, [fabOpen])
+
   useEffect(() => { init() }, [init])
   useEffect(() => { setFabOpen(false) }, [location.pathname])
 
