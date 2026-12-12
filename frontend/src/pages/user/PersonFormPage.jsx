@@ -11,6 +11,8 @@ import AuthModal from '../../components/AuthModal'
 import { avatarChoices, personIcon } from '../../utils/avatar'
 import LifeEventsEditor from '../../components/LifeEventsEditor'
 import { kichraytir } from '../../utils/resizeImage'
+import { shaxslarniOl, keshniTashla } from '../../api/personsCache'
+import { oxshashlarniTop } from '../../utils/duplicates'
 
 // ── O'zbek viloyatlari va shaharlari ─────────────────────────────
 const PLACES = [
@@ -381,6 +383,38 @@ export default function PersonFormPage() {
       if (!okG) return
     }
 
+    // ── Takror tekshiruvi (faqat yangi shaxs qo'shilayotganda) ──
+    //
+    // Bir odam ikki marta kiritilsa, keyin birlashtirish qiyin:
+    // unga bog'lanishlar ham qo'shilib ketadi. Shuning uchun
+    // saqlashdan oldin o'xshashlarini ko'rsatamiz. Hech narsa
+    // to'smaydi — qaror foydalanuvchida.
+    if (!id) {
+      try {
+        const royxat = await shaxslarniOl()
+        const oxshash = oxshashlarniTop(form, royxat, 4)
+        if (oxshash.length) {
+          const royxatMatni = oxshash.map(o => {
+            const p = o.shaxs
+            const nom = [p.last_name, p.first_name, p.middle_name].filter(Boolean).join(' ')
+            const sana = p.birth_date ? ` · ${p.birth_date}` : ''
+            return `• ${nom}${sana}\n   (${o.sabab})`
+          }).join('\n')
+
+          const okT = await toast.confirm({
+            title: oxshash.length === 1 ? 'Bu odam allaqachon bormi?' : 'O\'xshash shaxslar topildi',
+            message: 'Shajarada o\'xshash yozuv bor:\n\n' + royxatMatni +
+              '\n\nAgar bu aynan o\'sha odam bo\'lsa, yangisini qo\'shish ' +
+              'o\'rniga borini tahrirlash to\'g\'riroq.',
+            confirmLabel: 'Baribir qo\'shilsin',
+          })
+          if (!okT) return
+        }
+      } catch {
+        // Tekshiruv ishlamasa saqlashni to'xtatmaymiz — bu faqat yordam
+      }
+    }
+
     const savingToast = toast.loading('⏳ Saqlanmoqda...')
     setLoading(true)
     try {
@@ -431,6 +465,10 @@ export default function PersonFormPage() {
         if (isEdit) await updatePersonJSON(id, payload)
         else { const res = await createPersonJSON(payload); savedId = res.data.id }
       }
+
+      // Ro'yxat keshi eskirdi: qidiruv ham, takror tekshiruvi ham
+      // yangi shaxsni ko'rishi kerak
+      keshniTashla()
 
       // Yangi shaxs: saqlanmagan hayot voqealarini endi yozamiz
       if (savedId && eventsRef.current?.hasDraft?.()) {

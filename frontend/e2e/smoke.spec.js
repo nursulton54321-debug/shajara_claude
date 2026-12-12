@@ -234,8 +234,11 @@ test('Rasm serverga kichraytirilib yuboriladi', async ({ page }) => {
   })
 
   await page.goto('/persons/add', { waitUntil: 'domcontentloaded' })
-  await page.getByPlaceholder('Dilmonov').fill('Rasmli')
-  await page.getByPlaceholder('Nursulton').fill('Sinov')
+  // Nom har safar boshqa: aks holda bu test o'zi yaratgan shaxsni
+  // keyingi yurishda takror deb topadi va saqlash to'xtaydi
+  const belgi = String(Date.now()).slice(-7)
+  await page.getByPlaceholder('Dilmonov').fill(`Rasmli${belgi}`)
+  await page.getByPlaceholder('Nursulton').fill(`Sinov${belgi}`)
   await page.getByPlaceholder('1', { exact: true }).fill('1')   // nechanchi farzand
   await page.getByText(/Erkak/).first().click()                 // jins majburiy
   await page.locator('#photo-input').setInputFiles({
@@ -257,4 +260,54 @@ test('Rasm serverga kichraytirilib yuboriladi', async ({ page }) => {
     .toBeLessThan(500 * 1024)
   expect(rasm.hajm).toBeGreaterThan(5 * 1024)   // rasm umuman ketmay qolmasin
   console.log(`rasm: ${png.length} bayt -> ${rasm.hajm} bayt`)
+})
+
+// ── Takror shaxs ogohlantirishi ──────────────────────────────────
+//
+// Mantiq src/__tests__/duplicates.test.js da sinaladi; bu yerda
+// ogohlantirish haqiqatan ekranga chiqishi va saqlashni to'xtatishi
+// tekshiriladi.
+test('Takror shaxs saqlashdan oldin ogohlantiradi', async ({ page }) => {
+  const sessiya = await kirish()
+  await page.addInitScript(([s]) => {
+    localStorage.setItem('refresh', s.refresh)
+    localStorage.setItem('auth', JSON.stringify({
+      state: { user: s.user, token: s.access }, version: 0,
+    }))
+    sessionStorage.setItem('pin_expires_at', String(Date.now() + 36e5))
+    localStorage.setItem('onboarding_done', '1')
+  }, [sessiya])
+
+  // ci_seed ekkan shaxslardan birini olamiz
+  const ctx = await apiRequest.newContext()
+  const javob = await ctx.get(`${API}/api/persons/?page_size=5000`, {
+    headers: { Authorization: `Bearer ${sessiya.access}` },
+  })
+  // Ro'yxat API bo'laklarni bermaydi — full_name ni bo'lamiz
+  const bor = (await javob.json()).find(p => p.birth_date && p.full_name?.includes(' '))
+  await ctx.dispose()
+  expect(bor, 'namuna shajarada sanasi bor shaxs bo\'lsin').toBeTruthy()
+  const [familiya, ...qolgan] = bor.full_name.split(/\s+/)
+  const ism = qolgan.join(' ')
+
+  let saqlandi = false
+  page.on('request', r => {
+    if (r.method() === 'POST' && r.url().includes('/api/persons/')) saqlandi = true
+  })
+
+  await page.goto('/persons/add', { waitUntil: 'domcontentloaded' })
+  await page.getByPlaceholder('Dilmonov').fill(familiya)
+  await page.getByPlaceholder('Nursulton').fill(ism)
+  await page.getByPlaceholder('1', { exact: true }).fill('1')
+  await page.getByText(bor.gender === 'female' ? /Ayol/ : /Erkak/).first().click()
+  await page.locator('input[type="date"]').first().fill(bor.birth_date)
+
+  await page.getByRole('button', { name: /Saqlash/ }).first().click()
+
+  // Ogohlantirish chiqishi kerak
+  await expect(page.locator('body'))
+    .toContainText(/allaqachon bormi|O'xshash shaxslar topildi/, { timeout: 20000 })
+
+  // Va saqlash hali ketmagan bo'lishi kerak
+  expect(saqlandi, 'ogohlantirish saqlashni to\'xtatsin').toBe(false)
 })
