@@ -6,6 +6,7 @@ import json
 import logging
 import asyncio
 import threading
+import time
 
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
@@ -19,6 +20,28 @@ _bot_loop: asyncio.AbstractEventLoop | None = None
 _bot_loop_thread: threading.Thread | None = None
 _bot_app = None
 _bot_lock = threading.Lock()
+
+# ── Yuklanish nazorati ──────────────────────────────────────────────────────
+#
+# Webhook endi natijani KUTMAYDI (pastda sababi bor), shuning uchun
+# navbatning cheksiz o'sib ketmasligini o'zimiz kuzatamiz. Chegaradan
+# oshsa 429 qaytaramiz: Telegram keyinroq qayta yuboradi.
+NAVBAT_CHEGARASI = 50
+_navbat = 0
+_navbat_lock = threading.Lock()
+
+# App init yiqilsa (noto'g'ri token, Telegram javob bermasa) har
+# webhook'da qaytadan urinish saytni muzlatadi — shuning uchun
+# yiqilgandan keyin bir muddat urinmaymiz.
+INIT_KUTISH = 60.0
+_init_xato_vaqti = 0.0
+
+# Xabarlar KELGAN TARTIBDA ishlanishi kerak: ConversationHandler
+# holati shunga bog'liq ("ismni kiriting" -> javob -> "sanani kiriting").
+# Ilgari tartib worker'ni bloklash hisobiga saqlanardi; endi bloklash
+# yo'q, shuning uchun tartibni aniq lock bilan ta'minlaymiz.
+# Lock bot loop'ida yaratiladi (loop bitta thread — poyga yo'q).
+_ishlov_lock = None
 
 
 def _get_bot_loop() -> asyncio.AbstractEventLoop:
@@ -35,18 +58,30 @@ def _get_bot_loop() -> asyncio.AbstractEventLoop:
         _bot_loop_thread = threading.Thread(target=_bot_loop.run_forever, daemon=True, name='bot-loop')
         _bot_loop_thread.start()
         _bot_app = None  # loop yangilandi — app ham qayta yaratilsin
+        global _ishlov_lock
+        _ishlov_lock = None  # eski loop'ning lock'i yangisida ishlamaydi
         logger.info("[Bot] background event loop (re)started")
     return _bot_loop
 
 
 def _ensure_app():
-    """Global Application — bir marta init, keyin qayta ishlatiladi."""
-    global _bot_app
+    """
+    Global Application — bir marta init, keyin qayta ishlatiladi.
+
+    Init yiqilgan bo'lsa darhol qayta urinmaymiz: noto'g'ri token yoki
+    Telegram javob bermayotgan holatda har webhook 15 sekund kutib,
+    yagona gunicorn worker'ini band qilib turardi.
+    """
+    global _bot_app, _init_xato_vaqti
     if _bot_app is not None:
         return _bot_app
+    if time.monotonic() - _init_xato_vaqti < INIT_KUTISH:
+        return None
     with _bot_lock:
         if _bot_app is not None:
             return _bot_app
+        if time.monotonic() - _init_xato_vaqti < INIT_KUTISH:
+            return None
         from telegram.ext import Application
 
         async def _build():
@@ -66,10 +101,11 @@ def _ensure_app():
         loop = _get_bot_loop()
         future = asyncio.run_coroutine_threadsafe(_build(), loop)
         try:
-            _bot_app = future.result(timeout=30)
+            _bot_app = future.result(timeout=15)
         except Exception as e:
             logger.error(f"[Bot] app init xato: {e}", exc_info=True)
             _bot_app = None
+            _init_xato_vaqti = time.monotonic()
     return _bot_app
 
 
@@ -95,19 +131,60 @@ def telegram_webhook(request):
         loop = _get_bot_loop()
 
         async def process():
-            # ORM bot loop'da yagona executor thread'ida ishlaydi — Django u yerdagi
-            # ulanishni o'zi yopmaydi, Neon esa bo'sh ulanishni uzib qo'yadi.
-            from asgiref.sync import sync_to_async
-            from django.db import close_old_connections
-            await sync_to_async(close_old_connections)()
-            try:
-                update = Update.de_json(data, app.bot)
-                await app.process_update(update)
-            finally:
+            global _ishlov_lock
+            if _ishlov_lock is None:
+                _ishlov_lock = asyncio.Lock()
+            # Navbatma-navbat: suhbat holati tartibga bog'liq
+            async with _ishlov_lock:
+                # ORM bot loop'da yagona executor thread'ida ishlaydi — Django
+                # u yerdagi ulanishni o'zi yopmaydi, Neon esa bo'sh ulanishni
+                # uzib qo'yadi.
+                from asgiref.sync import sync_to_async
+                from django.db import close_old_connections
                 await sync_to_async(close_old_connections)()
+                try:
+                    update = Update.de_json(data, app.bot)
+                    await app.process_update(update)
+                finally:
+                    await sync_to_async(close_old_connections)()
 
-        future = asyncio.run_coroutine_threadsafe(process(), loop)
-        future.result(timeout=30)
+        # ── Natijani KUTMAYMIZ ──────────────────────────────────────
+        #
+        # Ilgari shu yerda `future.result(timeout=30)` turardi.
+        # gunicorn.conf.py da `workers = 1`, ya'ni bot bitta xabarni
+        # ishlagancha BUTUN SAYT javob bermasdi. Ishlov 30 sekunddan
+        # oshsa esa 500 qaytarardi va Telegram xabarni qaytadan
+        # yuborardi — natijada bir xabar ikki marta ishlanardi.
+        #
+        # Telegram'ga 200 yetarli: u xabarni qabul qilingan deb
+        # hisoblaydi. Ishlov bot loop'ida davom etadi, xatosi esa
+        # logga tushadi.
+        global _navbat
+        with _navbat_lock:
+            if _navbat >= NAVBAT_CHEGARASI:
+                logger.warning('[Bot] navbat to\'lib ketdi (%d) — 429', _navbat)
+                # 429: Telegram keyinroq qayta yuboradi
+                return JsonResponse({'error': 'navbat to\'la'}, status=429)
+            _navbat += 1
+
+        def _tugadi(f):
+            global _navbat
+            with _navbat_lock:
+                _navbat -= 1
+            try:
+                f.result()
+            except Exception as e:
+                logger.error('[Bot] update ishlovida xato: %s', e, exc_info=True)
+
+        try:
+            future = asyncio.run_coroutine_threadsafe(process(), loop)
+        except Exception:
+            # Navbatga qo'shib bo'lmadi — hisoblagichni qaytaramiz,
+            # aks holda u o'sib borib hamma webhook'ni to'sib qo'yadi
+            with _navbat_lock:
+                _navbat -= 1
+            raise
+        future.add_done_callback(_tugadi)
 
     except Exception as e:
         logger.error(f"[Bot] update xato: {e}", exc_info=True)

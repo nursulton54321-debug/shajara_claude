@@ -5,6 +5,9 @@ Bu papkada ilgari bitta ham test yo'q edi — shuning uchun kunlik
 eslatmaning prodda umuman ishlamayotgani uzoq vaqt sezilmagan.
 Avvalo eng qimmatga tushgan joydan boshlanadi: kunlik eslatma.
 """
+import asyncio
+import threading
+import time
 from datetime import date, timedelta
 from unittest.mock import AsyncMock, patch
 
@@ -258,3 +261,177 @@ class SchedulerTests(TestCase):
             if sch._scheduler:
                 sch._scheduler.shutdown(wait=False)
             sch._scheduler = None
+
+
+@override_settings(TELEGRAM_BOT_TOKEN='sinov-token')
+class WebhookBloklamaydiTests(TestCase):
+    """
+    Webhook yagona gunicorn worker'ini bloklamasligi kerak.
+
+    Ilgari u `future.result(timeout=30)` bilan natijani kutardi.
+    gunicorn.conf.py da `workers = 1`, ya'ni bot bitta xabarni
+    ishlagancha butun sayt javob bermasdi.
+    """
+
+    # Patchlar setUp/tearDown da: fon ishlovi webhook qaytgandan KEYIN
+    # ishlaydi, shuning uchun `with` bloki ichida qoldirish yaramaydi —
+    # patch o'chib, haqiqiy Update.de_json chaqirilib ketadi.
+    def setUp(self):
+        import apps.bot.views as v
+        self.v = v
+        v._navbat = 0
+        self._ishlov = None          # har test o'zini qo'yadi
+
+        sinov = self
+
+        class SoxtaBot:
+            id = 1
+
+        class SoxtaApp:
+            bot = SoxtaBot()
+
+            @staticmethod
+            async def process_update(update):
+                await sinov._ishlov(update)
+
+        self._p1 = patch.object(v, '_ensure_app', return_value=SoxtaApp())
+        self._p2 = patch('telegram.Update.de_json', return_value=object())
+        self._p1.start()
+        self._p2.start()
+
+    def tearDown(self):
+        self._p1.stop()
+        self._p2.stop()
+
+    def _yubor(self, ishlov, data=None):
+        """Webhook'ni chaqiradi va ketgan vaqtni qaytaradi."""
+        import json as _json
+        from django.test import RequestFactory
+
+        self._ishlov = ishlov
+        data = data or {'update_id': 1, 'message': {'text': 'salom'}}
+        so_rov = RequestFactory().post(
+            '/bot/webhook/', data=_json.dumps(data), content_type='application/json')
+
+        boshi = time.monotonic()
+        javob = self.v.telegram_webhook(so_rov)
+        ketgan = time.monotonic() - boshi
+        return javob, ketgan
+
+    def test_sekin_ishlov_webhookni_ushlab_turmaydi(self):
+        tugadi = threading.Event()
+
+        async def sekin(update):
+            await asyncio.sleep(2)
+            tugadi.set()
+
+        javob, ketgan = self._yubor(sekin)
+
+        self.assertEqual(javob.status_code, 200)
+        self.assertLess(ketgan, 0.5,
+                        f"webhook {ketgan:.2f}s ushlab turdi — bloklamasligi kerak")
+        # Ishlov haqiqatan fonda davom etayotganini tasdiqlaymiz
+        self.assertTrue(tugadi.wait(timeout=10), 'ishlov fonda tugashi kerak')
+
+    def test_ishlovdagi_xato_webhookni_yiqitmaydi(self):
+        """
+        Xato logga tushadi, lekin Telegram'ga 200 ketadi: aks holda
+        u xabarni qaytadan yuboradi va ishlov takrorlanadi.
+        """
+        bo_ldi = threading.Event()
+
+        async def yiqiladi(update):
+            bo_ldi.set()
+            raise RuntimeError('ishlovda xato')
+
+        javob, _ = self._yubor(yiqiladi)
+        self.assertEqual(javob.status_code, 200)
+        self.assertTrue(bo_ldi.wait(timeout=10))
+
+    def test_navbat_tolsa_429(self):
+        """Cheksiz o'sib ketmasligi uchun chegara bor."""
+        self.v._navbat = self.v.NAVBAT_CHEGARASI
+
+        async def hech_narsa(update):
+            pass
+
+        javob, _ = self._yubor(hech_narsa)
+        self.assertEqual(javob.status_code, 429)
+
+    def test_navbat_hisoblagichi_tiklanadi(self):
+        tugadi = threading.Event()
+
+        async def tez(update):
+            tugadi.set()
+
+        self.assertEqual(self.v._navbat, 0)
+        self._yubor(tez)
+        self.assertTrue(tugadi.wait(timeout=10))
+        # done_callback hisoblagichni qaytarishi kerak
+        for _ in range(50):
+            if self.v._navbat == 0:
+                break
+            time.sleep(0.05)
+        self.assertEqual(self.v._navbat, 0, 'hisoblagich qaytarilmasa webhook to\'siladi')
+
+    def test_xabarlar_kelgan_tartibda_ishlanadi(self):
+        """
+        Suhbat holati tartibga bog'liq ("ismni kiriting" -> javob).
+        Ilgari tartib worker'ni bloklash hisobiga saqlanardi.
+        """
+        tartib = []
+        hammasi = threading.Event()
+
+        async def ishlov(update):
+            n = len(tartib) + 1
+            # Birinchisi ataylab sekin: lock bo'lmasa ikkinchisi oldinga o'tadi
+            await asyncio.sleep(0.3 if n == 1 else 0)
+            tartib.append(n)
+            if len(tartib) == 3:
+                hammasi.set()
+
+        for i in (1, 2, 3):
+            javob, _ = self._yubor(ishlov, {'update_id': i, 'message': {'text': str(i)}})
+            self.assertEqual(javob.status_code, 200)
+
+        self.assertTrue(hammasi.wait(timeout=15), 'uchtasi ham ishlanishi kerak')
+        self.assertEqual(tartib, [1, 2, 3], 'tartib saqlanishi kerak')
+
+
+class EnsureAppSovishTests(TestCase):
+    """
+    Init yiqilsa darhol qayta urinmaslik.
+
+    Noto'g'ri token yoki Telegram javob bermayotgan holatda har
+    webhook 15 sekund kutib, yagona worker'ni band qilib turardi.
+    """
+
+    def test_yiqilgandan_keyin_darhol_urinmaydi(self):
+        import apps.bot.views as v
+        eski_app, eski_vaqt = v._bot_app, v._init_xato_vaqti
+        try:
+            v._bot_app = None
+            v._init_xato_vaqti = time.monotonic()      # hozir yiqilgan deb
+            urinish = {'soni': 0}
+
+            def soxta_loop():
+                urinish['soni'] += 1
+                raise AssertionError('loop ochilmasligi kerak')
+
+            with patch.object(v, '_get_bot_loop', side_effect=soxta_loop):
+                self.assertIsNone(v._ensure_app())
+            self.assertEqual(urinish['soni'], 0, 'sovish muddatida urinmasligi kerak')
+        finally:
+            v._bot_app, v._init_xato_vaqti = eski_app, eski_vaqt
+
+    def test_sovish_tugagach_qayta_urinadi(self):
+        import apps.bot.views as v
+        eski_app, eski_vaqt = v._bot_app, v._init_xato_vaqti
+        try:
+            v._bot_app = None
+            v._init_xato_vaqti = time.monotonic() - v.INIT_KUTISH - 1
+            with patch.object(v, '_get_bot_loop', side_effect=RuntimeError('urinildi')):
+                with self.assertRaises(RuntimeError):
+                    v._ensure_app()
+        finally:
+            v._bot_app, v._init_xato_vaqti = eski_app, eski_vaqt
