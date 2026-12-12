@@ -69,11 +69,14 @@ def build_app():
         write_timeout=60,
         media_write_timeout=120,
     )
+    # Holat bazaga yoziladi — webhook yo'li bilan bir xil manba
+    from apps.bot.holat import BazaHolati
     app = (
         Application.builder()
         .token(token)
         .request(request)
         .job_queue(None)
+        .persistence(BazaHolati())
         .post_init(_scheduler_post_init)
         .build()
     )

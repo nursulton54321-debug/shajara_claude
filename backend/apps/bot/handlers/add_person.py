@@ -1139,5 +1139,8 @@ def get_add_person_conversation():
         per_chat=True,
         per_message=False,
         name='add_person',
+        # Holat bazada saqlanadi: server qayta ishga tushsa, odam
+        # qoldirgan qadamidan davom etadi
+        persistent=True,
         allow_reentry=True,
     )

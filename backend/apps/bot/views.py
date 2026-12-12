@@ -86,11 +86,15 @@ def _ensure_app():
 
         async def _build():
             token = getattr(settings, 'TELEGRAM_BOT_TOKEN', '')
+            # Holat bazaga yoziladi: Render uxlab qolsa ham yarmida
+            # qolgan ish yo'qolmaydi (apps/bot/holat.py).
+            from apps.bot.holat import BazaHolati
             app = (
                 Application.builder()
                 .token(token)
                 .updater(None)
                 .job_queue(None)
+                .persistence(BazaHolati())
                 .build()
             )
             _register_handlers(app)
@@ -145,6 +149,11 @@ def telegram_webhook(request):
                 try:
                     update = Update.de_json(data, app.bot)
                     await app.process_update(update)
+                    # Webhook rejimida `app.start()` chaqirilmaydi, ya'ni
+                    # PTB ning davriy saqlash jobi ishlamaydi. Shuning
+                    # uchun har xabardan keyin o'zimiz yozamiz: jarayon
+                    # keyingi daqiqada o'lib qolishi mumkin.
+                    await app.update_persistence()
                 finally:
                     await sync_to_async(close_old_connections)()
 

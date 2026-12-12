@@ -174,3 +174,40 @@ class EslatmaYurishi(models.Model):
 
     def __str__(self):
         return f"{self.sana}: {self.eslatma_soni} eslatma, {self.yuborilgan} xabar"
+
+
+class BotHolat(models.Model):
+    """
+    Bot suhbat holati — RAM emas, baza.
+
+    Ilgari holat faqat jarayon ichida edi. Render bepul tarifida
+    server uxlab qoladi va uyg'onganda yarmida qolgan ish yo'qolardi:
+    odam o'n qadamni to'ldirgan bo'lsa ham, bot "qaysi qadam" ekanini
+    unutardi.
+    """
+    TUR_USER   = 'user'
+    TUR_CHAT   = 'chat'
+    TUR_BOT    = 'bot'
+    TUR_SUHBAT = 'suhbat'
+    TUR_TANLOV = [
+        (TUR_USER,   'Foydalanuvchi ma\'lumoti'),
+        (TUR_CHAT,   'Chat ma\'lumoti'),
+        (TUR_BOT,    'Bot ma\'lumoti'),
+        (TUR_SUHBAT, 'Suhbat holati'),
+    ]
+
+    tur         = models.CharField(max_length=16, choices=TUR_TANLOV, verbose_name='Turi')
+    kalit       = models.CharField(max_length=128, verbose_name='Kalit')
+    qiymat      = models.JSONField(default=dict, blank=True, verbose_name='Qiymat')
+    yangilangan = models.DateTimeField(auto_now=True, verbose_name='Yangilangan')
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['tur', 'kalit'], name='bot_holat_tur_kalit'),
+        ]
+        indexes = [models.Index(fields=['tur'])]
+        verbose_name = 'Bot holati'
+        verbose_name_plural = 'Bot holatlari'
+
+    def __str__(self):
+        return f'{self.tur}:{self.kalit}'

@@ -15,6 +15,22 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 
 
+def _soxta_get_me():
+    """
+    `Application.initialize()` ichida `Bot.initialize()` chaqiriladi,
+    u esa `get_me()` bilan Telegram'ga chiqadi. Testda tarmoq yo'q,
+    shuning uchun javobni o'zimiz beramiz.
+    """
+    from telegram import User
+    men = User(id=123456, first_name='SinovBot', is_bot=True, username='sinov_bot')
+
+    async def get_me(self, *a, **k):
+        self._bot_user = men
+        return men
+
+    return patch('telegram.Bot.get_me', get_me)
+
+
 def _soxta_yuborish(side_effect=None):
     """
     Telegram'ga haqiqatan xabar ketmasligi uchun.
@@ -435,3 +451,240 @@ class EnsureAppSovishTests(TestCase):
                     v._ensure_app()
         finally:
             v._bot_app, v._init_xato_vaqti = eski_app, eski_vaqt
+
+
+class HolatSaqlanishiTests(TestCase):
+    """
+    Bot holati bazada saqlanadimi.
+
+    Ilgari `context.user_data` va `bot_data` faqat RAM da edi. Render
+    bepul tarifida server uxlab qoladi; uyg'onganda odam to'ldirgan
+    o'n qadam yo'qolib, javoblari menyuga tushib ketardi.
+    """
+
+    def _holat(self):
+        from apps.bot.holat import BazaHolati
+        return BazaHolati()
+
+    def test_user_data_saqlanadi_va_oqiladi(self):
+        from asgiref.sync import async_to_sync
+        h = self._holat()
+        async_to_sync(h.update_user_data)(555, {'np': {'ism': 'Ali'}, 'qadam': 7})
+
+        # "Server qayta ishga tushdi" — yangi obyekt, eski RAM yo'q
+        yangi = self._holat()
+        hammasi = async_to_sync(yangi.get_user_data)()
+        self.assertEqual(hammasi[555]['np']['ism'], 'Ali')
+        self.assertEqual(hammasi[555]['qadam'], 7)
+        self.assertIsInstance(list(hammasi.keys())[0], int, 'kalit int bo\'lishi kerak')
+
+    def test_bot_data_saqlanadi(self):
+        from asgiref.sync import async_to_sync
+        h = self._holat()
+        async_to_sync(h.update_bot_data)({'drafts': {'42': {'step_n': 9}}})
+        o_qilgan = async_to_sync(self._holat().get_bot_data)()
+        self.assertEqual(o_qilgan['drafts']['42']['step_n'], 9)
+
+    def test_suhbat_holati_tuple_kalit_bilan_qaytadi(self):
+        """PTB kalitni aynan tuple deb izlaydi — ro'yxat bo'lsa topmaydi."""
+        from asgiref.sync import async_to_sync
+        h = self._holat()
+        async_to_sync(h.update_conversation)('add_person', (111, 222), 5)
+
+        qaytgan = async_to_sync(self._holat().get_conversations)('add_person')
+        self.assertEqual(qaytgan, {(111, 222): 5})
+        self.assertIsInstance(list(qaytgan.keys())[0], tuple)
+
+    def test_suhbat_tugasa_kalit_ochadi(self):
+        from asgiref.sync import async_to_sync
+        h = self._holat()
+        async_to_sync(h.update_conversation)('add_person', (1, 2), 3)
+        async_to_sync(h.update_conversation)('add_person', (1, 2), None)
+        self.assertEqual(async_to_sync(self._holat().get_conversations)('add_person'), {})
+
+    def test_kesh_va_zip_saqlanmaydi(self):
+        """
+        persons_cache — eskirgan ma'lumotni ko'rsatib qo'yadi.
+        backup_raw — ZIP baytlari, JSON ga sig'maydi va o'nlab
+        megabayt bo'lishi mumkin.
+        """
+        from asgiref.sync import async_to_sync
+        h = self._holat()
+        async_to_sync(h.update_user_data)(7, {
+            'np': {'ism': 'Vali'},
+            'persons_cache': [{'id': 1}] * 100,
+            'backup_raw': b'PK\x03\x04',
+        })
+        d = async_to_sync(self._holat().get_user_data)()[7]
+        self.assertIn('np', d)
+        self.assertNotIn('persons_cache', d)
+        self.assertNotIn('backup_raw', d)
+
+    def test_json_ga_sigmagan_qiymat_qolganini_yoqotmaydi(self):
+        from asgiref.sync import async_to_sync
+
+        class Nojins:
+            pass
+
+        h = self._holat()
+        async_to_sync(h.update_user_data)(8, {'np': {'ism': 'Hasan'}, 'xato': Nojins()})
+        d = async_to_sync(self._holat().get_user_data)()[8]
+        self.assertEqual(d['np']['ism'], 'Hasan', 'bir kalit tufayli hammasi yo\'qolmasligi kerak')
+        self.assertNotIn('xato', d)
+
+    def test_foydalanuvchi_ochirilsa_holati_ham_ochadi(self):
+        from asgiref.sync import async_to_sync
+        h = self._holat()
+        async_to_sync(h.update_user_data)(9, {'np': {}})
+        async_to_sync(h.drop_user_data)(9)
+        self.assertNotIn(9, async_to_sync(self._holat().get_user_data)())
+
+
+@override_settings(TELEGRAM_BOT_TOKEN='123456:SINOV')
+class SuhbatQaytaIshgaTushishTests(TestCase):
+    """
+    Eng muhim test: server qayta ishga tushganda odam qoldirgan
+    qadamidan davom etadimi.
+
+    Shuning uchun bu yerda soxta Application emas, haqiqiy
+    telegram.ext.Application quriladi: holat zanjiri (handler ->
+    Application -> persistence -> baza) butunligicha sinaladi.
+    """
+
+    def _app(self):
+        """Suhbat handleri ulangan haqiqiy Application."""
+        from telegram.ext import (
+            Application, ConversationHandler, MessageHandler, filters,
+        )
+        from apps.bot.holat import BazaHolati
+
+        ISM, SANA = 1, 2
+
+        async def boshla(update, context):
+            context.user_data['np'] = {}
+            return ISM
+
+        async def ism_keldi(update, context):
+            context.user_data['np']['ism'] = update.message.text
+            return SANA
+
+        async def sana_keldi(update, context):
+            context.user_data['np']['sana'] = update.message.text
+            return ConversationHandler.END
+
+        suhbat = ConversationHandler(
+            entry_points=[MessageHandler(filters.Regex(r'^boshla$'), boshla)],
+            states={
+                ISM:  [MessageHandler(filters.TEXT, ism_keldi)],
+                SANA: [MessageHandler(filters.TEXT, sana_keldi)],
+            },
+            fallbacks=[],
+            name='sinov_suhbat',
+            persistent=True,
+        )
+        app = (Application.builder()
+               .token('123456:SINOV')
+               .updater(None)
+               .job_queue(None)
+               .persistence(BazaHolati())
+               .build())
+        app.add_handler(suhbat)
+        return app, ISM, SANA
+
+    def _xabar(self, app, matn, chat_id=10, user_id=20, n=1):
+        from datetime import datetime, timezone as tz
+        from telegram import Chat, Message, Update, User
+        xabar = Message(
+            message_id=n,
+            date=datetime.now(tz.utc),
+            chat=Chat(id=chat_id, type=Chat.PRIVATE),
+            from_user=User(id=user_id, first_name='Sinov', is_bot=False),
+            text=matn,
+        )
+        xabar.set_bot(app.bot)
+        u = Update(update_id=n, message=xabar)
+        u.set_bot(app.bot)
+        return u
+
+    def test_qoldirgan_qadamdan_davom_etadi(self):
+        from asgiref.sync import async_to_sync
+        from apps.bot.models import BotHolat
+
+        # ── Birinchi "jarayon": suhbat boshlanib, ism kiritiladi ──
+        async def birinchi():
+            app, ISM, SANA = self._app()
+            with _soxta_get_me():
+                await app.initialize()
+            await app.process_update(self._xabar(app, 'boshla', n=1))
+            await app.process_update(self._xabar(app, 'Alisher', n=2))
+            await app.update_persistence()
+            return app
+
+        app1 = async_to_sync(birinchi)()
+
+        # Holat haqiqatan bazaga tushganini tekshiramiz
+        self.assertTrue(BotHolat.objects.filter(tur='suhbat', kalit='sinov_suhbat').exists(),
+                        'suhbat holati bazaga yozilishi kerak')
+        self.assertTrue(BotHolat.objects.filter(tur='user', kalit='20').exists(),
+                        'user_data bazaga yozilishi kerak')
+
+        # ── Server o'ldi: app butunlay tashlanadi, RAM yo'q ──
+        del app1
+
+        # ── Ikkinchi "jarayon": noldan quriladi ──
+        async def ikkinchi():
+            app, ISM, SANA = self._app()
+            with _soxta_get_me():
+                await app.initialize()
+            # Odam shu paytda sanani yuboradi — suhbat davom etishi kerak
+            await app.process_update(self._xabar(app, '1990-01-01', n=3))
+            await app.update_persistence()
+            return dict(app.user_data[20])
+
+        natija = async_to_sync(ikkinchi)()
+
+        self.assertEqual(natija['np'].get('ism'), 'Alisher',
+                         'kiritilgan ism qayta ishga tushgandan keyin ham qolishi kerak')
+        self.assertEqual(natija['np'].get('sana'), '1990-01-01',
+                         'suhbat SANA qadamidan davom etishi kerak — '
+                         'holat yo\'qolsa bu xabar menyuga tushib ketardi')
+
+
+@override_settings(TELEGRAM_BOT_TOKEN='123456:SINOV')
+class HaqiqiyAppUlanishiTests(TestCase):
+    """
+    Prod da ishlatiladigan app haqiqatan quriladimi.
+
+    PTB `persistent=True` bo'lgan suhbatni persistence'siz app'da
+    ko'rsa xato beradi. Bu test shu nomuvofiqlikni tutadi — aks holda
+    xato faqat birinchi haqiqiy xabarda ma'lum bo'lardi.
+    """
+
+    def test_webhook_app_persistence_bilan_quriladi(self):
+        from asgiref.sync import async_to_sync
+        from telegram.ext import Application
+        import apps.bot.views as v
+        from apps.bot.holat import BazaHolati
+
+        async def qur():
+            app = (Application.builder()
+                   .token('123456:SINOV')
+                   .updater(None)
+                   .job_queue(None)
+                   .persistence(BazaHolati())
+                   .build())
+            v._register_handlers(app)
+            with _soxta_get_me():
+                await app.initialize()
+            return app
+
+        app = async_to_sync(qur)()
+        self.assertIsNotNone(app.persistence, 'persistence ulanishi kerak')
+
+        # add_person suhbati doimiy bo'lishi kerak
+        from telegram.ext import ConversationHandler
+        suhbatlar = [h for guruh in app.handlers.values() for h in guruh
+                     if isinstance(h, ConversationHandler)]
+        doimiylar = [h.name for h in suhbatlar if h.persistent]
+        self.assertIn('add_person', doimiylar,
+                      "add_person suhbati persistent=True bo'lishi kerak")
