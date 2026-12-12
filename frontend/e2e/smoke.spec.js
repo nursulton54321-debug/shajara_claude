@@ -119,3 +119,41 @@ test('Shajara kitobi PDF tuziladi', async ({ page }) => {
   expect(fayl.suggestedFilename()).toMatch(/\.pdf$/i)
   expect(xatolar, 'kitob tuzishda konsol xatosi').toEqual([])
 })
+
+// ── Global qidiruv ───────────────────────────────────────────────
+//
+// GlobalSearch AppShell ichida, ya'ni har bir sahifada turadi.
+// Ilgari u mount bo'lishi bilan butun shajarani so'rardi — qidiruv
+// umuman ochilmasa ham. Bu test o'sha holat qaytib kelmasligi uchun.
+test('Qidiruv ro\'yxati faqat ochilganda yuklanadi', async ({ page }) => {
+  const sessiya = await kirish()
+  await page.addInitScript(([s]) => {
+    localStorage.setItem('refresh', s.refresh)
+    localStorage.setItem('auth', JSON.stringify({
+      state: { user: s.user, token: s.access }, version: 0,
+    }))
+    sessionStorage.setItem('pin_expires_at', String(Date.now() + 36e5))
+    localStorage.setItem('onboarding_done', '1')
+  }, [sessiya])
+
+  const royxatSorovlari = []
+  page.on('request', r => {
+    if (r.url().includes('/api/persons/?') && r.url().includes('page_size=5000')) {
+      royxatSorovlari.push(r.url())
+    }
+  })
+
+  await page.goto('/tree', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('body')).toContainText(/Shajara daraxti/i, { timeout: 20000 })
+  await page.waitForTimeout(2500)
+  expect(royxatSorovlari, 'qidiruv ochilmasdan ro\'yxat so\'ralmasin').toEqual([])
+
+  // Ctrl+K — qidiruvni ochamiz
+  await page.keyboard.press('Control+k')
+  await page.waitForTimeout(2500)
+  expect(royxatSorovlari.length, 'ochilgach bir marta so\'ralsin').toBe(1)
+
+  // Haqiqatan qidiradimi
+  await page.keyboard.type('Sinovov')
+  await expect(page.locator('body')).toContainText(/Sinovov/i, { timeout: 10000 })
+})

@@ -25,6 +25,34 @@ function Highlight({ text, query }) {
   )
 }
 
+// ── Shaxslar ro'yxati — faqat kerak bo'lganda ───────────────────
+//
+// Ilgari bu ro'yxat komponent mount bo'lishi bilan yuklanardi.
+// GlobalSearch esa AppShell ichida, ya'ni HAR BIR sahifada turadi —
+// natijada foydalanuvchi qidiruvni umuman ochmasa ham, har o'tishda
+// butun shajara qaytadan so'ralardi.
+//
+// Endi ro'yxat qidiruv birinchi marta ochilganda olinadi va modul
+// darajasida saqlanadi: sahifadan sahifaga o'tishda takrorlanmaydi.
+const KESH_UMRI = 2 * 60 * 1000   // yangi shaxs qo'shilsa ham tez yangilansin
+let kesh = null                   // { vaqt, royxat }
+let kutilayotgan = null           // bir vaqtda ikki so'rov ketmasin
+
+function royxatniOl() {
+  if (kesh && Date.now() - kesh.vaqt < KESH_UMRI) return Promise.resolve(kesh.royxat)
+  if (kutilayotgan) return kutilayotgan
+
+  kutilayotgan = getPersons({ page_size: 5000 })
+    .then(r => {
+      kesh = { vaqt: Date.now(), royxat: r.data || [] }
+      return kesh.royxat
+    })
+    .catch(() => (kesh?.royxat || []))   // xato bo'lsa eskisi bilan ishlayveramiz
+    .finally(() => { kutilayotgan = null })
+
+  return kutilayotgan
+}
+
 // ── Quick actions shown when query is empty ─────────────────────
 const QUICK_ACTIONS = [
   { icon: '➕', label: 'Yangi shaxs qo\'shish',  path: '/persons/add' },
@@ -44,12 +72,13 @@ export default function GlobalSearch() {
   const navigate   = useNavigate()
   const inputRef   = useRef(null)
 
-  // ── Load all persons once ──────────────────────────────────────
+  // ── Ro'yxat qidiruv ochilganda yuklanadi ───────────────────────
   useEffect(() => {
-    getPersons({ page_size: 5000 })
-      .then(r => setAll(r.data || []))
-      .catch(() => {})
-  }, [])
+    if (!open) return
+    let bekor = false
+    royxatniOl().then(r => { if (!bekor) setAll(r) })
+    return () => { bekor = true }
+  }, [open])
 
   // ── Filter on query change ─────────────────────────────────────
   useEffect(() => {
