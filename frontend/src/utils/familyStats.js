@@ -1,9 +1,28 @@
 // Shajara statistikasi uchun hisob-kitob yordamchilari (StatisticsPage, Dashboard)
 // ── Helpers ──────────────────────────────────────────────────────
+/**
+ * Yoshni kalendar bo'yicha hisoblaydi.
+ *
+ * Ilgari o'rtacha yil uzunligi (365.25 kun) bilan bo'linardi. Bu
+ * aynan tug'ilgan kunida yoshni bir yil kam ko'rsatardi: 1930-01-01
+ * da tug'ilgan odam 2000-01-01 da 70 emas, 69 yoshda chiqardi.
+ * Tekshirdim: tug'ilgan kunining o'zida holatlarning yarmidan
+ * ko'pida xato bo'lgan — ya'ni bot tug'ilgan kun tabrigida ham.
+ *
+ * To'g'ri usul — yillar ayirmasi, so'ng tug'ilgan kun shu yilda
+ * kelgan-kelmaganiga qarab bir yil olib tashlash.
+ */
 export const calcAge = (birth, death) => {
   if (!birth) return null
-  const e = death ? new Date(death + 'T00:00:00') : new Date()
-  return Math.floor((e - new Date(birth + 'T00:00:00')) / (365.25 * 86400000))
+  const t = new Date(birth + 'T00:00:00')
+  const o = death ? new Date(death + 'T00:00:00') : new Date()
+  if (isNaN(t) || isNaN(o)) return null
+
+  let yosh = o.getFullYear() - t.getFullYear()
+  // Oy teng bo'lsa kunga o'tadi; manfiy bo'lsa tug'ilgan kun kelmagan
+  const kelganmi = (o.getMonth() - t.getMonth()) || (o.getDate() - t.getDate())
+  if (kelganmi < 0) yosh--
+  return yosh
 }
 
 /** Vafot etganmi — sana bo'lmasa ham bayroq bo'yicha aniqlanadi. */

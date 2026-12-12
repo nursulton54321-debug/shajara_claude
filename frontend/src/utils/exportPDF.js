@@ -15,6 +15,7 @@
  *    o'rniga ism harflaridan monogramma chiziladi.
  */
 import { jsPDF } from 'jspdf'
+import { calcAge } from './familyStats'
 
 // ── O'lchamlar (mm) ───────────────────────────────────────────────
 const W = 210
@@ -93,7 +94,8 @@ function ageOf(p) {
   const end = p.death_date ? new Date(p.death_date + 'T00:00:00') : new Date()
   const born = new Date(p.birth_date + 'T00:00:00')
   if (isNaN(born) || isNaN(end)) return null
-  return Math.floor((end - born) / 31557600000)
+  // Yosh hisobi bitta joyda — familyStats.js (kalendar bo'yicha)
+  return calcAge(p.birth_date, p.death_date)
 }
 
 // ── Rasmlarni yuklash ─────────────────────────────────────────────
@@ -1093,7 +1095,10 @@ const KID_MAX_ROWS = 12       // Bundan uzuni kitobni buzadi
  * o'lchanadi va hammasi butun sig'adigan eng ixcham joylashuv
  * tanlanadi: to'liq ism kesilgan ismdan muhimroq.
  */
-function kidLayout(doc, names, fullW) {
+// Testlardan chaqirish uchun ochiq — ikkisi ham haqiqatan buzilgan edi:
+// kidLayout uzun ismlarni kesib tashlardi, packPages esa qat'iy
+// balandlik tufayli farzandlar ro'yxatini sahifadan chiqarib yuborardi.
+export function kidLayout(doc, names, fullW) {
   const n = names.length
   if (!n) return { cols: 0, rows: 0, size: 0 }
   const tanlov = n <= 2 ? [1] : n <= 6 ? [2, 1] : [3, 2, 1]
@@ -1379,7 +1384,7 @@ const ENTRY_GAP      = 8
  * Mundarija ham, chizish ham shu bitta natijadan foydalanadi,
  * aks holda sahifa raqamlari haqiqatdan ajralib qolardi.
  */
-function packPages(items) {
+export function packPages(items) {
   const pages = []
   let cur = []
   let y = PAGE_TOP_FIRST

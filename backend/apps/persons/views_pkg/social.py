@@ -1,5 +1,6 @@
 from ._base import *
 from django.db import models as django_models
+from ..yosh import yosh_hisobla
 
 
 # ── Audit Log ────────────────────────────────────────────────────
@@ -58,13 +59,13 @@ class DidYouKnowView(APIView):
 
         if alive_with_birth:
             oldest = max(alive_with_birth, key=lambda p: (today - p.birth_date).days)
-            age = (today - oldest.birth_date).days // 365
+            age = yosh_hisobla(oldest.birth_date, today)
             facts.append({'icon': '👴', 'fact': f"Eng katta yoshli a'zo — {oldest.full_name}, u {age} yoshda!", 'person_id': oldest.id})
 
         deceased = [p for p in persons if p.birth_date and p.death_date]
         if deceased:
             longest = max(deceased, key=lambda p: (p.death_date - p.birth_date).days)
-            age = (longest.death_date - longest.birth_date).days // 365
+            age = yosh_hisobla(longest.birth_date, longest.death_date)
             facts.append({'icon': '🕯️', 'fact': f"{longest.full_name} eng uzun umr ko'rgan — {age} yoshda vafot etgan.", 'person_id': longest.id})
 
         top_parent = (Person.objects
@@ -85,7 +86,7 @@ class DidYouKnowView(APIView):
 
         if alive_with_birth:
             youngest = min(alive_with_birth, key=lambda p: p.birth_date)
-            age = (today - youngest.birth_date).days // 365
+            age = yosh_hisobla(youngest.birth_date, today)
             if age < 18:
                 facts.append({'icon': '👶', 'fact': f"Eng yosh a'zo — {youngest.full_name}, {age} yoshda.", 'person_id': youngest.id})
 

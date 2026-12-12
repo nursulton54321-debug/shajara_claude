@@ -20,11 +20,8 @@ export const NODE_SEP    = 16
 export const CC_GAP      = 6
 
 export const fmtDate = (d) => globalFmtDate(d) === '—' ? '' : globalFmtDate(d)
-export const calcAge = (birth, death) => {
-  if (!birth) return null
-  const e = death ? new Date(death + 'T00:00:00') : new Date()
-  return Math.floor((e - new Date(birth + 'T00:00:00')) / (365.25 * 86400000))
-}
+// Yosh hisobi bitta joyda — utils/familyStats.js (kalendar bo'yicha)
+export { calcAge } from '../../../utils/familyStats'
 
 // ── Hover context — ReactFlow node memo'ni chetlab o'tish ──────
 export const HoverCtx = createContext({ hoveredId: null, connectedIds: null })

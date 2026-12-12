@@ -105,6 +105,9 @@ jobs:
       - name: Kutubxonalarni o'rnatish
         run: npm ci
 
+      - name: Mantiq testlari
+        run: npm test
+
       - name: Build
         run: npm run build
 

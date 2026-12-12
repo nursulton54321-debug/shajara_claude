@@ -1,13 +1,11 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useThemeStore from '../store/themeStore'
+import { calcAge } from '../utils/familyStats'
 
 // Oila a'zolari haqida interaktiv faktlar va savollar (Dashboard uchun)
-function ageFrom(birth, end) {
-  if (!birth) return null
-  const e = end ? new Date(end + 'T00:00:00') : new Date()
-  return Math.floor((e - new Date(birth + 'T00:00:00')) / (365.25 * 86400000))
-}
+// Yosh hisobi bitta joyda — utils/familyStats.js (kalendar bo'yicha)
+const ageFrom = (birth, end) => calcAge(birth, end)
 function shuffle(arr) {
   const a = [...arr]
   for (let i = a.length - 1; i > 0; i--) {

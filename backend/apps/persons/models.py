@@ -5,6 +5,7 @@ from django.core.files.base import ContentFile
 from django.db import models
 from django.utils.text import slugify
 from apps.users.models import User
+from .yosh import yosh_hisobla
 
 
 class Person(models.Model):
@@ -55,7 +56,7 @@ class Person(models.Model):
             return None
         from django.utils import timezone
         end = self.death_date or timezone.now().date()
-        return (end - self.birth_date).days // 365
+        return yosh_hisobla(self.birth_date, end)
 
     @property
     def age_would_be(self):
@@ -64,7 +65,7 @@ class Person(models.Model):
             return None
         from django.utils import timezone
         today = timezone.now().date()
-        return (today - self.birth_date).days // 365
+        return yosh_hisobla(self.birth_date, today)
 
     @property
     def is_deceased(self):

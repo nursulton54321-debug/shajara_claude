@@ -1217,3 +1217,45 @@ class VafotEtganYoshIzohiTests(TestCase):
         self.assertIsNotNone(izoh)
         self.assertIn("bo'lar edi", izoh,
                       f"vafot etgan odam uchun noto'g'ri jumla: {izoh}")
+
+
+class YoshHisobiTests(TestCase):
+    """
+    Yosh kalendar bo'yicha hisoblanishi kerak.
+
+    Ilgari `(oxiri - boshi).days // 365` yozilgan edi: kabisa kunlari
+    tufayli tug'ilgan kundan oldin yosh bir yil ko'p chiqardi.
+    """
+
+    def test_tugilgan_kunida_toliq_yosh(self):
+        from datetime import date
+        from .yosh import yosh_hisobla
+        self.assertEqual(yosh_hisobla(date(1930, 1, 1), date(2000, 1, 1)), 70)
+
+    def test_tugilgan_kundan_bir_kun_oldin_yosh_oshmaydi(self):
+        from datetime import date
+        from .yosh import yosh_hisobla
+        # Eski formula bu yerda 5 qaytarardi
+        self.assertEqual(yosh_hisobla(date(1900, 1, 1), date(1904, 12, 31)), 4)
+        self.assertEqual(yosh_hisobla(date(1900, 1, 1), date(1905, 1, 1)), 5)
+
+    def test_kabisa_29_fevral(self):
+        from datetime import date
+        from .yosh import yosh_hisobla
+        self.assertEqual(yosh_hisobla(date(2000, 2, 29), date(2024, 2, 28)), 23)
+        self.assertEqual(yosh_hisobla(date(2000, 2, 29), date(2024, 2, 29)), 24)
+
+    def test_sana_yoq_bolsa_none(self):
+        from datetime import date
+        from .yosh import yosh_hisobla
+        self.assertIsNone(yosh_hisobla(None, date(2000, 1, 1)))
+        self.assertIsNone(yosh_hisobla(date(2000, 1, 1), None))
+
+    def test_person_age_vafot_sanasigacha(self):
+        from datetime import date
+        from apps.persons.models import Person
+        p = Person.objects.create(
+            first_name='Yoshli', last_name='Sinovov', gender='male',
+            birth_date=date(1930, 1, 1), death_date=date(2000, 1, 1),
+        )
+        self.assertEqual(p.age, 70)

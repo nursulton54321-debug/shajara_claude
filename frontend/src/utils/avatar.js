@@ -4,6 +4,7 @@
  * Foydalanuvchi tahrirlash oynasidan ikonka tanlashi mumkin; tanlanmagan
  * bo'lsa jins va yoshga qarab o'ziga mos ikonka avtomatik qo'yiladi.
  */
+import { calcAge } from './familyStats'
 
 export const AVATARS = [
   { id: 'man',     icon: '👨', label: 'Erkak',        gender: 'male' },
@@ -29,7 +30,8 @@ function ageOf(person) {
   const end = person.death_date ? new Date(person.death_date) : new Date()
   const born = new Date(d)
   if (isNaN(born) || isNaN(end)) return null
-  return Math.floor((end - born) / 31557600000)
+  // Yosh hisobi bitta joyda — familyStats.js (kalendar bo'yicha)
+  return calcAge(d, person.death_date)
 }
 
 /**

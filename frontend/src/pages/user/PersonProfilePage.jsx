@@ -7,13 +7,10 @@ import useThemeStore from '../../store/themeStore'
 import { fmtDate } from '../../utils/date'
 import { personIcon } from '../../utils/avatar'
 import PhotoOrIcon from '../../components/PhotoOrIcon'
+import { calcAge } from '../../utils/familyStats'
 
 // ── Helpers ────────────────────────────────────────────────────
-const calcAge = (birth, death) => {
-  if (!birth) return null
-  const e = death ? new Date(death + 'T00:00:00') : new Date()
-  return Math.floor((e - new Date(birth + 'T00:00:00')) / (365.25 * 86400000))
-}
+// Yosh hisobi bitta joyda — utils/familyStats.js (kalendar bo'yicha)
 
 // ── Mini person card (oila a'zolari uchun) ─────────────────────
 function FamilyCard({ id, name, gender, birthDate, deathDate, photo, avatar, role, basePath, onClick }) {

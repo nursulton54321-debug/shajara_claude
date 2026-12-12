@@ -4,6 +4,7 @@ Premium Family Tree Renderer — Pillow bilan chiroyli shajara daraxti rasmi.
 import io, os, math, random
 from datetime import date
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
+from apps.persons.yosh import yosh_hisobla
 
 # ── Card dimensions ──────────────────────────────────────────────────────────
 CARD_W     = 148
@@ -259,7 +260,7 @@ def _draw_card_scaled(canvas, x, y, person, photo_cache,
     if person.death_date:
         years += f' — {person.death_date.year}'
     elif person.birth_date:
-        age = (date.today() - person.birth_date).days // 365
+        age = yosh_hisobla(person.birth_date, date.today())
         years += f'  ({age} yosh)'
     if dead:
         # Vafot etgan: ikki qator — yuqorida yillar, pastda tag
@@ -383,7 +384,7 @@ def _draw_card(canvas, x, y, person, photo_cache):
     if person.death_date:
         years += f' — {person.death_date.year}'
     elif person.birth_date:
-        age = (date.today() - person.birth_date).days // 365
+        age = yosh_hisobla(person.birth_date, date.today())
         years += f'  ({age} yosh)'
 
     if years:

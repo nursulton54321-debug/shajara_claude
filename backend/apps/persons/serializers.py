@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from .models import Person, Reminder, Family, AuditLog, Invite
+from .yosh import yosh_hisobla
 
 
 # ── Yordamchi: rasm URL ──────────────────────────────────────────
@@ -221,7 +222,7 @@ class PersonSerializer(serializers.ModelSerializer):
 
     def get_age_at_death(self, obj):
         if obj.birth_date and obj.death_date:
-            return (obj.death_date - obj.birth_date).days // 365
+            return yosh_hisobla(obj.birth_date, obj.death_date)
         return None
 
     def get_spouse_name(self, obj):
