@@ -57,7 +57,7 @@ export default function AdminLink() {
                 className={`flex items-center gap-3 px-4 py-3 cursor-pointer border-b border-gray-50 transition ${selected?.id === p.id ? 'bg-blue-50' : 'hover:bg-gray-50'}`}>
                 <div className="w-9 h-9 rounded-xl overflow-hidden flex items-center justify-center text-white text-sm font-bold flex-shrink-0"
                   style={{ background: p.gender === 'male' ? 'linear-gradient(135deg,#3b82f6,#6366f1)' : 'linear-gradient(135deg,#ec4899,#db2777)' }}>
-                  {(p.photo_url || p.photo) ? <img src={p.photo_url || p.photo} className="w-full h-full object-cover" alt="" /> : (p.gender === 'male' ? '👨' : '👩')}
+                  {(p.photo_url || p.photo) ? <img src={p.photo_url || p.photo} className="w-full h-full object-cover" alt="" loading="lazy" /> : (p.gender === 'male' ? '👨' : '👩')}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="font-medium text-gray-700 text-sm truncate">{p.full_name}</div>

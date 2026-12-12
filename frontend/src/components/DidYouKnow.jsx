@@ -89,7 +89,7 @@ export default function DidYouKnow({ className = '' }) {
         <button
           onClick={load}
           disabled={loading}
-          title="Yangi fakt"
+          aria-label="Yangi fakt" title="Yangi fakt"
           style={{
             flexShrink: 0, width: 30, height: 30, borderRadius: 8,
             background: isDark ? '#312e81' : '#dbeafe',

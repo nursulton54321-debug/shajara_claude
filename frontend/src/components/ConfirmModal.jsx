@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import useThemeStore from '../store/themeStore'
+import { useModalA11y } from '../hooks/useModalA11y'
 
 export default function ConfirmModal({
   open,
@@ -22,12 +23,18 @@ export default function ConfirmModal({
     return () => document.removeEventListener('keydown', handler)
   }, [open, onCancel])
 
+  // Escape bilan yopiladi, Tab oyna ichida qoladi (hooks/useModalA11y.js).
+  // Hook `return null` dan OLDIN chaqirilishi shart — aks holda React
+  // "hooks soni o'zgardi" deb yiqiladi.
+  const oynaAtr = useModalA11y(open, onCancel, title || 'Tasdiqlash')
+
   if (!open) return null
 
   const bg  = isDark ? '#1e293b' : '#ffffff'
   const brd = isDark ? '#334155' : '#f1f5f9'
   const txt = isDark ? '#f1f5f9' : '#0f172a'
   const mut = isDark ? '#94a3b8' : '#64748b'
+
 
   return (
     <div
@@ -40,7 +47,7 @@ export default function ConfirmModal({
         padding: 16,
         animation: 'confirmFadeIn 0.15s ease',
       }}>
-      <div
+      <div {...oynaAtr}
         onClick={e => e.stopPropagation()}
         style={{
           background: bg, borderRadius: 24, width: '100%', maxWidth: 400,

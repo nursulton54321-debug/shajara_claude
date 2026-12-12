@@ -311,3 +311,65 @@ test('Takror shaxs saqlashdan oldin ogohlantiradi', async ({ page }) => {
   // Va saqlash hali ketmagan bo'lishi kerak
   expect(saqlandi, 'ogohlantirish saqlashni to\'xtatsin').toBe(false)
 })
+
+// ── Oynalarda klaviatura ─────────────────────────────────────────
+//
+// Oynalar oddiy div bilan chizilgan: Escape ishlamasdi, Tab fokusni
+// oyna ortidagi sahifaga olib chiqib ketardi, yopilgach fokus
+// qayerda qolgani noma'lum edi. hooks/useModalA11y.js shuni hal
+// qiladi — bu test haqiqatan ishlashini tekshiradi.
+test('Oyna klaviatura bilan boshqariladi', async ({ page }) => {
+  const sessiya = await kirish()
+  await page.addInitScript(([s]) => {
+    localStorage.setItem('refresh', s.refresh)
+    localStorage.setItem('auth', JSON.stringify({
+      state: { user: s.user, token: s.access }, version: 0,
+    }))
+    sessionStorage.setItem('pin_expires_at', String(Date.now() + 36e5))
+    localStorage.setItem('onboarding_done', '1')
+  }, [sessiya])
+
+  const xatolar = []
+  page.on('console', m => {
+    if (m.type() === 'error' && !shovqinmi(m.text())) xatolar.push(m.text())
+  })
+  page.on('pageerror', e => xatolar.push(`pageerror: ${e.message}`))
+
+  await page.goto('/tree', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('body')).toContainText(/Shajara daraxti/i, { timeout: 20000 })
+
+  const oyna = page.locator('[role="dialog"]')
+
+  // ── Qidiruv oynasi ──
+  await expect(oyna).toHaveCount(0)          // yopiq holda oyna yo'q
+  await page.keyboard.press('Control+k')
+  await expect(oyna).toHaveCount(1)
+  await expect(oyna).toHaveAttribute('aria-modal', 'true')
+  await expect(oyna).toHaveAttribute('aria-label', /qidiruv/i)
+
+  // Qidiruv o'z kiritmasini fokuslaydi — hook uni tortib olmasligi kerak
+  const fokusTeg = await page.evaluate(() => document.activeElement?.tagName)
+  expect(fokusTeg, 'qidiruv kiritmasi fokusda qolsin').toBe('INPUT')
+
+  // Tab bosilganda fokus oyna ichida qolishi kerak
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab')
+    const ichidami = await page.evaluate(() =>
+      !!document.querySelector('[role="dialog"]')?.contains(document.activeElement))
+    expect(ichidami, `${i + 1}-Tab dan keyin fokus oyna ichida bo'lsin`).toBe(true)
+  }
+
+  // Escape yopadi
+  await page.keyboard.press('Escape')
+  await expect(oyna).toHaveCount(0)
+
+  // ── Shaxs oynasi ──
+  await page.locator('.react-flow__node').first().click()
+  await expect(oyna).toHaveCount(1, { timeout: 15000 })
+  await expect(oyna).toHaveAttribute('aria-label', /ma'lumot/i)
+
+  await page.keyboard.press('Escape')
+  await expect(oyna).toHaveCount(0)
+
+  expect(xatolar, 'oynalarda konsol xatosi').toEqual([])
+})

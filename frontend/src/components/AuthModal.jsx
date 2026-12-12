@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import useAuthStore from '../store/authStore'
 import useThemeStore from '../store/themeStore'
 import api from '../api/axios'
+import { useModalA11y } from '../hooks/useModalA11y'
 
 function newCaptcha() {
   const ops = ['+', '-', '×']
@@ -160,6 +161,9 @@ export default function AuthModal({ onClose }) {
 
   const isRegister = tab === 'register'
 
+  // Escape bilan yopiladi, Tab oyna ichida qoladi (hooks/useModalA11y.js)
+  const oynaAtr = useModalA11y(true, onClose, 'Tizimga kirish')
+
   return (
     <div
       onClick={e => e.target === e.currentTarget && onClose()}
@@ -170,7 +174,7 @@ export default function AuthModal({ onClose }) {
         padding: 16, animation: 'confirmFadeIn 0.2s ease',
       }}
     >
-      <div style={{
+      <div {...oynaAtr} style={{
         width: '100%', maxWidth: 420,
         background: bg, borderRadius: 22,
         border: `1.5px solid ${brd}`,

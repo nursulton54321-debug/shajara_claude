@@ -671,7 +671,7 @@ function TreeFlow({ rawPersons, stats }) {
           <div style={{ display:'flex', gap:4 }}>
             <button onClick={handleExport} disabled={exporting}
               className="png-export-btn"
-              title="PNG sifatida yuklab olish"
+              aria-label="PNG sifatida yuklab olish" title="PNG sifatida yuklab olish"
               style={{ display:'flex', alignItems:'center', gap:4, padding:'6px 11px',
                 borderRadius:10, fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, cursor:'pointer', border:'none',
                 background: exporting ? (isDark?'#1e293b':'#e2e8f0') : 'linear-gradient(135deg,#3b82f6,#6366f1)',
@@ -680,7 +680,7 @@ function TreeFlow({ rawPersons, stats }) {
               {exporting ? '⏳' : '📷'} <span className="hide-mobile">{exporting ? '...' : 'PNG'}</span>
             </button>
             <button onClick={handleExportPDF} disabled={exporting}
-              title="PDF sifatida yuklab olish"
+              aria-label="PDF sifatida yuklab olish" title="PDF sifatida yuklab olish"
               style={{ display:'flex', alignItems:'center', gap:4, padding:'6px 11px',
                 borderRadius:10, fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, cursor:'pointer', border:'none',
                 background: exporting ? (isDark?'#1e293b':'#e2e8f0') : 'linear-gradient(135deg,#ef4444,#dc2626)',

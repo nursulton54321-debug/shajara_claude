@@ -9,12 +9,14 @@ import { shaxslarniOl } from '../api/personsCache'
 import useThemeStore from '../store/themeStore'
 import PhotoOrIcon from './PhotoOrIcon'
 import { ageLabel } from '../utils/familyStats'
+import { useModalA11y } from '../hooks/useModalA11y'
 
 // ── Highlight matching text ─────────────────────────────────────
 function Highlight({ text, query }) {
   if (!query.trim()) return <span>{text}</span>
   const idx = text.toLowerCase().indexOf(query.toLowerCase())
   if (idx === -1) return <span>{text}</span>
+
   return (
     <span>
       {text.slice(0, idx)}
@@ -44,6 +46,10 @@ export default function GlobalSearch() {
   const { isDark } = useThemeStore()
   const navigate   = useNavigate()
   const inputRef   = useRef(null)
+
+  // Escape bilan yopiladi, Tab oyna ichida qoladi, yopilgach fokus
+  // ochgan joyga qaytadi (hooks/useModalA11y.js)
+  const oynaAtr = useModalA11y(open, () => setOpen(false), 'Shajara bo\'ylab qidiruv')
 
   // ── Ro'yxat qidiruv ochilganda yuklanadi ───────────────────────
   useEffect(() => {
@@ -134,7 +140,7 @@ export default function GlobalSearch() {
 
   return (
     <div style={overlay} onClick={() => setOpen(false)}>
-      <div style={modal} onClick={e => e.stopPropagation()}>
+      <div {...oynaAtr} style={modal} onClick={e => e.stopPropagation()}>
 
         {/* Search input */}
         <div style={{

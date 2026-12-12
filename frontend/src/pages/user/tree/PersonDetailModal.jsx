@@ -10,6 +10,7 @@ import AuthModal from '../../../components/AuthModal'
 import PhotoOrIcon from '../../../components/PhotoOrIcon'
 import { fmtDate as globalFmtDate } from '../../../utils/date'
 import { fmtDate, calcAge } from './treeConstants'
+import { useModalA11y } from '../../../hooks/useModalA11y'
 
 // ── PersonDetailModal ──────────────────────────────────────────
 export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocused }) {
@@ -32,6 +33,11 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
       .then(r => { setDetail(r.data); setLoading(false) })
       .catch(() => { setLoadErr(true); setLoading(false) })
   }, [personId])
+
+  // Escape bilan yopiladi, Tab oyna ichida qoladi, yopilgach fokus ochgan
+  // tugmaga qaytadi. `return null` dan OLDIN chaqirilishi shart.
+  const oynaAtr = useModalA11y(!!personId, onClose,
+    detail?.full_name ? `${detail.full_name} — ma'lumotlari` : 'Shaxs ma\'lumotlari')
 
   if (!personId) return null
 
@@ -185,6 +191,7 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
 
   const timelineEvents = buildTimeline(detail)
 
+
   return (
     <div
       style={{ position:'fixed', inset:0, zIndex:9999,
@@ -193,6 +200,7 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
       onClick={onClose}
     >
       <div
+        {...oynaAtr}
         onClick={e => e.stopPropagation()}
         style={{ background: isDark ? '#1e293b' : '#fff', borderRadius:28, width:'100%', maxWidth:480,
           maxHeight:'92vh', overflow:'hidden', display:'flex', flexDirection:'column',
@@ -674,7 +682,7 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                 onMouseLeave={e => e.currentTarget.style.opacity='1'}>
                 ✏️ Tahrirlash
               </button>
-              <button onClick={onClose} style={{
+              <button aria-label="Oynani yopish" onClick={onClose} style={{
                 padding:'10px 14px', borderRadius:13,
                 border: isDark ? '1.5px solid #334155' : '1.5px solid #e2e8f0',
                 background: isDark ? '#0f172a' : 'white',

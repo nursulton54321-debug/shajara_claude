@@ -5,6 +5,7 @@ import useThemeStore from '../../store/themeStore'
 import toast from 'react-hot-toast'
 import { fmtDate } from '../../utils/date'
 import PhotoOrIcon from '../../components/PhotoOrIcon'
+import { useModalA11y } from '../../hooks/useModalA11y'
 
 const TYPE_OPTIONS = [
   { value: 'birthday',     label: "Tug'ilgan kun",         icon: '🎂', color: '#10b981' },
@@ -47,10 +48,13 @@ function ReminderModal({ onClose, onSave, persons, initial, isDark }) {
   const txt2   = isDark ? '#94a3b8' : '#64748b'
   const inputBg= isDark ? '#0f172a' : '#f8fafc'
 
+  // Escape bilan yopiladi, Tab oyna ichida qoladi (hooks/useModalA11y.js)
+  const oynaAtr = useModalA11y(true, onClose, initial ? 'Eslatmani tahrirlash' : 'Yangi eslatma')
+
   return (
     <div style={{ position:'fixed', inset:0, zIndex:50, display:'flex', alignItems:'center',
       justifyContent:'center', padding:16, background:'rgba(0,0,0,0.55)', backdropFilter:'blur(6px)' }}>
-      <div style={{ background:bg, borderRadius:20, width:'100%', maxWidth:440,
+      <div {...oynaAtr} style={{ background:bg, borderRadius:20, width:'100%', maxWidth:440,
         boxShadow:'0 24px 60px rgba(0,0,0,0.35)', overflow:'hidden',
         animation:'scaleIn 0.22s cubic-bezier(0.34,1.56,0.64,1) both' }}>
 
@@ -65,7 +69,7 @@ function ReminderModal({ onClose, onSave, persons, initial, isDark }) {
               Muhim sanani belgilang
             </div>
           </div>
-          <button onClick={onClose} style={{ width:32, height:32, borderRadius:'50%', border:'none',
+          <button aria-label="Oynani yopish" onClick={onClose} style={{ width:32, height:32, borderRadius:'50%', border:'none',
             background:'rgba(255,255,255,0.15)', color:'white', cursor:'pointer', fontSize:'calc(16px * var(--fs, 1))',
             display:'flex', alignItems:'center', justifyContent:'center' }}>✕</button>
         </div>
@@ -473,7 +477,7 @@ export default function AdminReminders() {
                     display:'flex', alignItems:'center', justifyContent:'center', gap:5 }}>
                     🔍 Filtrlash
                   </button>
-                  <button onClick={resetFilters} style={{ padding:'9px 13px', borderRadius:10,
+                  <button aria-label="Filtrlarni tozalash" onClick={resetFilters} style={{ padding:'9px 13px', borderRadius:10,
                     border:`1.5px solid ${brd}`, background:'transparent', color:txt2,
                     fontWeight:700, fontSize:'calc(12px * var(--fs, 1))', cursor:'pointer' }}>
                     🔄

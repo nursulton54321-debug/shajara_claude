@@ -6,6 +6,7 @@ import useThemeStore from '../../store/themeStore'
 import useAuthStore from '../../store/authStore'
 import { getRoles, listUsers, updateUserRole, deleteUser, updateUser } from '../../api/users'
 import { useBreakpoints } from '../../hooks/useMediaQuery'
+import { useModalA11y } from '../../hooks/useModalA11y'
 
 /* Rol ko'rinishi — butun sahifada bir xil */
 const ROLE_STYLE = {
@@ -66,6 +67,9 @@ function AddUserModal({ onClose, onAdded, isDark, roles }) {
     fontSize:'calc(13px * var(--fs, 1))', fontWeight:500, outline:'none', boxSizing:'border-box',
   }
 
+  // Escape bilan yopiladi, Tab oyna ichida qoladi (hooks/useModalA11y.js)
+  const oynaAtr = useModalA11y(true, onClose, 'Yangi foydalanuvchi')
+
   return (
     <div onClick={e => e.target===e.currentTarget && onClose()} style={{
       position:'fixed', inset:0, zIndex:99999,
@@ -73,7 +77,7 @@ function AddUserModal({ onClose, onAdded, isDark, roles }) {
       display:'flex', alignItems:'center', justifyContent:'center', padding:16,
       overflowY:'auto',
     }}>
-      <div style={{
+      <div {...oynaAtr} style={{
         width:'100%', maxWidth:440, background:bg, borderRadius:22,
         border:`1.5px solid ${brd}`, padding:'28px 28px 24px',
         boxShadow: isDark
@@ -95,7 +99,7 @@ function AddUserModal({ onClose, onAdded, isDark, roles }) {
               <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', color:muted }}>Admin tomonidan qo'shiladi</div>
             </div>
           </div>
-          <button onClick={onClose} style={{
+          <button aria-label="Oynani yopish" onClick={onClose} style={{
             width:30, height:30, borderRadius:8, border:'none', cursor:'pointer',
             background: isDark?'#334155':'#f1f5f9', color:muted, fontSize:'calc(16px * var(--fs, 1))',
           }}>×</button>
@@ -227,13 +231,16 @@ function EditUserModal({ user, onClose, onSaved, isDark }) {
   }
   const lab = { fontSize:'calc(11.5px * var(--fs, 1))', fontWeight:700, color:muted, marginBottom:5 }
 
+  // Escape bilan yopiladi, Tab oyna ichida qoladi (hooks/useModalA11y.js)
+  const oynaAtr = useModalA11y(true, onClose, 'Foydalanuvchini tahrirlash')
+
   return (
     <div onClick={e => e.target===e.currentTarget && onClose()} style={{
       position:'fixed', inset:0, zIndex:99999,
       background:'rgba(0,0,0,0.55)', backdropFilter:'blur(8px)',
       display:'flex', alignItems:'center', justifyContent:'center', padding:16, overflowY:'auto',
     }}>
-      <div style={{
+      <div {...oynaAtr} style={{
         width:'100%', maxWidth:440, background:bg, borderRadius:22,
         border:`1.5px solid ${brd}`, padding:'28px 28px 24px',
       }}>
@@ -254,7 +261,7 @@ function EditUserModal({ user, onClose, onSaved, isDark }) {
               </div>
             </div>
           </div>
-          <button onClick={onClose} style={{
+          <button aria-label="Oynani yopish" onClick={onClose} style={{
             width:30, height:30, borderRadius:8, border:'none', cursor:'pointer',
             background: isDark?'#334155':'#f1f5f9', color:muted, fontSize:'calc(16px * var(--fs, 1))',
           }}>×</button>

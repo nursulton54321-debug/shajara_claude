@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import api from '../../api/axios'
 import logger from '../../utils/logger'
+import { useModalA11y } from '../../hooks/useModalA11y'
 
 // ── Config ────────────────────────────────────────────────────────
 const ACTION_META = {
@@ -34,22 +35,26 @@ function ActionBadge({ action }) {
 }
 
 function ChangesModal({ log, onClose }) {
+  // `return null` dan oldin — React hooks qoidasi
+  const oynaAtr = useModalA11y(!!log, onClose, 'O\'zgarishlar tafsiloti')
+
   if (!log) return null
   const changes = log.changes || {}
   const keys = Object.keys(changes)
+
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center"
       style={{ background: 'rgba(0,0,0,0.55)' }}
       onClick={onClose}>
-      <div className="admin-card p-6 w-full max-w-lg mx-4"
+      <div {...oynaAtr} className="admin-card p-6 w-full max-w-lg mx-4"
         style={{ maxHeight: '80vh', overflow: 'auto' }}
         onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-bold text-base" style={{ color: 'var(--text-primary)' }}>
             🔍 O'zgarishlar — <span style={{ color: '#6366f1' }}>{log.object_repr || '—'}</span>
           </h3>
-          <button onClick={onClose}
+          <button aria-label="Oynani yopish" onClick={onClose}
             style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 'calc(20px * var(--fs, 1))', color: '#6b7280' }}>
             ✕
           </button>
