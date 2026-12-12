@@ -6,6 +6,7 @@
 // xatoni tutadi: har bir sahifa chizilishi va konsolda xato
 // qolmasligi kerak.
 import { test, expect, request as apiRequest } from '@playwright/test'
+import zlib from 'node:zlib'
 
 const API  = process.env.E2E_API  || 'http://127.0.0.1:8000'
 const USER = process.env.E2E_USER || 'ci_bot'
@@ -156,4 +157,104 @@ test('Qidiruv ro\'yxati faqat ochilganda yuklanadi', async ({ page }) => {
   // Haqiqatan qidiradimi
   await page.keyboard.type('Sinovov')
   await expect(page.locator('body')).toContainText(/Sinovov/i, { timeout: 10000 })
+})
+
+// ── Rasm yuborishdan oldin kichrayadimi ─────────────────────────
+//
+// Backend rasmni baribir 800x800 WebP ga keltiradi, LEKIN faylni
+// to'liq qabul qilib bo'lgandan keyin. Ya'ni telefondagi 5 MB lik
+// surat butunlay serverga chiqib ketardi. Bu test o'sha holat
+// qaytib kelmasligi uchun: so'rov hajmi haqiqatan o'lchanadi.
+
+/** Siqilmaydigan katta PNG — fixture faylni repoga qo'ymaslik uchun. */
+function kattaPng(tomon = 1200) {
+
+  const jadval = []
+  for (let n = 0; n < 256; n++) {
+    let c = n
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1)
+    jadval[n] = c >>> 0
+  }
+  const crc = (buf) => {
+    let c = 0xFFFFFFFF
+    for (const b of buf) c = jadval[(c ^ b) & 0xFF] ^ (c >>> 8)
+    return (c ^ 0xFFFFFFFF) >>> 0
+  }
+  const bolak = (nom, data) => {
+    const uzunlik = Buffer.alloc(4); uzunlik.writeUInt32BE(data.length)
+    const tana = Buffer.concat([Buffer.from(nom, 'ascii'), data])
+    const c = Buffer.alloc(4); c.writeUInt32BE(crc(tana))
+    return Buffer.concat([uzunlik, tana, c])
+  }
+  const ihdr = Buffer.alloc(13)
+  ihdr.writeUInt32BE(tomon, 0); ihdr.writeUInt32BE(tomon, 4)
+  ihdr[8] = 8; ihdr[9] = 2   // 8 bit, RGB
+
+  // Tasodifiy piksellar — siqilib ketmasin, hajm haqiqiy bo'lsin
+  const xom = Buffer.alloc(tomon * (1 + tomon * 3))
+  for (let y = 0; y < tomon; y++) {
+    const boshi = y * (1 + tomon * 3)
+    xom[boshi] = 0
+    for (let i = 1; i <= tomon * 3; i++) xom[boshi + i] = (Math.random() * 256) | 0
+  }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
+    bolak('IHDR', ihdr),
+    bolak('IDAT', zlib.deflateSync(xom, { level: 1 })),
+    bolak('IEND', Buffer.alloc(0)),
+  ])
+}
+
+test('Rasm serverga kichraytirilib yuboriladi', async ({ page }) => {
+  const sessiya = await kirish()
+  await page.addInitScript(([s]) => {
+    localStorage.setItem('refresh', s.refresh)
+    localStorage.setItem('auth', JSON.stringify({
+      state: { user: s.user, token: s.access }, version: 0,
+    }))
+    sessionStorage.setItem('pin_expires_at', String(Date.now() + 36e5))
+    localStorage.setItem('onboarding_done', '1')
+  }, [sessiya])
+
+  const png = kattaPng(1200)
+  expect(png.length, 'sinov rasmi haqiqatan katta bo\'lsin').toBeGreaterThan(3 * 1024 * 1024)
+
+  // Playwright multipart tanasini ko'rsatmaydi (postDataBuffer null,
+  // requestBodySize 0), shuning uchun ilova FormData'ga qo'ygan
+  // faylning aynan o'zini o'lchaymiz — bu yuboriladigan bayt.
+  await page.addInitScript(() => {
+    window.__qoyilganFayllar = []
+    const asl = FormData.prototype.append
+    FormData.prototype.append = function (nom, qiymat, ...qolgan) {
+      if (qiymat && typeof qiymat === 'object' && typeof qiymat.size === 'number') {
+        window.__qoyilganFayllar.push({ nom, hajm: qiymat.size, turi: qiymat.type })
+      }
+      return asl.call(this, nom, qiymat, ...qolgan)
+    }
+  })
+
+  await page.goto('/persons/add', { waitUntil: 'domcontentloaded' })
+  await page.getByPlaceholder('Dilmonov').fill('Rasmli')
+  await page.getByPlaceholder('Nursulton').fill('Sinov')
+  await page.getByPlaceholder('1', { exact: true }).fill('1')   // nechanchi farzand
+  await page.getByText(/Erkak/).first().click()                 // jins majburiy
+  await page.locator('#photo-input').setInputFiles({
+    name: 'katta.png', mimeType: 'image/png', buffer: png,
+  })
+  // Kichraytirish tugashini kutamiz
+  await page.waitForTimeout(3000)
+  await page.getByRole('button', { name: /Saqlash/ }).first().click()
+
+  const oqim = () => page.evaluate(
+    () => (window.__qoyilganFayllar || []).find(f => f.nom === 'photo') || null)
+
+  await expect.poll(oqim, { timeout: 30000 }).not.toBeNull()
+  const rasm = await oqim()
+
+  // 4 MB lik PNG o'rniga 800x800 WebP ketishi kerak
+  expect(rasm.turi).toBe('image/webp')
+  expect(rasm.hajm, `yuborilgan: ${rasm.hajm} bayt, asli: ${png.length} bayt`)
+    .toBeLessThan(500 * 1024)
+  expect(rasm.hajm).toBeGreaterThan(5 * 1024)   // rasm umuman ketmay qolmasin
+  console.log(`rasm: ${png.length} bayt -> ${rasm.hajm} bayt`)
 })

@@ -10,6 +10,7 @@ import ConfirmModal from '../../components/ConfirmModal'
 import AuthModal from '../../components/AuthModal'
 import { avatarChoices, personIcon } from '../../utils/avatar'
 import LifeEventsEditor from '../../components/LifeEventsEditor'
+import { kichraytir } from '../../utils/resizeImage'
 
 // ── O'zbek viloyatlari va shaharlari ─────────────────────────────
 const PLACES = [
@@ -219,13 +220,14 @@ export default function PersonFormPage() {
     }
   }, [id])
 
-  const handlePhoto = (file) => {
-    if (file && file.type.startsWith('image/')) {
-      setPhoto(file)
-      setPhotoPreview(URL.createObjectURL(file))
-      setPhotoBroken(false)
-      setPhotoCleared(false)
-    }
+  const handlePhoto = async (file) => {
+    if (!file || !file.type.startsWith('image/')) return
+    // Ko'rinish darhol chiqsin — kichraytirish fonda ketaveradi
+    setPhotoPreview(URL.createObjectURL(file))
+    setPhotoBroken(false)
+    setPhotoCleared(false)
+    // Serverga 5 MB emas, ~50 KB ketsin (izohi utils/resizeImage.js da)
+    setPhoto(await kichraytir(file))
   }
 
   // ── 16. OCR: Backend Gemini Vision yoki Tesseract.js fallback ──
