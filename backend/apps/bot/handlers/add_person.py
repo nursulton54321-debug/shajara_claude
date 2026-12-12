@@ -421,9 +421,10 @@ async def got_birth_date(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if not d:
             await update.message.reply_text("⚠️ Format noto'g'ri. KK.OO.YYYY shaklida kiriting:")
             return S_BIRTH_DATE
-        from django.utils import timezone
-        if d > timezone.now().date():
-            await update.message.reply_text("⚠️ Kelajak sana kiritib bo'lmaydi.")
+        from apps.persons.sanalar import sana_xatolari
+        xatolar = sana_xatolari(d, None)
+        if 'birth_date' in xatolar:
+            await update.message.reply_text(f"⚠️ {xatolar['birth_date']}")
             return S_BIRTH_DATE
         _d(context)['birth_date']     = d.strftime('%d.%m.%Y')
         _d(context)['birth_date_iso'] = d.isoformat()
@@ -488,9 +489,17 @@ async def got_death_date(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if not d:
             await update.message.reply_text("⚠️ Format noto'g'ri. KK.OO.YYYY shaklida kiriting:")
             return S_DEATH_DATE
+        # Qoidalar apps/persons/sanalar.py da — veb bilan bir xil.
+        # Ilgari shu yerda `<=` turardi: bir kunda tug'ilib vafot
+        # etgan chaqaloqni yozib bo'lmasdi. Kelajakdagi vafot
+        # sanasi esa tekshirilmasdi.
+        from datetime import date as _date
+        from apps.persons.sanalar import sana_xatolari
         bd = _d(context).get('birth_date_iso')
-        if bd and d.isoformat() <= bd:
-            await update.message.reply_text("⚠️ Vafot sanasi tug'ilgan sanadan keyin bo'lishi kerak.")
+        xatolar = sana_xatolari(
+            _date.fromisoformat(bd) if bd else None, d)
+        if 'death_date' in xatolar:
+            await update.message.reply_text(f"⚠️ {xatolar['death_date']}")
             return S_DEATH_DATE
         _d(context)['death_date']     = d.strftime('%d.%m.%Y')
         _d(context)['death_date_iso'] = d.isoformat()

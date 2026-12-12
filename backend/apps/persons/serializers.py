@@ -161,8 +161,17 @@ class PersonSerializer(serializers.ModelSerializer):
 
     def validate(self, data):
         from apps.persons.services import gender_change_error, is_descendant
+        from apps.persons.sanalar import sana_xatolari
         inst   = self.instance
         errors = {}
+
+        # Sana qoidalari ilgari faqat botda bor edi — API kelajakda
+        # tug'ilgan yoki tug'ilishidan oldin vafot etgan odamni
+        # bemalol saqlardi ('age': -64).
+        # Tahrirlashda faqat bitta sana kelsa, ikkinchisi bazadan.
+        tugilgan = data.get('birth_date', getattr(inst, 'birth_date', None))
+        vafot    = data.get('death_date', getattr(inst, 'death_date', None))
+        errors.update(sana_xatolari(tugilgan, vafot))
         father = data.get('father')
         mother = data.get('mother')
         if father and father.gender != 'male':

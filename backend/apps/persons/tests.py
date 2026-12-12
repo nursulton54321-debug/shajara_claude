@@ -1259,3 +1259,94 @@ class YoshHisobiTests(TestCase):
             birth_date=date(1930, 1, 1), death_date=date(2000, 1, 1),
         )
         self.assertEqual(p.age, 70)
+
+
+class SanaQoidalariTests(TestCase):
+    """
+    Sana qoidalari: ilgari faqat botning suhbat oqimida bor edi,
+    API da umuman yo'q edi. Veb orqali kelajakda tug'ilgan yoki
+    tug'ilishidan oldin vafot etgan odam saqlanardi — `age` manfiy
+    chiqardi ("-64 yosh").
+    """
+
+    def test_kelajakdagi_tugilgan_sana_rad_etiladi(self):
+        from datetime import date
+        from apps.persons.sanalar import sana_xatolari
+        x = sana_xatolari(date(2090, 1, 1), None, bugun=date(2026, 6, 15))
+        self.assertIn('birth_date', x)
+
+    def test_kelajakdagi_vafot_sanasi_rad_etiladi(self):
+        from datetime import date
+        from apps.persons.sanalar import sana_xatolari
+        x = sana_xatolari(date(1990, 1, 1), date(2090, 1, 1), bugun=date(2026, 6, 15))
+        self.assertIn('death_date', x)
+
+    def test_tugilishidan_oldin_vafot_rad_etiladi(self):
+        from datetime import date
+        from apps.persons.sanalar import sana_xatolari
+        x = sana_xatolari(date(1990, 1, 1), date(1950, 1, 1), bugun=date(2026, 6, 15))
+        self.assertIn('death_date', x)
+
+    def test_bir_kunda_tugilib_vafot_etish_mumkin(self):
+        """
+        Chaqaloq o'lishi — bo'ladigan holat. Botda `<=` turgani
+        uchun bunday yozuvni kiritib bo'lmasdi.
+        """
+        from datetime import date
+        from apps.persons.sanalar import sana_xatolari
+        x = sana_xatolari(date(1950, 3, 2), date(1950, 3, 2), bugun=date(2026, 6, 15))
+        self.assertEqual(x, {})
+
+    def test_togri_sanalar_otadi(self):
+        from datetime import date
+        from apps.persons.sanalar import sana_xatolari
+        self.assertEqual(
+            sana_xatolari(date(1930, 1, 1), date(2000, 5, 6), bugun=date(2026, 6, 15)), {})
+        self.assertEqual(sana_xatolari(None, None, bugun=date(2026, 6, 15)), {})
+        self.assertEqual(sana_xatolari(date(1930, 1, 1), None, bugun=date(2026, 6, 15)), {})
+
+    def test_bugun_tugilgan_chaqaloq_otadi(self):
+        from datetime import date
+        from apps.persons.sanalar import sana_xatolari
+        bugun = date(2026, 6, 15)
+        self.assertEqual(sana_xatolari(bugun, None, bugun=bugun), {})
+
+
+class SanaSerializerTests(TestCase):
+    """Qoida serializer orqali ham ishlashi kerak — API ning o'zi."""
+
+    def _serializer(self, **q):
+        from apps.persons.serializers import PersonSerializer
+        asos = {'first_name': 'Sinov', 'last_name': 'Sanaev',
+                'gender': 'male', 'child_number': 1}
+        asos.update(q)
+        return PersonSerializer(data=asos)
+
+    def test_api_kelajak_sanani_qabul_qilmaydi(self):
+        s = self._serializer(birth_date='2090-01-01')
+        self.assertFalse(s.is_valid(), 'kelajak sana rad etilishi kerak')
+        self.assertIn('birth_date', s.errors)
+
+    def test_api_teskari_sanalarni_qabul_qilmaydi(self):
+        s = self._serializer(birth_date='1990-01-01', death_date='1950-01-01')
+        self.assertFalse(s.is_valid())
+        self.assertIn('death_date', s.errors)
+
+    def test_api_togri_sanalarni_qabul_qiladi(self):
+        s = self._serializer(birth_date='1930-01-01', death_date='2000-01-01')
+        self.assertTrue(s.is_valid(), s.errors)
+
+    def test_tahrirlashda_bazadagi_ikkinchi_sana_hisobga_olinadi(self):
+        """
+        Faqat vafot sanasi yuborilsa, tug'ilgan sana bazadan
+        olinishi kerak — aks holda tekshiruv chetlab o'tiladi.
+        """
+        from apps.persons.models import Person
+        from apps.persons.serializers import PersonSerializer
+        from datetime import date
+
+        p = Person.objects.create(first_name='Bor', last_name='Odam',
+                                  gender='male', birth_date=date(1990, 1, 1))
+        s = PersonSerializer(p, data={'death_date': '1950-01-01'}, partial=True)
+        self.assertFalse(s.is_valid(), 'tug\'ilgan sana bazadan olinishi kerak')
+        self.assertIn('death_date', s.errors)
