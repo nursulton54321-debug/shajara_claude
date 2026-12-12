@@ -1,77 +1,108 @@
 """
-APScheduler — kunlik tug'ilgan kun eslatmalari.
-Har kuni soat 09:00 da ishga tushadi va Telegram orqali xabar yuboradi.
+Kunlik eslatma jadvali.
+
+Nima o'zgardi va nega:
+
+  - Ilgari `AsyncIOScheduler` ishlatilgan va `start_scheduler(bot)`
+    faqat `run_polling()` ichidan chaqirilgan. Prod webhook orqali
+    ishlaydi, ya'ni o'sha yo'lga kirmaydi — kunlik eslatma prodda
+    bir marta ham yuborilmagan. Endi scheduler Django
+    `AppConfig.ready()` dan ko'tariladi, demak har server
+    jarayonida ishlaydi.
+
+  - `BackgroundScheduler` (thread) tanlandi, `AsyncIOScheduler`
+    emas: gunicorn jarayonida doimiy ishlaydigan event loop yo'q,
+    bor bo'lgani esa webhook'ga tegishli.
+
+  - Vaqt mintaqasi aniq ko'rsatiladi. Ilgari `CronTrigger(hour=9)`
+    deb yozilgan edi — Render UTC da ishlaydi, ya'ni soat 09:00
+    emas, Toshkent vaqti bilan 14:00 da yuborilgan bo'lardi.
+
+  - Server uxlab qolsa ham eslatma yetadi. Render bepul tarifida
+    kechasi hech kim turmaydi va 09:00 o'tib ketadi; cron o'tgan
+    vaqt uchun qayta ishlamaydi. Shuning uchun ko'tarilishda
+    tekshiramiz: bugun 09:00 o'tgan va yozuv yo'q bo'lsa — darhol
+    yuboriladi.
 """
 import logging
-from datetime import date
+import threading
 
-from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from apscheduler.triggers.cron import CronTrigger
+from django.conf import settings
+
+from apps.bot.eslatma import SOAT, DAQIQA, kunlik_eslatma_yubor, bugun_yuborilganmi
 
 logger = logging.getLogger(__name__)
 
+_scheduler = None
+_lock = threading.Lock()
 
-async def send_birthday_reminders(bot):
-    """Bugun tug'ilgan kunlari bo'lgan shaxslar haqida bot foydalanuvchilarini xabardor qiladi."""
+
+def _ishla():
+    """Scheduler chaqiradigan ish — xatosi butun jarayonni buzmasin."""
     try:
-        import django
-        from asgiref.sync import sync_to_async
-        from django.db.models import Q
-        from apps.persons.models import Person
-        from apps.bot.models import TelegramUser
-
-        today = date.today()
-
-        @sync_to_async
-        def get_birthdays():
-            return list(
-                Person.objects.filter(
-                    birth_date__month=today.month,
-                    birth_date__day=today.day,
-                ).values('id', 'first_name', 'last_name', 'birth_date', 'tree__owner')
-            )
-
-        @sync_to_async
-        def get_active_users():
-            return list(TelegramUser.objects.filter(is_active=True).values('telegram_id', 'user'))
-
-        birthdays = await get_birthdays()
-        if not birthdays:
-            return
-
-        tg_users = await get_active_users()
-        if not tg_users:
-            return
-
-        for tg_user in tg_users:
-            lines = []
-            for b in birthdays:
-                age = today.year - b['birth_date'].year
-                name = f"{b['first_name']} {b['last_name'] or ''}".strip()
-                lines.append(f"🎂 {name} — {age} yosh!")
-
-            if lines:
-                text = "🎉 Bugungi tug'ilgan kunlar:\n\n" + "\n".join(lines)
-                try:
-                    await bot.send_message(chat_id=tg_user['telegram_id'], text=text)
-                except Exception as e:
-                    logger.warning("Xabar yuborib bo'lmadi %s: %s", tg_user['telegram_id'], e)
-
-        logger.info("Birthday reminders yuborildi: %d ta", len(birthdays))
+        kunlik_eslatma_yubor()
     except Exception as e:
-        logger.error("Birthday reminders xatosi: %s", e)
+        logger.error("[Scheduler] kunlik eslatma xatosi: %s", e, exc_info=True)
 
 
-def start_scheduler(bot):
-    """Botga scheduler ulaydi — har kuni 09:00 da birthday reminder yuboradi."""
-    scheduler = AsyncIOScheduler()
-    scheduler.add_job(
-        send_birthday_reminders,
-        trigger=CronTrigger(hour=9, minute=0),
-        args=[bot],
-        id='birthday_reminders',
-        replace_existing=True,
-    )
-    scheduler.start()
-    logger.info("APScheduler ishga tushdi — har kuni 09:00 da birthday reminder.")
-    return scheduler
+def _otgan_kunni_qoplash():
+    """
+    Server 09:00 da uxlab qolgan bo'lsa, uyg'onganda yuboradi.
+
+    Fon threadda: `ready()` ni ushlab turmasligi kerak, aks holda
+    sayt ko'tarilishi kechikadi.
+    """
+    def ish():
+        try:
+            from django.utils import timezone
+            hozir = timezone.localtime()
+            if (hozir.hour, hozir.minute) < (SOAT, DAQIQA):
+                return                      # vaqti hali kelmagan
+            if bugun_yuborilganmi():
+                return
+            logger.info("[Scheduler] %s uchun eslatma yuborilmagan — hozir yuboriladi",
+                        hozir.date())
+            _ishla()
+        except Exception as e:
+            logger.error("[Scheduler] qoplash xatosi: %s", e, exc_info=True)
+
+    threading.Thread(target=ish, daemon=True, name='eslatma-qoplash').start()
+
+
+def start_scheduler(bot=None, qoplash=True):
+    """
+    Kunlik eslatma jadvalini ishga tushiradi.
+
+    `bot` argumenti endi ishlatilmaydi — xabar yuborishda Telegram
+    klienti eslatma.py ichida tuziladi. Argument eski chaqiruv
+    (bot.py::_scheduler_post_init) buzilmasligi uchun qoldirilgan.
+
+    `qoplash=False` — o'tgan kunni qoplash threadini ishga
+    tushirmaydi. Testlarda shu kerak: thread test bazasiga tegib,
+    uni o'chirishga xalaqit beradi.
+    """
+    global _scheduler
+    with _lock:
+        if _scheduler is not None:
+            return _scheduler
+
+        from apscheduler.schedulers.background import BackgroundScheduler
+        from apscheduler.triggers.cron import CronTrigger
+
+        _scheduler = BackgroundScheduler(timezone=settings.TIME_ZONE)
+        _scheduler.add_job(
+            _ishla,
+            trigger=CronTrigger(hour=SOAT, minute=DAQIQA, timezone=settings.TIME_ZONE),
+            id='kunlik_eslatma',
+            replace_existing=True,
+            coalesce=True,            # bir necha o'tkazib yuborilgani bitta bo'lsin
+            max_instances=1,
+            misfire_grace_time=3600,  # bir soat kechikkani ham yuborilsin
+        )
+        _scheduler.start()
+        logger.info("[Scheduler] kunlik eslatma: har kuni %02d:%02d (%s)",
+                    SOAT, DAQIQA, settings.TIME_ZONE)
+
+    if qoplash:
+        _otgan_kunni_qoplash()
+    return _scheduler

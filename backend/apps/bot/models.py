@@ -143,3 +143,34 @@ class BotInvite(models.Model):
     def create_for(cls, tg_user, days=7):
         expires = timezone.now() + timezone.timedelta(days=days)
         return cls.objects.create(created_by=tg_user, expires_at=expires)
+
+
+class EslatmaYurishi(models.Model):
+    """
+    Kunlik eslatma qaysi kuni yuborilgani.
+
+    Ikki vazifasi bor:
+
+    1. Takrorni to'sadi. `sana` unique, shuning uchun
+       `get_or_create` bir kunda ikkinchi yuborishga yo'l qo'ymaydi —
+       server qayta ishga tushsa ham.
+
+    2. Uxlab qolgan serverni qutqaradi. Render bepul tarifida
+       server kechasi uxlaydi, ya'ni soat 09:00 da hech kim
+       turmaydi va cron o'tib ketadi. Shu yozuv bo'lmasa, server
+       uyg'onganda "bugun yuborilganmi?" degan savolga javob
+       yo'q edi. Endi bor: yo'q bo'lsa — darhol yuboriladi.
+    """
+    sana         = models.DateField(unique=True, verbose_name='Sana')
+    eslatma_soni = models.IntegerField(default=0, verbose_name='Eslatma soni')
+    yuborilgan   = models.IntegerField(default=0, verbose_name='Yuborilgan xabar')
+    xatolar      = models.IntegerField(default=0, verbose_name='Yuborilmagan')
+    vaqt         = models.DateTimeField(auto_now_add=True, verbose_name='Yuborilgan vaqt')
+
+    class Meta:
+        ordering = ['-sana']
+        verbose_name        = 'Kunlik eslatma yurishi'
+        verbose_name_plural = 'Kunlik eslatma yurishlari'
+
+    def __str__(self):
+        return f"{self.sana}: {self.eslatma_soni} eslatma, {self.yuborilgan} xabar"

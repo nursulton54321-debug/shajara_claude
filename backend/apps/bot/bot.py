@@ -50,8 +50,11 @@ logger = logging.getLogger(__name__)
 
 
 async def _scheduler_post_init(application):
+    # Scheduler endi AppConfig.ready() dan ko'tariladi (prodda ham
+    # ishlashi uchun). Bu yerda qoldirilgani — polling rejimida
+    # ham ishlashi uchun; ikkinchi marta chaqirilsa borini qaytaradi.
     from apps.bot.scheduler import start_scheduler
-    start_scheduler(application.bot)
+    start_scheduler()
 
 
 def build_app():
