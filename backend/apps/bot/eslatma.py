@@ -30,7 +30,13 @@ from django.utils import timezone
 logger = logging.getLogger(__name__)
 
 # Soat necha da yuboriladi (Asia/Tashkent — settings.TIME_ZONE)
-SOAT, DAQIQA = 9, 0
+SOAT, DAQIQA = 8, 0
+
+
+def _soni(items) -> int:
+    """Kunlik xabarga tushadigan eslatmalar soni."""
+    from apps.bot.kunlik_matn import ajrat
+    return sum(len(g) for g in ajrat(items))
 
 
 async def _yubor(bugun) -> tuple[int, int, int]:
@@ -40,18 +46,23 @@ async def _yubor(bugun) -> tuple[int, int, int]:
     """
     from telegram import Bot
     from apps.bot.models import TelegramUser
-    from apps.bot.handlers.menu import _format_reminders_text
+    from apps.bot.kunlik_matn import kunlik_matn
     from apps.persons.services import collect_reminders
 
     items = await collect_reminders('today', today=bugun)
-    if not items:
-        logger.info("[Eslatma] %s — bugun eslatma yo'q", bugun)
+
+    # Matn menyudagi ro'yxatdan boshqa: kunlik xabarda faqat
+    # tug'ilgan kun va vafot etgan kun qoladi (apps/bot/kunlik_matn.py).
+    # Bugun shu ikkisidan biri bo'lmasa — hech narsa yuborilmaydi.
+    matn = kunlik_matn(items, bugun)
+    if not matn:
+        logger.info("[Eslatma] %s — bugun tug'ilgan/vafot kuni yo'q", bugun)
         return 0, 0, 0
 
     token = getattr(settings, 'TELEGRAM_BOT_TOKEN', '')
     if not token:
         logger.warning("[Eslatma] TELEGRAM_BOT_TOKEN yo'q — yuborilmadi")
-        return len(items), 0, 0
+        return _soni(items), 0, 0
 
     # Faqat tasdiqlangan foydalanuvchilar (modelda is_active yo'q)
     kimga = [
@@ -61,9 +72,8 @@ async def _yubor(bugun) -> tuple[int, int, int]:
     ]
     if not kimga:
         logger.info("[Eslatma] tasdiqlangan foydalanuvchi yo'q")
-        return len(items), 0, 0
+        return _soni(items), 0, 0
 
-    matn = _format_reminders_text(items, 'today')
     bot  = Bot(token)
     yuborilgan = xatolar = 0
     for tg_id in kimga:
@@ -77,8 +87,8 @@ async def _yubor(bugun) -> tuple[int, int, int]:
             logger.warning("[Eslatma] %s ga yuborilmadi: %s", tg_id, e)
 
     logger.info("[Eslatma] %s — %d eslatma, %d xabar, %d xato",
-                bugun, len(items), yuborilgan, xatolar)
-    return len(items), yuborilgan, xatolar
+                bugun, _soni(items), yuborilgan, xatolar)
+    return _soni(items), yuborilgan, xatolar
 
 
 def kunlik_eslatma_yubor(bugun=None, majburan=False):

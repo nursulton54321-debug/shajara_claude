@@ -195,8 +195,11 @@ class EslatmaYuborishTests(TestCase):
 
         self.assertEqual(yuborilgan, 1)
         matn = yubor.call_args_list[0].kwargs['text']
-        self.assertIn('yosh bo\'lar edi', matn)
-        self.assertNotIn('yosh bo\'ladi', matn)
+        # Jumla shart maylda: "to'lar edi", "to'ldi" emas
+        self.assertIn("to'lar edi", matn)
+        self.assertNotIn("to'ldi", matn)
+        self.assertNotIn('tabriklaymiz', matn,
+                         'vafot etgan odamni tabriklab bo\'lmaydi')
 
     def test_bitta_odam_bloklagani_qolganini_to_xtatmaydi(self):
         from asgiref.sync import async_to_sync
@@ -259,7 +262,7 @@ class SchedulerTests(TestCase):
                              'mintaqa aniq ko\'rsatilishi kerak')
             self.assertEqual(str(s.timezone), 'Asia/Tashkent')
             maydon = {f.name: str(f) for f in ish.trigger.fields}
-            self.assertEqual(maydon['hour'], '9')
+            self.assertEqual(maydon['hour'], '8')
             self.assertEqual(maydon['minute'], '0')
         finally:
             if sch._scheduler:
@@ -688,3 +691,145 @@ class HaqiqiyAppUlanishiTests(TestCase):
         doimiylar = [h.name for h in suhbatlar if h.persistent]
         self.assertIn('add_person', doimiylar,
                       "add_person suhbati persistent=True bo'lishi kerak")
+
+
+class KunlikMatnTests(TestCase):
+    """
+    Kunlik xabar matni.
+
+    Uch holat bir-biriga aralashmasligi kerak: tirikka tabrik,
+    vafot etganning tug'ilgan kuniga xotira, vafot etgan kuniga
+    xotira. Vafot etgan odam haqida "35 yoshga to'ldi" deyish uni
+    tirikdek ko'rsatadi.
+    """
+
+    def _it(self, **q):
+        asos = {
+            'days_until': 0, 'type': 'birthday', 'icon': '🎂',
+            'person_id': 1, 'person_name': 'Sinovov Ali', 'gender': 'male',
+            'label': "Tug'ilgan kun", 'note': '', 'vafot_etgan': False,
+            'asl_sana': date(1991, 12, 13),
+        }
+        asos.update(q)
+        return asos
+
+    def test_tirikka_tabrik_va_yosh(self):
+        from apps.bot.kunlik_matn import kunlik_matn
+        m = kunlik_matn([self._it()], date(2026, 12, 13))
+        self.assertIn('35 yoshga', m)
+        self.assertIn("to'ldi", m)
+        self.assertIn('tabriklaymiz', m)
+        self.assertNotIn("to'lar edi", m)
+
+    def test_vafot_etganning_tugilgan_kuni_shart_maylda(self):
+        from apps.bot.kunlik_matn import kunlik_matn
+        m = kunlik_matn([self._it(
+            vafot_etgan=True, asl_sana=date(1932, 12, 13),
+            person_name='Nurimov Bobojon')], date(2026, 12, 13))
+        self.assertIn("94 yoshga", m)
+        self.assertIn("to'lar edi", m)
+        self.assertNotIn("to'ldi!", m)
+        self.assertNotIn('tabriklaymiz', m,
+                         'vafot etgan odamni tabriklab bo\'lmaydi')
+
+    def test_vafot_etgan_kuni_yillar_bilan(self):
+        from apps.bot.kunlik_matn import kunlik_matn
+        m = kunlik_matn([self._it(
+            type='death', vafot_etgan=True, asl_sana=date(2014, 12, 13),
+            gender='female', person_name='Nurimova Xolida')], date(2026, 12, 13))
+        self.assertIn('Vafotiga', m)
+        self.assertIn('12 yil', m)
+        self.assertNotIn('tabriklaymiz', m)
+
+    def test_faqat_tugilgan_va_vafot_kuni_qoladi(self):
+        """
+        To'y, maktab, ish, sayohat — menyudagi ro'yxatda ko'rinadi,
+        lekin har kuni ertalab hammaga yuborilmaydi.
+        """
+        from apps.bot.kunlik_matn import kunlik_matn, ajrat
+        boshqalar = [
+            self._it(type=t, person_name=f'Odam {t}')
+            for t in ('wedding', 'school_start', 'work_start', 'travel',
+                      'hajj', 'award', 'memorial', 'other')
+        ]
+        self.assertIsNone(kunlik_matn(boshqalar, date(2026, 12, 13)),
+                          'bu turlar kunlik xabarga tushmasligi kerak')
+        aralash = boshqalar + [self._it()]
+        self.assertEqual(sum(len(g) for g in ajrat(aralash)), 1)
+
+    def test_bugun_bolmagan_eslatma_tushmaydi(self):
+        from apps.bot.kunlik_matn import kunlik_matn
+        self.assertIsNone(kunlik_matn([self._it(days_until=3)], date(2026, 12, 13)))
+
+    def test_hech_narsa_yoq_bolsa_xabar_yoq(self):
+        """Har kuni "bugun hech kim yo'q" degan xabar bezdiradi."""
+        from apps.bot.kunlik_matn import kunlik_matn
+        self.assertIsNone(kunlik_matn([], date(2026, 12, 13)))
+
+    def test_sana_va_hafta_kuni_togri(self):
+        from apps.bot.kunlik_matn import sana_matni
+        self.assertEqual(sana_matni(date(2026, 12, 13)), '13-dekabr, yakshanba')
+        self.assertEqual(sana_matni(date(2026, 1, 1)), '1-yanvar, payshanba')
+        self.assertEqual(sana_matni(date(2026, 6, 15)), '15-iyun, dushanba')
+
+    def test_jins_belgisi(self):
+        from apps.bot.kunlik_matn import kunlik_matn
+        self.assertIn('👩', kunlik_matn([self._it(gender='female')], date(2026, 12, 13)))
+        self.assertIn('👨', kunlik_matn([self._it(gender='male')], date(2026, 12, 13)))
+
+    def test_asl_sana_yoq_bolsa_yiqilmaydi(self):
+        """Eski eslatmada maydon bo'lmasligi mumkin."""
+        from apps.bot.kunlik_matn import kunlik_matn
+        m = kunlik_matn([self._it(asl_sana=None)], date(2026, 12, 13))
+        self.assertIn('Sinovov Ali', m)
+        self.assertNotIn('None', m)
+
+    def test_html_teglari_yopiq(self):
+        """Telegram yopilmagan tegdan butun xabarni rad etadi."""
+        from apps.bot.kunlik_matn import kunlik_matn
+        m = kunlik_matn([
+            self._it(),
+            self._it(vafot_etgan=True, asl_sana=date(1932, 12, 13)),
+            self._it(type='death', vafot_etgan=True, asl_sana=date(2014, 12, 13)),
+        ], date(2026, 12, 13))
+        self.assertEqual(m.count('<b>'), m.count('</b>'))
+        self.assertEqual(m.count('<i>'), m.count('</i>'))
+
+    def test_uchta_guruh_birga_chiqadi(self):
+        from apps.bot.kunlik_matn import kunlik_matn
+        m = kunlik_matn([
+            self._it(person_name='Tirik Odam'),
+            self._it(person_name='Vafot Etgan', vafot_etgan=True,
+                     asl_sana=date(1932, 12, 13)),
+            self._it(person_name='Xotira Kuni', type='death', vafot_etgan=True,
+                     asl_sana=date(2014, 12, 13)),
+        ], date(2026, 12, 13))
+        self.assertIn("BUGUN TUG'ILGAN KUN", m)
+        self.assertIn("XOTIRA — tug'ilgan kuni", m)
+        self.assertIn('XOTIRA — vafot etgan kuni', m)
+
+
+class EslatmaVaqtiTests(TestCase):
+    """Xabar soat 08:00 da ketishi kerak."""
+
+    def test_soat_sakkiz(self):
+        from apps.bot.eslatma import SOAT, DAQIQA
+        self.assertEqual((SOAT, DAQIQA), (8, 0))
+
+    def test_jadval_sakkizga_qoyilgan(self):
+        import zoneinfo
+        import apps.bot.scheduler as sch
+        sch._scheduler = None
+        try:
+            with patch('apscheduler.schedulers.base.get_localzone',
+                       return_value=zoneinfo.ZoneInfo('UTC')):
+                s = sch.start_scheduler(qoplash=False)
+            ish = s.get_job('kunlik_eslatma')
+            maydon = {f.name: str(f) for f in ish.trigger.fields}
+            self.assertEqual(maydon['hour'], '8')
+            self.assertEqual(maydon['minute'], '0')
+            self.assertEqual(str(ish.trigger.timezone), 'Asia/Tashkent')
+        finally:
+            if sch._scheduler:
+                sch._scheduler.shutdown(wait=False)
+            sch._scheduler = None

@@ -199,6 +199,11 @@ async def collect_reminders(time_f: str, today=None) -> list[dict]:
             'gender':      p.gender,
             'label':       r.get_type_display(),
             'note':        note,
+            # Kunlik bot xabari uchun: `date` keyingi yilgi takrorni
+            # ko'rsatadi, asl yil esa yo'qoladi — vafotiga necha yil
+            # bo'lganini hisoblash uchun kerak.
+            'asl_sana':    r.date,
+            'vafot_etgan': p.is_deceased,
         })
 
     # 2. Person.birth_date (Reminder DB da yo'q bo'lganlari)
@@ -232,6 +237,8 @@ async def collect_reminders(time_f: str, today=None) -> list[dict]:
             'gender':      p.gender,
             'label':       "Tug'ilgan kun",
             'note':        _yosh_izohi(age, p.is_deceased),
+            'asl_sana':    bd,
+            'vafot_etgan': p.is_deceased,
         })
 
     items.sort(key=lambda x: (x['days_until'], x['person_name']))

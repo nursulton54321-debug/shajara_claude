@@ -14,14 +14,14 @@ Nima o'zgardi va nega:
     emas: gunicorn jarayonida doimiy ishlaydigan event loop yo'q,
     bor bo'lgani esa webhook'ga tegishli.
 
-  - Vaqt mintaqasi aniq ko'rsatiladi. Ilgari `CronTrigger(hour=9)`
-    deb yozilgan edi — Render UTC da ishlaydi, ya'ni soat 09:00
-    emas, Toshkent vaqti bilan 14:00 da yuborilgan bo'lardi.
+  - Vaqt mintaqasi aniq ko'rsatiladi. Ilgari mintaqasiz yozilgan
+    edi — Render UTC da ishlaydi, ya'ni belgilangan soat Toshkent
+    vaqti bilan besh soat keyin tushardi.
 
   - Server uxlab qolsa ham eslatma yetadi. Render bepul tarifida
-    kechasi hech kim turmaydi va 09:00 o'tib ketadi; cron o'tgan
+    kechasi hech kim turmaydi va 08:00 o'tib ketadi; cron o'tgan
     vaqt uchun qayta ishlamaydi. Shuning uchun ko'tarilishda
-    tekshiramiz: bugun 09:00 o'tgan va yozuv yo'q bo'lsa — darhol
+    tekshiramiz: bugun 08:00 o'tgan va yozuv yo'q bo'lsa — darhol
     yuboriladi.
 """
 import logging
@@ -47,7 +47,7 @@ def _ishla():
 
 def _otgan_kunni_qoplash():
     """
-    Server 09:00 da uxlab qolgan bo'lsa, uyg'onganda yuboradi.
+    Server 08:00 da uxlab qolgan bo'lsa, uyg'onganda yuboradi.
 
     Fon threadda: `ready()` ni ushlab turmasligi kerak, aks holda
     sayt ko'tarilishi kechikadi.
