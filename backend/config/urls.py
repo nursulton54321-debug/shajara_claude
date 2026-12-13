@@ -57,10 +57,32 @@ def health_check(request):
     # Django versiyasi ham qaytariladi: deploy haqiqatan yangi kod bilan
     # ko'tarilganini tashqaridan tekshirish uchun yagona ishonchli belgi.
     import django
+
+    # Kunlik eslatma jadvali ko'tarilganmi va oxirgi marta qachon
+    # yuborilgan. Bu yer ataylab qo'shilgan: eslatma prodda yillar
+    # davomida jimgina ishlamagan va buni hech narsa ko'rsatmagan.
+    # Endi tashqaridan bir so'rov bilan ko'rinadi.
+    eslatma = {}
+    try:
+        from apps.bot import scheduler as sch
+        ishlayapti = bool(sch._scheduler and sch._scheduler.running)
+        eslatma['jadval'] = 'ishlayapti' if ishlayapti else 'yo\'q'
+        if ishlayapti:
+            ish = sch._scheduler.get_job('kunlik_eslatma')
+            eslatma['keyingi'] = ish.next_run_time.isoformat() if ish and ish.next_run_time else None
+        from apps.bot.models import EslatmaYurishi
+        oxirgi = EslatmaYurishi.objects.first()
+        if oxirgi:
+            eslatma['oxirgi_sana'] = oxirgi.sana.isoformat()
+            eslatma['oxirgi_xabar'] = oxirgi.yuborilgan
+    except Exception as e:
+        eslatma['jadval'] = f'xato: {str(e)[:60]}'
+
     return JsonResponse(
         {
             'status': 'ok' if bot_ishlayapti else 'degraded',
             'bot': bot_status,
+            'eslatma': eslatma,
             'django': django.get_version(),
             'commit': _COMMIT,
         },
