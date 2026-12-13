@@ -52,11 +52,12 @@ async def _yubor(bugun) -> tuple[int, int, int]:
     items = await collect_reminders('today', today=bugun)
 
     # Matn menyudagi ro'yxatdan boshqa: kunlik xabarda faqat
-    # tug'ilgan kun va vafot etgan kun qoladi (apps/bot/kunlik_matn.py).
-    # Bugun shu ikkisidan biri bo'lmasa — hech narsa yuborilmaydi.
+    # tug'ilgan kun, vafot etgan kun va xotira kuni qoladi
+    # (apps/bot/kunlik_matn.py). Bugun shulardan biri ham
+    # bo'lmasa — hech narsa yuborilmaydi.
     matn = kunlik_matn(items, bugun)
     if not matn:
-        logger.info("[Eslatma] %s — bugun tug'ilgan/vafot kuni yo'q", bugun)
+        logger.info("[Eslatma] %s — bugun tug'ilgan/vafot/xotira kuni yo'q", bugun)
         return 0, 0, 0
 
     token = getattr(settings, 'TELEGRAM_BOT_TOKEN', '')

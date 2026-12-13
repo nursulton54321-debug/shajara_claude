@@ -4,19 +4,20 @@ Kunlik eslatma xabarining matni.
 Botning menyusidagi "Eslatmalar" ro'yxatidan ataylab ajratilgan:
 u ro'yxatni ko'rib chiqish uchun (17 turdagi voqea, kelasi hafta
 ham ko'rinadi), bu yer esa har kuni ertalab o'zi kelib tushadigan
-xabar. Shuning uchun faqat ikki turi qoladi — tug'ilgan kun va
-vafot etgan kun — va matn gap bo'lib yoziladi, ro'yxat emas.
+xabar. Shuning uchun faqat uch turi qoladi — tug'ilgan kun, vafot
+etgan kun va xotira kuni — va matn gap bo'lib yoziladi, ro'yxat emas.
 
 Vafot etgan odam haqida "35 yoshga to'ldi" deyish uni tirikdek
 ko'rsatadi, shuning uchun jumlalar ikkiga bo'linadi: tirikka
 tabrik, vafot etganga xotira.
 """
+import html
 from datetime import date
 
-# Kunlik xabarga tushadigan turlar. Qolgan 15 turi (to'y, maktab,
+# Kunlik xabarga tushadigan turlar. Qolgan 14 turi (to'y, maktab,
 # ish, sayohat...) menyudagi ro'yxatda ko'rinadi, lekin har kuni
 # ertalab hammaga yuborilmaydi.
-TURLAR = ('birthday', 'death')
+TURLAR = ('birthday', 'death', 'memorial')
 
 OYLAR = [
     'yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun',
@@ -39,18 +40,27 @@ def _belgi(jins: str) -> str:
     return '👨' if jins == 'male' else '👩'
 
 
+def _t(matn) -> str:
+    """
+    Xabar HTML bilan yuboriladi. Ism ham, izoh ham foydalanuvchi
+    yozgan matn — ichida `<` yoki `&` bo'lsa Telegram butun xabarni
+    rad etadi, shuning uchun qochiriladi.
+    """
+    return html.escape(str(matn or ''))
+
+
 def _yillar(son: int, birlik: str) -> str:
     """O'zbekchada son ko'plik qo'shimchasini o'zgartirmaydi."""
     return f"{son} {birlik}"
 
 
-def ajrat(items: list[dict]) -> tuple[list, list, list]:
+def ajrat(items: list[dict]) -> tuple[list, list, list, list]:
     """
-    Bugungi eslatmalarni uch guruhga bo'ladi:
+    Bugungi eslatmalarni to'rt guruhga bo'ladi:
     tirikning tug'ilgan kuni, vafot etganning tug'ilgan kuni,
-    vafot etgan kuni.
+    vafot etgan kuni, xotira kuni.
     """
-    tabrik, xotira_tugilgan, xotira_vafot = [], [], []
+    tabrik, xotira_tugilgan, xotira_vafot, xotira_kuni = [], [], [], []
     for it in items:
         if it.get('days_until') != 0:
             continue
@@ -59,11 +69,13 @@ def ajrat(items: list[dict]) -> tuple[list, list, list]:
             continue
         if tur == 'death':
             xotira_vafot.append(it)
+        elif tur == 'memorial':
+            xotira_kuni.append(it)
         elif it.get('vafot_etgan'):
             xotira_tugilgan.append(it)
         else:
             tabrik.append(it)
-    return tabrik, xotira_tugilgan, xotira_vafot
+    return tabrik, xotira_tugilgan, xotira_vafot, xotira_kuni
 
 
 def _yosh(it: dict, bugun: date):
@@ -86,8 +98,8 @@ def kunlik_matn(items: list[dict], bugun: date = None) -> str | None:
         from django.utils import timezone
         bugun = timezone.localdate()
 
-    tabrik, xotira_tugilgan, xotira_vafot = ajrat(items)
-    if not (tabrik or xotira_tugilgan or xotira_vafot):
+    tabrik, xotira_tugilgan, xotira_vafot, xotira_kuni = ajrat(items)
+    if not (tabrik or xotira_tugilgan or xotira_vafot or xotira_kuni):
         return None
 
     q = [f"🌅  <b>{sana_matni(bugun)}</b>", CHIZIQ]
@@ -99,7 +111,7 @@ def kunlik_matn(items: list[dict], bugun: date = None) -> str | None:
         for it in tabrik:
             yosh = _yosh(it, bugun)
             q.append('')
-            q.append(f"{_belgi(it['gender'])}  <b>{it['person_name']}</b>")
+            q.append(f"{_belgi(it['gender'])}  <b>{_t(it['person_name'])}</b>")
             if yosh is not None:
                 q.append(f"     Bugun <b>{_yillar(yosh, 'yoshga')}</b> to'ldi!")
             q.append("     🎉  Tug'ilgan kuni bilan tabriklaymiz!")
@@ -111,7 +123,7 @@ def kunlik_matn(items: list[dict], bugun: date = None) -> str | None:
         for it in xotira_tugilgan:
             yosh = _yosh(it, bugun)
             q.append('')
-            q.append(f"{_belgi(it['gender'])}  <b>{it['person_name']}</b>")
+            q.append(f"{_belgi(it['gender'])}  <b>{_t(it['person_name'])}</b>")
             if yosh is not None:
                 q.append(f"     Bugun <b>{_yillar(yosh, 'yoshga')}</b> to'lar edi.")
             q.append('     🤲  Yorug\' qabrida tinch yotsin.')
@@ -124,10 +136,24 @@ def kunlik_matn(items: list[dict], bugun: date = None) -> str | None:
             asl = it.get('asl_sana')
             yil = (bugun.year - asl.year) if asl else None
             q.append('')
-            q.append(f"{_belgi(it['gender'])}  <b>{it['person_name']}</b>")
+            q.append(f"{_belgi(it['gender'])}  <b>{_t(it['person_name'])}</b>")
             if yil:
                 q.append(f"     Vafotiga <b>{_yillar(yil, 'yil')}</b> bo'ldi.")
             q.append('     🤲  Alloh rahmat qilsin.')
+
+    # ── Xotira kuni (alohida belgilangan sana) ──
+    # Bu tur odamning vafot sanasi emas, oilada belgilangan xotira
+    # kuni. Shuning uchun "necha yil" emas, izohi ko'rsatiladi.
+    if xotira_kuni:
+        q.append('')
+        q.append('🕊  <b>XOTIRA KUNI</b>')
+        for it in xotira_kuni:
+            q.append('')
+            q.append(f"{_belgi(it['gender'])}  <b>{_t(it['person_name'])}</b>")
+            izoh = (it.get('note') or '').strip()
+            if izoh:
+                q.append(f"     <i>{_t(izoh)}</i>")
+            q.append('     🤲  Xotirasi qalbimizda.')
 
     q.append('')
     q.append(CHIZIQ)

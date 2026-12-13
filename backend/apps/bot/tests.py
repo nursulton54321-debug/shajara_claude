@@ -697,10 +697,11 @@ class KunlikMatnTests(TestCase):
     """
     Kunlik xabar matni.
 
-    Uch holat bir-biriga aralashmasligi kerak: tirikka tabrik,
+    To'rt holat bir-biriga aralashmasligi kerak: tirikka tabrik,
     vafot etganning tug'ilgan kuniga xotira, vafot etgan kuniga
-    xotira. Vafot etgan odam haqida "35 yoshga to'ldi" deyish uni
-    tirikdek ko'rsatadi.
+    xotira, alohida belgilangan xotira kuniga esa o'z bo'limi.
+    Vafot etgan odam haqida "35 yoshga to'ldi" deyish uni tirikdek
+    ko'rsatadi.
     """
 
     def _it(self, **q):
@@ -741,7 +742,7 @@ class KunlikMatnTests(TestCase):
         self.assertIn('12 yil', m)
         self.assertNotIn('tabriklaymiz', m)
 
-    def test_faqat_tugilgan_va_vafot_kuni_qoladi(self):
+    def test_faqat_tugilgan_vafot_va_xotira_kuni_qoladi(self):
         """
         To'y, maktab, ish, sayohat — menyudagi ro'yxatda ko'rinadi,
         lekin har kuni ertalab hammaga yuborilmaydi.
@@ -750,7 +751,7 @@ class KunlikMatnTests(TestCase):
         boshqalar = [
             self._it(type=t, person_name=f'Odam {t}')
             for t in ('wedding', 'school_start', 'work_start', 'travel',
-                      'hajj', 'award', 'memorial', 'other')
+                      'hajj', 'award', 'other')
         ]
         self.assertIsNone(kunlik_matn(boshqalar, date(2026, 12, 13)),
                           'bu turlar kunlik xabarga tushmasligi kerak')
@@ -791,22 +792,76 @@ class KunlikMatnTests(TestCase):
             self._it(),
             self._it(vafot_etgan=True, asl_sana=date(1932, 12, 13)),
             self._it(type='death', vafot_etgan=True, asl_sana=date(2014, 12, 13)),
+            self._it(type='memorial', vafot_etgan=True, note='Yil oshi'),
         ], date(2026, 12, 13))
         self.assertEqual(m.count('<b>'), m.count('</b>'))
         self.assertEqual(m.count('<i>'), m.count('</i>'))
 
-    def test_uchta_guruh_birga_chiqadi(self):
+    def test_tortta_guruh_birga_chiqadi(self):
         from apps.bot.kunlik_matn import kunlik_matn
         m = kunlik_matn([
             self._it(person_name='Tirik Odam'),
             self._it(person_name='Vafot Etgan', vafot_etgan=True,
                      asl_sana=date(1932, 12, 13)),
-            self._it(person_name='Xotira Kuni', type='death', vafot_etgan=True,
+            self._it(person_name='Vafot Kuni', type='death', vafot_etgan=True,
                      asl_sana=date(2014, 12, 13)),
+            self._it(person_name='Xotira Kuni', type='memorial',
+                     vafot_etgan=True, asl_sana=date(2014, 12, 13)),
         ], date(2026, 12, 13))
         self.assertIn("BUGUN TUG'ILGAN KUN", m)
         self.assertIn("XOTIRA — tug'ilgan kuni", m)
         self.assertIn('XOTIRA — vafot etgan kuni', m)
+        self.assertIn('XOTIRA KUNI', m)
+        for ism in ('Tirik Odam', 'Vafot Etgan', 'Vafot Kuni', 'Xotira Kuni'):
+            self.assertIn(ism, m)
+
+    def test_xotira_kuni_oz_bolimida(self):
+        """
+        "Xotira kuni" — oilada belgilangan sana, vafot sanasi emas.
+        Shuning uchun na tabrik, na "vafotiga N yil" bo'lishi kerak.
+        """
+        from apps.bot.kunlik_matn import kunlik_matn
+        m = kunlik_matn([self._it(
+            type='memorial', vafot_etgan=True, person_name='Nurimov Bobojon',
+            note='Yil oshi', asl_sana=date(2014, 12, 13))], date(2026, 12, 13))
+        self.assertIn('XOTIRA KUNI', m)
+        self.assertIn('Nurimov Bobojon', m)
+        self.assertIn('Yil oshi', m)
+        self.assertIn('Xotirasi qalbimizda', m)
+        self.assertNotIn('tabriklaymiz', m)
+        self.assertNotIn('Vafotiga', m)
+        self.assertNotIn("yoshga", m)
+
+    def test_xotira_kuni_izohsiz_ham_ishlaydi(self):
+        from apps.bot.kunlik_matn import kunlik_matn
+        m = kunlik_matn([self._it(type='memorial', vafot_etgan=True,
+                                  note='')], date(2026, 12, 13))
+        self.assertIn('XOTIRA KUNI', m)
+        self.assertNotIn('<i></i>', m)
+        self.assertNotIn('None', m)
+
+    def test_xotira_kuni_tirik_odamda_ham_xotira_bolimida(self):
+        """Tur o'zi xotirani bildiradi — tirik/vafot belgisiga qarab bo'linmaydi."""
+        from apps.bot.kunlik_matn import kunlik_matn
+        m = kunlik_matn([self._it(type='memorial', vafot_etgan=False)],
+                        date(2026, 12, 13))
+        self.assertIn('XOTIRA KUNI', m)
+        self.assertNotIn("BUGUN TUG'ILGAN KUN", m)
+        self.assertNotIn('tabriklaymiz', m)
+
+    def test_html_belgilari_qochiriladi(self):
+        """Ism yoki izohdagi `<` butun xabarni Telegramga rad ettiradi."""
+        from apps.bot.kunlik_matn import kunlik_matn
+        m = kunlik_matn([
+            self._it(person_name='Ali <b>Vali</b> & Co'),
+            self._it(type='memorial', vafot_etgan=True,
+                     person_name='Hasan', note='5 < 7 & tinch'),
+        ], date(2026, 12, 13))
+        self.assertNotIn('<b>Vali</b>', m)
+        self.assertIn('&lt;b&gt;Vali&lt;/b&gt;', m)
+        self.assertIn('&amp; Co', m)
+        self.assertIn('5 &lt; 7 &amp; tinch', m)
+        self.assertEqual(m.count('<b>'), m.count('</b>'))
 
 
 class EslatmaVaqtiTests(TestCase):
