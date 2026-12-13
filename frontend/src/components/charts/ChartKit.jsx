@@ -67,29 +67,57 @@ export function Panel({ title, subtitle, icon, right, children, style, bodyStyle
   )
 }
 
-/** KPI plitka — katta raqam + izoh */
+/**
+ * KPI plitka — raqam, nomi va izoh.
+ *
+ * Joylashuv: ikonka va nomi chapda, katta raqam o'ngda, izoh esa
+ * pastda butun kenglikni oladi. Ilgari uchalasi ustma-ust turardi
+ * va plitka behuda baland chiqardi — izohi ikki qatorga sig'adigan
+ * plitka qatordagi boshqalarni ham cho'zib yuborardi.
+ */
 export function KpiTile({ icon, label, value, suffix, hint, color = C.accent, onClick }) {
   const t = useChartTheme()
   const isNum = typeof value === 'number'
   return (
     <div onClick={onClick} style={{
-      background: t.surface, borderRadius: 18, padding: '16px 18px',
+      background: t.surface, borderRadius: 16, padding: '12px 14px 12px 16px',
       border: `1px solid ${t.border}`, position: 'relative', overflow: 'hidden',
       cursor: onClick ? 'pointer' : 'default', minWidth: 0,
+      display: 'flex', flexDirection: 'column', gap: 6,
       boxShadow: t.isDark ? '0 2px 12px rgba(0,0,0,0.2)' : '0 2px 12px rgba(15,23,42,0.04)',
     }}>
       <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, background: color }} />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-        <span style={{ fontSize: fs(18) }}>{icon}</span>
-        <span style={{ fontSize: fs(13), fontWeight: 700, color: t.muted, lineHeight: 1.2 }}>{label}</span>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-        <span style={{ fontSize: fs(30), fontWeight: 900, color: t.text, lineHeight: 1, letterSpacing: '-0.5px' }}>
-          {value == null ? '—' : isNum ? <AnimCount to={value} /> : value}
+
+      {/*
+        Yuqori qator: ikonka + nomi … katta raqam.
+        flexWrap: plitka torayganda raqam nomning ustiga chiqmasin —
+        o'z qatoriga tushsin (katta shrift tanlanganda ham).
+      */}
+      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '2px 9px' }}>
+        <span style={{
+          width: 30, height: 30, borderRadius: 9, flexShrink: 0,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: fs(16), background: color + (t.isDark ? '2e' : '1a'),
+        }}>{icon}</span>
+        <span style={{
+          flex: '1 1 92px', minWidth: 0, fontSize: fs(13), fontWeight: 700,
+          color: t.muted, lineHeight: 1.25, overflowWrap: 'anywhere',
+        }}>{label}</span>
+        <span style={{ display: 'flex', alignItems: 'baseline', gap: 4, flexShrink: 0 }}>
+          <span style={{ fontSize: fs(26), fontWeight: 900, color: t.text, lineHeight: 1, letterSpacing: '-0.5px' }}>
+            {value == null ? '—' : isNum ? <AnimCount to={value} /> : value}
+          </span>
+          {suffix && value != null && <span style={{ fontSize: fs(12.5), fontWeight: 700, color: t.muted }}>{suffix}</span>}
         </span>
-        {suffix && value != null && <span style={{ fontSize: fs(14), fontWeight: 700, color: t.muted }}>{suffix}</span>}
       </div>
-      {hint && <div style={{ fontSize: fs(12.5), color: t.muted, marginTop: 6, lineHeight: 1.35 }}>{hint}</div>}
+
+      {/* Izoh — qisqartirilmaydi, kerak bo'lsa ikki qatorga o'tadi */}
+      {hint && (
+        <div style={{
+          fontSize: fs(12.5), color: t.muted, lineHeight: 1.35,
+          paddingTop: 6, borderTop: `1px solid ${t.border}`,
+        }}>{hint}</div>
+      )}
     </div>
   )
 }

@@ -7,7 +7,6 @@
  */
 import { useMemo, useState } from 'react'
 import { C, fs, useChartTheme, EmptyState, Panel } from './ChartKit'
-import { personIcon } from '../../utils/avatar'
 import { fmtDate } from '../../utils/date'
 import PhotoOrIcon from '../PhotoOrIcon'
 
@@ -218,18 +217,23 @@ export default function BirthdayBoard({ people, onOpen }) {
               const ring = bugungi ? C.amber : p.gender === 'male' ? C.male : C.female
               return (
                 <div key={p.id} onClick={() => onOpen(p.id)} style={{
-                  display: 'flex', flexDirection: 'column', gap: 9, padding: '14px 16px',
+                  display: 'flex', flexDirection: 'column', gap: 10, padding: '13px 15px',
                   borderRadius: 16, cursor: 'pointer',
                   background: bugungi ? (t.isDark ? '#2d1f05' : '#fffbeb') : t.sunken,
                   border: `1.5px solid ${bugungi ? C.amber : yub ? C.amber + '70' : t.border}`,
                 }}>
-                  {/* Yuqori qator: rasm + to'liq ism (ism butun kenglikni oladi) */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
+                  {/*
+                    Yuqori qator: rasm, ism va "necha kun qolgani".
+                    Kun belgisi o'ng yuqori burchakda turadi — ilgari u pastda,
+                    uzun sana qatoridan keyin alohida qatorga tushib ketar va
+                    kartalar turli balandlikda chiqardi.
+                  */}
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
                     <div style={{
-                      width: 52, height: 52, borderRadius: 15, overflow: 'hidden',
-                      flexShrink: 0, flexGrow: 0, flexBasis: 52,
+                      width: 50, height: 50, borderRadius: 14, overflow: 'hidden',
+                      flexShrink: 0, flexGrow: 0, flexBasis: 50,
                       border: `2.5px solid ${ring}`, background: ring + '18',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: fs(23),
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: fs(22),
                     }}>
                       <PhotoOrIcon person={p} />
                     </div>
@@ -243,24 +247,14 @@ export default function BirthdayBoard({ people, onOpen }) {
                       </div>
                       {yub && (
                         <span style={{
-                          display: 'inline-block', marginTop: 3, padding: '1px 8px', borderRadius: 8,
+                          display: 'inline-block', marginTop: 4, padding: '1px 8px', borderRadius: 8,
                           fontSize: fs(11.5), fontWeight: 800, color: C.amber,
                           background: C.amber + '1f', whiteSpace: 'nowrap',
                         }}>🎉 yubiley</span>
                       )}
                     </div>
-                  </div>
-
-                  {/* Pastki qator: sana va necha kun qolgani */}
-                  <div style={{
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    gap: 10, flexWrap: 'wrap',
-                  }}>
-                    <span style={{ fontSize: fs(13), color: t.muted, minWidth: 0 }}>
-                      📅 {fmtDate(p.birth_date)} · {p.turns} yosh {bugungi ? "to'ldi" : "to'ladi"} · {p.gen}-avlod
-                    </span>
                     <span style={{
-                      padding: '6px 12px', borderRadius: 11, fontSize: fs(13), fontWeight: 800,
+                      padding: '5px 11px', borderRadius: 10, fontSize: fs(12.5), fontWeight: 800,
                       whiteSpace: 'nowrap', flexShrink: 0,
                       background: bugungi ? C.amber : yaqin ? (t.isDark ? '#3b2a07' : '#fef3c7') : t.surface,
                       color: bugungi ? 'white' : yaqin ? '#b45309' : t.muted,
@@ -268,6 +262,21 @@ export default function BirthdayBoard({ people, onOpen }) {
                     }}>
                       {bugungi ? '🎉 Bugun' : p.daysUntil === 1 ? 'Ertaga' : `${p.daysUntil} kun`}
                     </span>
+                  </div>
+
+                  {/* Pastki qator: sana, yosh, avlod — uchtasi alohida o'qiladi */}
+                  <div style={{
+                    display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap',
+                    paddingTop: 9, borderTop: `1px solid ${t.border}`,
+                    fontSize: fs(12.5), color: t.muted, fontWeight: 600,
+                  }}>
+                    <span style={{ whiteSpace: 'nowrap' }}>📅 {fmtDate(p.birth_date)}</span>
+                    <span style={{ color: t.faint }}>·</span>
+                    <span style={{ whiteSpace: 'nowrap' }}>
+                      🎂 <b style={{ color: t.text }}>{p.turns} yosh</b> {bugungi ? "to'ldi" : "to'ladi"}
+                    </span>
+                    <span style={{ color: t.faint }}>·</span>
+                    <span style={{ whiteSpace: 'nowrap' }}>🌳 {p.gen}-avlod</span>
                   </div>
                 </div>
               )

@@ -10,7 +10,6 @@ import AnimCount from '../../components/AnimCount'
 import LeafletMap from '../../components/charts/LeafletMap'
 import { fs, C, useChartTheme, Panel, KpiTile, ChartTip, LegendRow, Donut, EmptyState , SegLabel } from '../../components/charts/ChartKit'
 import { calcAge, getCoords, getPlaceLabel, computeGenerations, orderByLineage } from '../../utils/familyStats'
-import { personIcon } from '../../utils/avatar'
 import BirthdayBoard from '../../components/charts/BirthdayBoard'
 import PhotoOrIcon from '../../components/PhotoOrIcon'
 import {
@@ -43,6 +42,41 @@ const TABS = [
   { id: 'map', label: 'Xarita', icon: '🗺️' },
   { id: 'birthdays', label: "Tug'ilgan kunlar", icon: '🎂' },
 ]
+
+/**
+ * "Qiziqarli faktlar" kartasidagi rasm.
+ *
+ * Fakt shaxs haqida bo'lsa — bazadagi surati (yo'q bo'lsa jinsga mos
+ * ikonka), oila haqida bo'lsa — er-xotinning ikkala surati ustma-ust,
+ * oy yoki joy haqida bo'lsa — oddiy belgisi.
+ */
+function FaktRasm({ people, icon, color, t }) {
+  const list = (people || []).filter(Boolean)
+  const doira = (o) => ({
+    width: o, height: o, borderRadius: '50%', overflow: 'hidden', flexShrink: 0,
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    border: `2px solid ${color}`, background: color + '1f', fontSize: fs(o * 0.5),
+  })
+
+  if (list.length === 0) {
+    return <span style={{ ...doira(44), borderStyle: 'dashed', fontSize: fs(22) }}>{icon}</span>
+  }
+  if (list.length === 1) {
+    return <span style={doira(44)}><PhotoOrIcon person={list[0]} /></span>
+  }
+  return (
+    <span style={{ display: 'flex', flexShrink: 0 }}>
+      {list.slice(0, 2).map((p, i) => (
+        <span key={p.id} title={p.full_name} style={{
+          ...doira(38), marginLeft: i ? -12 : 0,
+          boxShadow: `0 0 0 2px ${t.sunken}`, zIndex: 2 - i,
+        }}>
+          <PhotoOrIcon person={p} />
+        </span>
+      ))}
+    </span>
+  )
+}
 
 // ══════════════════════════════════════════════════════════════════
 export default function StatisticsPage() {
@@ -116,7 +150,13 @@ export default function StatisticsPage() {
     let biggestFamily = null
     if (biggestKey) {
       const [f, m] = biggestKey[0].split('-').map(Number)
-      biggestFamily = { names: [byId[f]?.full_name, byId[m]?.full_name].filter(Boolean).join(' va '), count: biggestKey[1] }
+      const juft = [byId[f], byId[m]].filter(Boolean)
+      biggestFamily = {
+        names: juft.map(p => p.full_name).join(' va '),
+        // Kartada ota-onaning rasmi ko'rinishi uchun shaxslarning o'zi ham kerak
+        persons: juft,
+        count: biggestKey[1],
+      }
     }
 
     // Yosh piramidasi (tiriklar — joriy yosh)
@@ -328,8 +368,8 @@ export default function StatisticsPage() {
     <div style={{ minHeight: '100%', background: t.page, paddingBottom: 90 }}>
       <style>{`
         .st-grid-2 { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:18px; }
-        .st-grid-3 { display:grid; grid-template-columns: repeat(auto-fit, minmax(280px,1fr)); gap:18px; }
-        .st-kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap:14px; }
+        .st-grid-3 { display:grid; grid-template-columns: repeat(auto-fit, minmax(330px,1fr)); gap:16px; }
+        .st-kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); gap:12px; }
         .st-tabs::-webkit-scrollbar { display:none; }
         @media (max-width: 900px)  { .st-grid-2 { grid-template-columns: 1fr; } }
         @media (max-width: 640px) {
@@ -444,24 +484,35 @@ export default function StatisticsPage() {
                 </Panel>
 
                 <Panel title="Qiziqarli faktlar" subtitle="Ma'lumotlardan avtomatik topilgan" icon="💡">
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 12 }}>
+                  {/*
+                    Kartaning tuzilishi hamma faktda bir xil: yuqorida fakt nomi,
+                    pastida rasm va shaxs. Ilgari nom rasmning yonida turardi va
+                    uzun nom ikki qatorga bo'linib, kartalar turli balandlikda
+                    chiqardi.
+                  */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(252px,1fr))', gap: 12 }}>
                     {[
-                      S.oldest && { i: '👴', k: 'Eng keksa tirik a\'zo', v: S.oldest.full_name, s: `${calcAge(S.oldest.birth_date, null)} yosh`, id: S.oldest.id },
-                      S.youngest && { i: '👶', k: 'Eng yosh a\'zo', v: S.youngest.full_name, s: `${calcAge(S.youngest.birth_date, null)} yosh · ${fmtDate(S.youngest.birth_date)}`, id: S.youngest.id },
-                      S.longestLived && { i: '🕊️', k: 'Eng uzoq umr ko\'rgan', v: S.longestLived.p.full_name, s: `${S.longestLived.a} yil umr ko'rgan`, id: S.longestLived.p.id },
-                      S.biggestFamily && { i: '👨‍👩‍👧‍👦', k: 'Eng ko\'p farzandli oila', v: S.biggestFamily.names || '—', s: `${S.biggestFamily.count} ta farzand` },
-                      S.topMonth?.count > 0 && { i: '📅', k: "Eng ko'p tug'ilgan oy", v: S.topMonth.full, s: `${S.topMonth.count} ta a'zo` },
-                      S.places[0] && { i: '📍', k: "Eng ko'p tug'ilgan joy", v: S.places[0].place, s: `${S.places[0].persons.length} ta a'zo` },
+                      S.oldest && { i: '👴', k: 'Eng keksa tirik a\'zo', v: S.oldest.full_name, s: `${calcAge(S.oldest.birth_date, null)} yosh`, id: S.oldest.id, people: [S.oldest], color: C.sky },
+                      S.youngest && { i: '👶', k: 'Eng yosh a\'zo', v: S.youngest.full_name, s: `${calcAge(S.youngest.birth_date, null)} yosh · ${fmtDate(S.youngest.birth_date)}`, id: S.youngest.id, people: [S.youngest], color: C.alive },
+                      S.longestLived && { i: '🕊️', k: 'Eng uzoq umr ko\'rgan', v: S.longestLived.p.full_name, s: `${S.longestLived.a} yil umr ko'rgan`, id: S.longestLived.p.id, people: [S.longestLived.p], color: C.dead },
+                      S.biggestFamily && { i: '👨‍👩‍👧‍👦', k: 'Eng ko\'p farzandli oila', v: S.biggestFamily.names || '—', s: `${S.biggestFamily.count} ta farzand`, people: S.biggestFamily.persons, color: C.female },
+                      S.topMonth?.count > 0 && { i: '📅', k: "Eng ko'p tug'ilgan oy", v: S.topMonth.full, s: `${S.topMonth.count} ta a'zo`, color: C.accent },
+                      S.places[0] && { i: '📍', k: "Eng ko'p tug'ilgan joy", v: S.places[0].place, s: `${S.places[0].persons.length} ta a'zo`, color: C.amber },
                     ].filter(Boolean).map(f => (
                       <div key={f.k} onClick={f.id ? () => navigate(`/persons/${f.id}`) : undefined} style={{
-                        display: 'flex', gap: 12, alignItems: 'center', padding: '14px 16px', borderRadius: 14,
+                        display: 'flex', flexDirection: 'column', gap: 10, padding: '13px 15px', borderRadius: 14,
                         background: t.sunken, border: `1px solid ${t.border}`, cursor: f.id ? 'pointer' : 'default',
                       }}>
-                        <span style={{ fontSize: fs(28) }}>{f.i}</span>
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: fs(12.5), color: t.muted, fontWeight: 700 }}>{f.k}</div>
-                          <div style={{ fontSize: fs(15.5), color: t.text, fontWeight: 800, lineHeight: 1.25, wordBreak: 'break-word' }}>{f.v}</div>
-                          <div style={{ fontSize: fs(13), color: t.muted }}>{f.s}</div>
+                        <div style={{
+                          fontSize: fs(11.5), color: t.muted, fontWeight: 800,
+                          letterSpacing: '0.04em', textTransform: 'uppercase', lineHeight: 1.3,
+                        }}>{f.k}</div>
+                        <div style={{ display: 'flex', gap: 12, alignItems: 'center', minWidth: 0 }}>
+                          <FaktRasm people={f.people} icon={f.i} color={f.color} t={t} />
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ fontSize: fs(14.5), color: t.text, fontWeight: 800, lineHeight: 1.3, overflowWrap: 'break-word' }}>{f.v}</div>
+                            <div style={{ fontSize: fs(12.5), color: t.muted, marginTop: 2 }}>{f.s}</div>
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -595,7 +646,11 @@ export default function StatisticsPage() {
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: fs(12.5), color: t.muted, fontWeight: 700 }}>{card.l}</div>
-                        <div style={{ fontSize: fs(15.5), color: t.text, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{card.p?.full_name || '—'}</div>
+                        {/* To'liq ism qirqilmasin — kerak bo'lsa ikkinchi qatorga o'tsin */}
+                        <div style={{
+                          fontSize: fs(15), color: t.text, fontWeight: 800, lineHeight: 1.3,
+                          overflowWrap: 'break-word', wordBreak: 'normal', hyphens: 'auto',
+                        }}>{card.p?.full_name || '—'}</div>
                         {card.p?.birth_date && <div style={{ fontSize: fs(13), color: t.muted }}>{card.p.birth_date.slice(0, 4)}-yil</div>}
                       </div>
                       <div style={{ textAlign: 'right' }}>
@@ -618,8 +673,8 @@ export default function StatisticsPage() {
                 ) : (
                   <>
                     <Panel title="Oilaning o'sishi" subtitle="Har o'n yillik oxirida shajarada qayd etilgan va o'sha paytda hayot bo'lgan a'zolar" icon="📈">
-                      <ResponsiveContainer width="100%" height={300}>
-                        <AreaChart data={S.growth} margin={{ top: 10, right: 12, left: -8, bottom: 0 }}>
+                      <ResponsiveContainer width="100%" height={330}>
+                        <AreaChart data={S.growth} margin={{ top: 26, right: 16, left: -8, bottom: 14 }}>
                           <defs>
                             <linearGradient id="gCum" x1="0" y1="0" x2="0" y2="1">
                               <stop offset="0%" stopColor={C.accent} stopOpacity={0.35} />
@@ -634,8 +689,21 @@ export default function StatisticsPage() {
                           <XAxis dataKey="name" {...axis} />
                           <YAxis allowDecimals={false} {...axis} />
                           <Tooltip content={<ChartTip labelFormatter={(l, p) => p?.[0]?.payload?.label || l} />} />
-                          <Area type="monotone" dataKey="cumulative" name="Jami tug'ilgan" stroke={C.accent} strokeWidth={2.5} fill="url(#gCum)" dot={{ r: 4, fill: C.accent, stroke: t.surface, strokeWidth: 2 }} />
-                          <Area type="monotone" dataKey="living" name="Hayot bo'lgan" stroke={C.alive} strokeWidth={2.5} fill="url(#gLiv)" dot={{ r: 4, fill: C.alive, stroke: t.surface, strokeWidth: 2 }} />
+                          {/*
+                            Har bir o'n yillik ustidagi raqam ko'rinib tursin —
+                            ilgari qiymatni faqat sichqonchani olib borib bilish
+                            mumkin edi, bosma nusxada esa umuman ko'rinmasdi.
+                            Jami — nuqtadan yuqorida, hayot bo'lganlar — pastida,
+                            shunda ikkisi teng bo'lganda ham ustma-ust tushmaydi.
+                          */}
+                          <Area type="monotone" dataKey="cumulative" name="Jami tug'ilgan" stroke={C.accent} strokeWidth={2.5} fill="url(#gCum)" dot={{ r: 4, fill: C.accent, stroke: t.surface, strokeWidth: 2 }}>
+                            <LabelList dataKey="cumulative" position="top" offset={10}
+                              style={{ fontSize: t.tick - 1, fontWeight: 800, fill: C.accent }} />
+                          </Area>
+                          <Area type="monotone" dataKey="living" name="Hayot bo'lgan" stroke={C.alive} strokeWidth={2.5} fill="url(#gLiv)" dot={{ r: 4, fill: C.alive, stroke: t.surface, strokeWidth: 2 }}>
+                            <LabelList dataKey="living" position="bottom" offset={10}
+                              style={{ fontSize: t.tick - 1, fontWeight: 800, fill: C.alive }} />
+                          </Area>
                         </AreaChart>
                       </ResponsiveContainer>
                       <LegendRow items={[{ label: "Jami tug'ilgan", color: C.accent }, { label: "O'sha paytda hayot bo'lgan", color: C.alive }]} />
