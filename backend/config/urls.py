@@ -78,16 +78,27 @@ def health_check(request):
     except Exception as e:
         eslatma['jadval'] = f'xato: {str(e)[:60]}'
 
-    return JsonResponse(
-        {
-            'status': 'ok' if bot_ishlayapti else 'degraded',
-            'bot': bot_status,
-            'eslatma': eslatma,
-            'django': django.get_version(),
-            'commit': _COMMIT,
-        },
-        status=200 if bot_ishlayapti else 503,
-    )
+    # Sozlama ogohlantirishlari: muhit o'zgaruvchisi tushib qolsa sayt
+    # ishlayveradi, lekin buni bilmay qolmaslik kerak.
+    ogohlantirish = []
+    if getattr(settings, 'SECRET_KEY_VAQTINCHA', False):
+        ogohlantirish.append('SECRET_KEY yo\'q — vaqtincha kalit')
+    if not settings.DEBUG and not getattr(settings, 'CRON_SECRET', ''):
+        ogohlantirish.append('CRON_SECRET yo\'q — cron o\'chiq')
+    if not getattr(settings, 'VAPID_PRIVATE_KEY', ''):
+        ogohlantirish.append('VAPID kalitlari yo\'q — push o\'chiq')
+
+    javob = {
+        'status': 'ok' if bot_ishlayapti else 'degraded',
+        'bot': bot_status,
+        'eslatma': eslatma,
+        'django': django.get_version(),
+        'commit': _COMMIT,
+    }
+    if ogohlantirish:
+        javob['ogohlantirish'] = ogohlantirish
+
+    return JsonResponse(javob, status=200 if bot_ishlayapti else 503)
 
 
 urlpatterns = [

@@ -31,8 +31,9 @@ class FamilyDetailView(generics.RetrieveUpdateDestroyAPIView):
         if self.request.method == 'DELETE':
             return [IsAdmin()]
         if self.request.method in ('PUT', 'PATCH'):
-            return [IsAuthenticated()]
-        return [AllowAny()]
+            return [IsModeratorOrAdmin()]
+        # Ilgari AllowAny edi — oila bog'lamlari loginsiz ko'rinardi.
+        return [IsAuthenticated()]
 
     def perform_update(self, serializer):
         from apps.persons.services import sync_family_reminders

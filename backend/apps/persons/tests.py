@@ -660,15 +660,49 @@ class MediaInDatabaseTests(TestCase):
         p.photo.save('photos/sinov2.png', ContentFile(self._png()), save=True)
         p.refresh_from_db()
 
+        from apps.persons.media_sign import imzola
         with self.settings(DEBUG=False):
-            res = Client().get(f'/media/{p.photo.name}')
+            res = Client().get(f'/media/{p.photo.name}?sig={imzola(p.photo.name)}')
         self.assertEqual(res.status_code, 200, res)
         self.assertGreater(len(res.content), 0)
         self.assertIn('max-age', res['Cache-Control'])
 
     def test_missing_media_returns_404(self):
         from django.test import Client
-        self.assertEqual(Client().get('/media/photos/yoq.png').status_code, 404)
+        from apps.persons.media_sign import imzola
+        nom = 'photos/yoq.png'
+        res = Client().get(f'/media/{nom}?sig={imzola(nom)}')
+        self.assertEqual(res.status_code, 404)
+
+    def test_imzosiz_media_berilmaydi(self):
+        """Imzosiz /media/ so'rovi 403 — oila suratlari ochiq qolmasin."""
+        from django.core.files.base import ContentFile
+        from django.test import Client
+        from apps.persons.models import Person
+
+        p = Person.objects.create(first_name='Imzo', last_name='Yoq', gender='male')
+        p.photo.save('photos/imzosiz.png', ContentFile(self._png()), save=True)
+        p.refresh_from_db()
+
+        self.assertEqual(Client().get(f'/media/{p.photo.name}').status_code, 403)
+        self.assertEqual(
+            Client().get(f'/media/{p.photo.name}?sig=1.yolgon').status_code, 403)
+
+    def test_boshqa_rasmning_imzosi_ishlamaydi(self):
+        """Imzo faqat o'sha faylga tegishli."""
+        from django.core.files.base import ContentFile
+        from django.test import Client
+        from apps.persons.media_sign import imzola
+        from apps.persons.models import Person
+
+        a = Person.objects.create(first_name='Bir', last_name='Rasm', gender='male')
+        a.photo.save('photos/bir.png', ContentFile(self._png()), save=True)
+        b = Person.objects.create(first_name='Ikki', last_name='Rasm', gender='male')
+        b.photo.save('photos/ikki.png', ContentFile(self._png()), save=True)
+        a.refresh_from_db(); b.refresh_from_db()
+
+        res = Client().get(f'/media/{b.photo.name}?sig={imzola(a.photo.name)}')
+        self.assertEqual(res.status_code, 403)
 
     def test_backup_keeps_photo_through_restore(self):
         from django.core.files.base import ContentFile
@@ -728,7 +762,9 @@ class PersonListQueryCountTests(TestCase):
 
     def test_query_count_does_not_grow_with_rows(self):
         from rest_framework.test import APIClient
+        from apps.users.models import User
         c = APIClient()
+        c.force_authenticate(User.objects.create_user('sanoq', password='x'))
 
         from django.db import connection
         from django.test.utils import CaptureQueriesContext
@@ -749,8 +785,11 @@ class PersonListQueryCountTests(TestCase):
 
     def test_families_are_still_returned(self):
         from rest_framework.test import APIClient
+        from apps.users.models import User
         self._make(2)
-        res = APIClient().get('/api/persons/')
+        c = APIClient()
+        c.force_authenticate(User.objects.create_user('oila_sanoq', password='x'))
+        res = c.get('/api/persons/')
         self.assertEqual(res.status_code, 200)
         rows = res.json()
         rows = rows['results'] if isinstance(rows, dict) else rows
@@ -975,7 +1014,8 @@ class MissingPhotoTests(TestCase):
         p = Person.objects.create(first_name='Yo', last_name='Qolgan', gender='male')
         Person.objects.filter(pk=p.pk).update(photo='photos/yoq.webp')
 
-        res = Client().get('/media/photos/yoq.webp')
+        from apps.persons.media_sign import imzola
+        res = Client().get(f'/media/photos/yoq.webp?sig={imzola("photos/yoq.webp")}')
         self.assertEqual(res.status_code, 404)
 
         p.refresh_from_db()
@@ -1111,7 +1151,10 @@ class EventLabelsAreOneSourceTests(TestCase):
 
     def test_types_endpoint_lists_manual_events(self):
         from rest_framework.test import APIClient
-        res = APIClient().get('/api/persons/reminders/types/')
+        from apps.users.models import User
+        c = APIClient()
+        c.force_authenticate(User.objects.create_user('turlar', password='x'))
+        res = c.get('/api/persons/reminders/types/')
         self.assertEqual(res.status_code, 200)
         rows = {r['value']: r for r in res.json()}
 
@@ -1350,3 +1393,75 @@ class SanaSerializerTests(TestCase):
         s = PersonSerializer(p, data={'death_date': '1950-01-01'}, partial=True)
         self.assertFalse(s.is_valid(), 'tug\'ilgan sana bazadan olinishi kerak')
         self.assertIn('death_date', s.errors)
+
+
+class ApiLoginsizOchiqEmasTests(TestCase):
+    """
+    Shajara ma'lumoti loginsiz ko'rinmasligi kerak.
+
+    Ilgari DRF sozlamasi `IsAuthenticatedOrReadOnly` edi va
+    `GET /api/persons/` hech qanday parolsiz butun oilaning ismi,
+    tug'ilgan sanasi va telefon raqamini qaytarardi.
+    """
+
+    def setUp(self):
+        from apps.persons.models import Person
+        self.p = Person.objects.create(
+            first_name='Ochiq', last_name='Emas', gender='male',
+            phone='+998900000000',
+        )
+
+    def test_royxat_401(self):
+        from rest_framework.test import APIClient
+        self.assertEqual(APIClient().get('/api/persons/').status_code, 401)
+
+    def test_boshqa_bolimlar_ham_yopiq(self):
+        from rest_framework.test import APIClient
+        c = APIClient()
+        for manzil in ('/api/persons/tree/', '/api/persons/statistics/',
+                       '/api/persons/birthdays/', '/api/persons/reminders/types/',
+                       f'/api/persons/{self.p.pk}/'):
+            self.assertEqual(c.get(manzil).status_code, 401, manzil)
+
+    def test_ommaviy_profil_ochiq_qoladi(self):
+        """`/p/<slug>` havolasi qasddan ochiq — u bilan baham ko'riladi."""
+        from rest_framework.test import APIClient
+        self.p.refresh_from_db()
+        res = APIClient().get(f'/api/persons/public/{self.p.slug}/')
+        self.assertEqual(res.status_code, 200)
+
+    def test_azo_oqiydi_lekin_tahrirlamaydi(self):
+        """Oddiy a'zo ko'radi; o'zgartirish faqat moderator/adminda."""
+        from rest_framework.test import APIClient
+        from apps.users.models import User
+
+        oddiy = User.objects.create_user('azo', password='x', role='user')
+        c = APIClient()
+        c.force_authenticate(oddiy)
+        self.assertEqual(c.get('/api/persons/').status_code, 200)
+        self.assertEqual(
+            c.patch(f'/api/persons/{self.p.pk}/', {'first_name': 'Buzdim'},
+                    format='json').status_code, 403)
+        self.assertEqual(
+            c.post('/api/persons/', {'first_name': 'Yangi', 'last_name': 'Odam',
+                                     'gender': 'male'}, format='json').status_code, 403)
+
+        mod = User.objects.create_user('mod_tahrir', password='x', role='moderator')
+        c.force_authenticate(mod)
+        self.assertEqual(
+            c.patch(f'/api/persons/{self.p.pk}/', {'first_name': 'Tuzatdim'},
+                    format='json').status_code, 200)
+
+    def test_ai_tushuntirish_loginsiz_ishlamaydi(self):
+        """AI chaqiruvi pullik — begona odam kvotani yoqib yubormasin."""
+        from rest_framework.test import APIClient
+        res = APIClient().post('/api/persons/ai/explain/', {'name_a': 'A'},
+                               format='json')
+        self.assertEqual(res.status_code, 401)
+
+    def test_cron_kaliti_bosh_bolsa_yopiq(self):
+        from rest_framework.test import APIClient
+        with self.settings(CRON_SECRET=''):
+            res = APIClient().post('/api/persons/cron/push-birthdays/', {},
+                                   format='json')
+        self.assertEqual(res.status_code, 503)

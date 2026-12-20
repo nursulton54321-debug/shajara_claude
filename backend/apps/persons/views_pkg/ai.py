@@ -279,7 +279,10 @@ def _rel_template(name_a, name_b, relation_label, lca_name, depth_a, depth_b, pa
 # ── Views ─────────────────────────────────────────────────────────
 
 class AiExplainView(APIView):
-    permission_classes = [AllowAny]
+    # Ilgari AllowAny va cheklovsiz edi: begona odam takror so'rov
+    # yuborib pullik AI kvotasini yoqib yuborishi mumkin edi.
+    permission_classes = [IsAuthenticated]
+    throttle_scope = 'ai'
 
     def post(self, request):
         d = request.data
@@ -326,7 +329,8 @@ class AiExplainView(APIView):
 
 class AiExplainGptView(APIView):
     """ChatGPT orqali qarindoshlik tushuntirishi."""
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
+    throttle_scope = 'ai'
 
     def post(self, request):
         d = request.data

@@ -17,8 +17,11 @@ export default function RegisterPage() {
       await api.post('/auth/register/', form)
       toast.success("Muvaffaqiyatli ro'yxatdan o'tdingiz!")
       navigate('/login')
-    } catch {
-      toast.error("Xato yuz berdi. Username band bo'lishi mumkin.")
+    } catch (e) {
+      // Ochiq ro'yxatdan o'tish yopilgan — server sababini o'zi aytadi,
+      // shuning uchun uni ko'rsatamiz ("taklif havolasi so'rang").
+      const sabab = e?.response?.data?.detail
+      toast.error(sabab || "Xato yuz berdi. Username band bo'lishi mumkin.")
     } finally {
       setLoading(false)
     }

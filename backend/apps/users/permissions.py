@@ -23,3 +23,22 @@ class IsEditorOrReadOnly(BasePermission):
         if request.method in SAFE_METHODS:
             return True
         return bool(request.user.is_authenticated and request.user.can_edit)
+
+
+class IsEditorOrAuthenticatedReadOnly(BasePermission):
+    """
+    O'qish — ro'yxatdan o'tgan a'zoga; yozish — admin yoki moderatorga.
+
+    Nega kerak: shajara oilaning shaxsiy ma'lumoti, shuning uchun uni
+    o'qish ham loginsiz bo'lmasligi kerak. Yozishni esa kirgan har bir
+    odamga ochib bo'lmaydi — rol tizimi (`can_edit`) shu uchun bor edi,
+    lekin shaxslar endpoint'ida tekshirilmasdi.
+    """
+    message = "Tahrirlash uchun moderator yoki admin huquqi kerak."
+
+    def has_permission(self, request, view):
+        if not request.user.is_authenticated:
+            return False
+        if request.method in SAFE_METHODS:
+            return True
+        return bool(request.user.can_edit)

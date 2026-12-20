@@ -17,4 +17,6 @@ from apps.persons.serializers import (
     InviteSerializer, PublicPersonSerializer,
 )
 from apps.persons.audit import log_action, instance_to_dict, _diff
-from apps.users.permissions import IsAdmin
+from apps.users.permissions import (
+    IsAdmin, IsModeratorOrAdmin, IsEditorOrAuthenticatedReadOnly,
+)

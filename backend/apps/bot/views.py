@@ -2,6 +2,7 @@
 Telegram webhook view — polling o'rniga webhook rejimi.
 Global persistent app + background event loop — ConversationHandler holati saqlanadi.
 """
+import hmac
 import json
 import logging
 import asyncio
@@ -113,12 +114,33 @@ def _ensure_app():
     return _bot_app
 
 
+def _sir_togrimi(request) -> bool:
+    """
+    So'rov haqiqatan Telegramdanmi.
+
+    `setWebhook` ga `secret_token` berilgan bo'lsa, Telegram har bir
+    so'rovda shu kalitni `X-Telegram-Bot-Api-Secret-Token` sarlavhasida
+    qaytaradi. Ilgari hech qanday tekshiruv yo'q edi: manzilni bilgan
+    istalgan odam bot nomidan soxta xabar yuborishi mumkin edi.
+    """
+    kutilgan = getattr(settings, 'TELEGRAM_WEBHOOK_SECRET', '')
+    if not kutilgan:
+        # Kalit yo'q bo'lsa tekshirib bo'lmaydi (masalan lokal sinov).
+        return True
+    kelgan = request.headers.get('X-Telegram-Bot-Api-Secret-Token', '')
+    return hmac.compare_digest(kelgan, kutilgan)
+
+
 @csrf_exempt
 @require_POST
 def telegram_webhook(request):
     token = getattr(settings, 'TELEGRAM_BOT_TOKEN', '')
     if not token:
         return JsonResponse({'error': 'token yo\'q'}, status=400)
+
+    if not _sir_togrimi(request):
+        logger.warning('[Bot] webhook: sirli kalit mos emas')
+        return JsonResponse({'error': 'Ruxsat yo\'q'}, status=403)
 
     try:
         data = json.loads(request.body)
@@ -380,43 +402,38 @@ async def _dispatch_text(update, context):
         await fn(update, context)
 
 
+def _boshqaruv_ruxsati(request) -> bool:
+    """
+    Webhook boshqaruvi faqat egasiga.
+
+    Ilgari bu ikki manzil butunlay ochiq edi: begona odam webhook'ni
+    o'chirib, botni jim qilib qo'yishi mumkin edi.
+    """
+    sir = getattr(settings, 'CRON_SECRET', '')
+    if sir and hmac.compare_digest(request.headers.get('X-Cron-Secret', ''), sir):
+        return True
+    user = getattr(request, 'user', None)
+    return bool(user and user.is_authenticated and user.is_superuser)
+
+
 def set_webhook(request):
     """GET /api/bot/set-webhook/ — avval o'chirib, keyin qayta ro'yxatdan o'tkazish."""
-    import urllib.request, urllib.parse, os
-    token = getattr(settings, 'TELEGRAM_BOT_TOKEN', '')
-    if not token:
-        return JsonResponse({'error': 'TELEGRAM_BOT_TOKEN yo\'q'}, status=400)
-    backend_url = (
-        getattr(settings, 'BACKEND_URL', '')
-        or os.environ.get('RENDER_EXTERNAL_URL', '')
-        or os.environ.get('BACKEND_URL', '')
-    ).rstrip('/')
-    if not backend_url:
-        return JsonResponse({'error': 'BACKEND_URL topilmadi'}, status=400)
-    webhook_url = f"{backend_url}/api/bot/webhook/"
-
-    api = f"https://api.telegram.org/bot{token}"
+    if not _boshqaruv_ruxsati(request):
+        return JsonResponse({'error': 'Ruxsat yo\'q'}, status=403)
+    from apps.bot.webhook_setup import royxatdan_otkaz
     try:
-        del_url = f"{api}/deleteWebhook?drop_pending_updates=true"
-        with urllib.request.urlopen(del_url, timeout=10) as r:
-            del_result = json.loads(r.read())
-        logger.info(f"[Bot] deleteWebhook: {del_result}")
-
-        set_url = (f"{api}/setWebhook"
-                   f"?url={urllib.parse.quote(webhook_url, safe='')}"
-                   f"&allowed_updates=%5B%22message%22%2C%22callback_query%22%5D"
-                   f"&drop_pending_updates=true")
-        with urllib.request.urlopen(set_url, timeout=10) as r:
-            result = json.loads(r.read())
-        logger.info(f"[Bot] setWebhook: {result} → {webhook_url}")
-        result['webhook_url'] = webhook_url
-        return JsonResponse(result)
+        natija = royxatdan_otkaz()
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
+    if 'error' in natija:
+        return JsonResponse(natija, status=400)
+    return JsonResponse(natija)
 
 
 def webhook_info(request):
     """GET /api/bot/webhook-info/ — Telegram dan webhook holati va oxirgi xatoni ko'rish."""
+    if not _boshqaruv_ruxsati(request):
+        return JsonResponse({'error': 'Ruxsat yo\'q'}, status=403)
     import urllib.request
     token = getattr(settings, 'TELEGRAM_BOT_TOKEN', '')
     if not token:

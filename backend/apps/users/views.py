@@ -13,11 +13,26 @@ from .telegram_otp import send_otp as _send_telegram_otp
 from .sms_otp import send_sms
 from apps.persons.audit import log_action
 
+# Ochiq ro'yxatdan o'tish yopildi: ilgari istalgan odam o'zini qo'shib,
+# token olib, shajarani tahrirlay olardi. Oilaga qo'shilish yo'li —
+# taklif havolasi (InviteRegisterView). Kerak bo'lsa muhit o'zgaruvchisi
+# REGISTRATION_OPEN=True bilan qaytarib ochiladi.
+REGISTRATION_OPEN = env_config('REGISTRATION_OPEN', default=False, cast=bool)
+
+_YOPIQ = {
+    'detail': "Ro'yxatdan o'tish yopiq. Oila a'zosidan taklif havolasi so'rang.",
+    'code': 'registration_closed',
+}
+
+
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [AllowAny]
+    throttle_scope = 'kirish'
 
     def create(self, request, *args, **kwargs):
+        if not REGISTRATION_OPEN:
+            return Response(_YOPIQ, status=status.HTTP_403_FORBIDDEN)
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
@@ -30,6 +45,7 @@ class RegisterView(generics.CreateAPIView):
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
+    throttle_scope = 'kirish'
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
@@ -201,19 +217,55 @@ class InviteRegisterView(APIView):
 
 # ── Site PIN ────────────────────────────────────────────────────
 
+def _mehmon_hisobi():
+    """
+    PIN bilan kirgan mehmon uchun faqat o'qiydigan hisob.
+
+    Paroli yo'q — bu hisob bilan login qilib bo'lmaydi, token faqat
+    to'g'ri PIN kiritilganda beriladi.
+    """
+    user, yangi = User.objects.get_or_create(
+        username='mehmon',
+        defaults={'first_name': 'Mehmon', 'role': User.ROLE_USER},
+    )
+    if yangi or user.has_usable_password():
+        user.set_unusable_password()
+        user.role = User.ROLE_USER
+        user.is_staff = False
+        user.is_superuser = False
+        user.save(update_fields=['password', 'role', 'is_staff', 'is_superuser'])
+    return user
+
+
 class VerifyPinView(APIView):
     """Sayt kirish PIN kodini tekshiradi."""
     permission_classes = [AllowAny]
+    throttle_scope = 'pin'
 
     def post(self, request):
+        import hmac
         pin = str(request.data.get('pin', '')).strip()
         try:
             setting = SiteSetting.get()
             correct_pin = setting.site_pin
         except Exception:
             correct_pin = env_config('SITE_PIN', default='2026')
-        if pin == correct_pin:
-            return Response({'ok': True})
+        # compare_digest: oddiy `==` birinchi farqli belgida to'xtaydi va
+        # javob vaqti bo'yicha kodni harfma-harf topsa bo'ladi.
+        if hmac.compare_digest(pin, str(correct_pin)):
+            # PIN to'g'ri bo'lsa "mehmon" tokeni beriladi.
+            #
+            # Nega: sayt mehmonga shajarani ko'rishga ruxsat beradi
+            # ("Mehmon sifatida ko'rish" tugmasi), lekin API endi loginsiz
+            # javob bermaydi. PIN — oilaning umumiy siri; uni bilgan odam
+            # shu token bilan faqat o'qiy oladi (rol = user, tahrir yo'q).
+            mehmon = _mehmon_hisobi()
+            refresh = RefreshToken.for_user(mehmon)
+            return Response({
+                'ok': True,
+                'access':  str(refresh.access_token),
+                'refresh': str(refresh),
+            })
         return Response({'ok': False, 'detail': "PIN noto'g'ri."}, status=400)
 
 
@@ -259,8 +311,11 @@ def _deliver_otp(phone: str, code: str) -> bool:
 class SendOTPView(APIView):
     """Telefon raqamga SMS yoki Telegram orqali OTP yuboradi."""
     permission_classes = [AllowAny]
+    throttle_scope = 'otp'
 
     def post(self, request):
+        if not REGISTRATION_OPEN:
+            return Response(_YOPIQ, status=status.HTTP_403_FORBIDDEN)
         phone = str(request.data.get('phone', '')).strip()
         if not phone:
             return Response({'detail': 'Telefon raqam kiritilmagan.'}, status=400)
@@ -281,8 +336,14 @@ class SendOTPView(APIView):
 class VerifyOTPView(APIView):
     """OTP kodni tekshiradi — to'g'ri bo'lsa register qiladi."""
     permission_classes = [AllowAny]
+    throttle_scope = 'otp'
 
     def post(self, request):
+        # Bu ham ro'yxatdan o'tish yo'li edi: kod to'g'ri bo'lsa yangi
+        # foydalanuvchi yaratardi. RegisterView bilan birga yopiladi,
+        # aks holda yopiq eshik yonida ochiq deraza qolardi.
+        if not REGISTRATION_OPEN:
+            return Response(_YOPIQ, status=status.HTTP_403_FORBIDDEN)
         phone    = str(request.data.get('phone', '')).strip()
         code     = str(request.data.get('code', '')).strip()
         username = str(request.data.get('username', '')).strip()

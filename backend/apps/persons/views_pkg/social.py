@@ -264,7 +264,10 @@ class PublicTreeView(APIView):
             photo_url = None
             if p.photo:
                 try:
-                    photo_url = request.build_absolute_uri(p.photo.url)
+                    from apps.persons.media_sign import imzola
+                    photo_url = request.build_absolute_uri(
+                        f'{p.photo.url}?sig={imzola(p.photo.name)}'
+                    )
                 except Exception:
                     pass
             data.append({

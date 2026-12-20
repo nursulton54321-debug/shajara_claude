@@ -92,7 +92,8 @@ def _sync_person_reminders(person, user):
 
 class PersonListCreateView(generics.ListCreateAPIView):
     serializer_class = PersonShortSerializer
-    permission_classes = [IsAuthenticatedOrReadOnly]
+    # O'qish — faqat kirgan a'zoga, yozish — moderator/adminga.
+    permission_classes = [IsEditorOrAuthenticatedReadOnly]
 
     def get_serializer_class(self):
         if self.request.method == 'POST':
@@ -129,15 +130,17 @@ class PersonListCreateView(generics.ListCreateAPIView):
 
 class PersonDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = PersonSerializer
-    permission_classes = [IsAuthenticatedOrReadOnly]
+    permission_classes = [IsEditorOrAuthenticatedReadOnly]
     queryset = Person.objects.all()
 
     def get_permissions(self):
         if self.request.method == 'DELETE':
             return [IsAdmin()]
         if self.request.method in ('PUT', 'PATCH'):
-            return [IsAuthenticated()]
-        return [IsAuthenticatedOrReadOnly()]
+            # Ilgari IsAuthenticated edi — ya'ni ro'yxatdan o'tgan har
+            # qanday odam istalgan shaxsni tahrirlay olardi.
+            return [IsModeratorOrAdmin()]
+        return [IsEditorOrAuthenticatedReadOnly()]
 
     def perform_update(self, serializer):
         old = instance_to_dict(serializer.instance)
@@ -155,7 +158,7 @@ class PersonDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 
 class PersonTreeView(APIView):
-    permission_classes = [IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         # Oilalarni oldindan yuklaymiz (N+1 oldini olish)
@@ -175,7 +178,7 @@ class PersonTreeView(APIView):
 
 
 class StatisticsView(APIView):
-    permission_classes = [IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         from apps.persons.services import get_statistics
@@ -183,7 +186,9 @@ class StatisticsView(APIView):
 
 
 class BirthdaysView(APIView):
-    permission_classes = [AllowAny]
+    # Ilgari AllowAny edi: loginsiz butun oilaning tug'ilgan sanalari
+    # va ismlari ko'rinardi.
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         today = timezone.now().date()

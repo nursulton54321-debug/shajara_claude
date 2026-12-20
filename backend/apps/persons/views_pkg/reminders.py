@@ -124,7 +124,7 @@ class ReminderTypesView(APIView):
     "Maktabga borgan", shaxs kartasida esa "O'qishga kirish" deb ko'rinardi.
     Endi ikkala joy ham shu ro'yxatdan foydalanadi.
     """
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     # Avtomatik qo'yiladigan turlar qo'lda tanlanmaydi
     AUTO = {'birthday', 'death', 'wedding'}

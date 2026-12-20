@@ -57,3 +57,16 @@ class BotConfig(AppConfig):
         except Exception as e:
             # Scheduler ko'tarilmasa ham sayt ishlashi kerak
             logger.error("[Scheduler] ishga tushmadi: %s", e, exc_info=True)
+
+        # Webhook endi sirli kalit bilan tekshiriladi. Telegramda
+        # ro'yxatdan o'tgan eski webhook'da kalit yo'q, shuning uchun
+        # server ko'tarilganda uni jimgina qayta ro'yxatdan o'tkazamiz —
+        # aks holda bot hech qanday xabar qabul qilmay qolardi.
+        try:
+            from apps.bot.webhook_setup import (
+                backend_manzili, fonda_royxatdan_otkaz,
+            )
+            if backend_manzili():
+                fonda_royxatdan_otkaz()
+        except Exception as e:
+            logger.error("[Bot] webhook sozlanmadi: %s", e, exc_info=True)

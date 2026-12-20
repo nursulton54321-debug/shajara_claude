@@ -169,8 +169,19 @@ export default function PinGate({ children }) {
     if (code.length < 4) return
     setLoading(true); setError('')
     try {
-      await api.post('/auth/verify-pin/', { pin: code }, { headers: { Authorization: undefined } })
+      const res = await api.post('/auth/verify-pin/', { pin: code },
+        { headers: { Authorization: undefined } })
       sessionStorage.setItem(KEY_EXP, String(Date.now() + PIN_TTL))
+      // PIN to'g'ri bo'lsa server "mehmon" tokenini beradi. API endi
+      // loginsiz javob bermaydi, shuning uchun mehmon shu token bilan
+      // shajarani ko'radi. Haqiqiy login bo'lsa uning tokeni ustun —
+      // mehmon tokenini ustiga yozmaymiz.
+      if (res?.data?.access && !api.defaults.headers.Authorization) {
+        api.defaults.headers.Authorization = `Bearer ${res.data.access}`
+        if (res.data.refresh && !localStorage.getItem('refresh')) {
+          sessionStorage.setItem('refresh', res.data.refresh)
+        }
+      }
       setSuccess(true)
       setTimeout(() => { setUnlocked(true); navigate('/tree') }, 950)
     } catch {

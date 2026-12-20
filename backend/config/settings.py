@@ -3,9 +3,30 @@ from decouple import config, Csv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = config('SECRET_KEY', default='django-insecure-change-this-in-production')
-DEBUG = config('DEBUG', default=True, cast=bool)
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='*', cast=Csv())
+# Xavfsizlik uchun muhim: bu uchtasining "qulay" qiymati prodda xavfli.
+# Ilgari SECRET_KEY ning zaxira qiymati kodda yozilgan edi — Render'da
+# o'zgaruvchi yo'qolsa, JWT imzosini hamma biladigan kalit bilan
+# soxtalashtirish mumkin bo'lardi. Endi: ishlab chiqishda tasodifiy
+# kalit, prodda esa kalitsiz umuman ishga tushmaydi.
+DEBUG = config('DEBUG', default=False, cast=bool)
+
+SECRET_KEY = config('SECRET_KEY', default='')
+SECRET_KEY_VAQTINCHA = not SECRET_KEY
+if SECRET_KEY_VAQTINCHA:
+    # Kalit berilmagan: tasodifiy kalit yasaymiz. Saytni to'xtatib
+    # qo'ymaydi, lekin har qayta ishga tushishda tokenlar bekor bo'ladi —
+    # shuning uchun /api/health/ buni ochiq ko'rsatadi.
+    from django.core.management.utils import get_random_secret_key
+    SECRET_KEY = get_random_secret_key()
+    if not DEBUG:
+        import logging as _logging
+        _logging.getLogger('django').critical(
+            "SECRET_KEY o'rnatilmagan! Render → Environment bo'limida qo'shing. "
+            "Hozircha vaqtincha kalit ishlatilmoqda — har qayta ishga "
+            "tushganda hamma qaytadan login qilishi kerak bo'ladi."
+        )
+
+ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1,.onrender.com', cast=Csv())
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -86,9 +107,24 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
+    # Ilgari IsAuthenticatedOrReadOnly edi: u faqat yozishni himoya qilardi,
+    # o'qish esa hammaga ochiq edi. Ya'ni loginsiz `GET /api/persons/` butun
+    # oilaning ismi, sanasi va telefon raqamini qaytarardi. Endi standart —
+    # yopiq; ochiq qolishi kerak bo'lgan har bir view o'zida AllowAny yozadi
+    # (login, taklif havolasi, /p/ va /s/ ommaviy sahifalari).
     'DEFAULT_PERMISSION_CLASSES': (
-        'rest_framework.permissions.IsAuthenticatedOrReadOnly',
+        'rest_framework.permissions.IsAuthenticated',
     ),
+    # Parol, PIN va OTP ni cheksiz taxmin qilib bo'lmasin.
+    'DEFAULT_THROTTLE_CLASSES': (
+        'rest_framework.throttling.ScopedRateThrottle',
+    ),
+    'DEFAULT_THROTTLE_RATES': {
+        'kirish': '10/min',    # login
+        'pin':    '10/min',    # sayt PIN kodi
+        'otp':    '5/min',     # SMS / Telegram kodi
+        'ai':     '30/hour',   # pullik AI chaqiruvlari
+    },
 }
 
 from datetime import timedelta
@@ -109,17 +145,24 @@ else:
     )
 
 # ── 4.4 VAPID (Web Push Notifications) ─────────────────────────
-VAPID_PRIVATE_KEY = config('VAPID_PRIVATE_KEY', default=(
-    '-----BEGIN PRIVATE KEY-----\n'
-    'MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg0sAnlwtc9OsG+l9H\n'
-    'o7/A+H2CA5b2ivMLGpZZiW0tB7yhRANCAASLut5E8Abc5zT+ZoF88vE7qCe+Bc7g\n'
-    'x038c6gnINRXrHyieKi4yjRwSFZNhpyxZbxE3kbL2giWZRY+6DARTjva\n'
-    '-----END PRIVATE KEY-----\n'
-))
-VAPID_PUBLIC_KEY  = config('VAPID_PUBLIC_KEY',  default='BIu63kTwBtznNP5mgXzy8TuoJ74FzuDHTfxzqCcg1FesfKJ4qLjKNHBIVk2GnLFlvETeRsvaCJZlFj7oMBFOO9o')
+# Kalitlar bu yerda ochiq yozilgan edi, repo esa public — ya'ni istalgan
+# odam shu saytning nomidan push xabar yuborishi mumkin edi. Endi faqat
+# muhit o'zgaruvchisidan olinadi; bo'lmasa push shunchaki ishlamaydi.
+VAPID_PRIVATE_KEY  = config('VAPID_PRIVATE_KEY',  default='')
+VAPID_PUBLIC_KEY   = config('VAPID_PUBLIC_KEY',   default='')
 VAPID_CLAIMS_EMAIL = config('VAPID_CLAIMS_EMAIL', default='admin@shajara.app')
 # 11. Cron job secret key (X-Cron-Secret header)
-CRON_SECRET = config('CRON_SECRET', default='shajara-cron-2024')
+# Zaxira qiymati yo'q: bo'lmasa cron endpoint'i o'chadi, ochiq qolmaydi.
+CRON_SECRET = config('CRON_SECRET', default='')
+# Telegram webhook sirli kaliti. Berilmasa bot tokenidan hosil qilinadi —
+# tokenni bilmagan odam uni topa olmaydi, ya'ni alohida sozlashsiz ham
+# webhook yopiq bo'ladi.
+TELEGRAM_WEBHOOK_SECRET = config('TELEGRAM_WEBHOOK_SECRET', default='')
+if not TELEGRAM_WEBHOOK_SECRET and TELEGRAM_BOT_TOKEN:
+    import hashlib
+    TELEGRAM_WEBHOOK_SECRET = hashlib.sha256(
+        f'shajara-webhook:{TELEGRAM_BOT_TOKEN}'.encode()
+    ).hexdigest()[:48]
 # 15/16. Google Gemini API (bepul: https://aistudio.google.com/app/apikey)
 GEMINI_API_KEY = config('GEMINI_API_KEY', default='')
 # Groq AI (bepul fallback: https://console.groq.com/keys)

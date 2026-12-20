@@ -86,9 +86,13 @@ class CronBirthdayPushView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
+        import hmac
         secret = request.headers.get('X-Cron-Secret', '')
-        expected = getattr(settings, 'CRON_SECRET', 'shajara-cron-2024')
-        if secret != expected:
+        expected = getattr(settings, 'CRON_SECRET', '')
+        # Kalit sozlanmagan bo'lsa endpoint ochiq qolmasin, yopilsin.
+        if not expected:
+            return Response({'error': 'CRON_SECRET sozlanmagan'}, status=503)
+        if not hmac.compare_digest(secret, expected):
             return Response({'error': 'Ruxsat yoq'}, status=403)
 
         from pywebpush import webpush, WebPushException

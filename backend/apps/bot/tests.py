@@ -11,6 +11,7 @@ import time
 from datetime import date, timedelta
 from unittest.mock import AsyncMock, patch
 
+from django.contrib.auth.models import AnonymousUser
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -329,8 +330,12 @@ class WebhookBloklamaydiTests(TestCase):
 
         self._ishlov = ishlov
         data = data or {'update_id': 1, 'message': {'text': 'salom'}}
+        from django.conf import settings as _s
         so_rov = RequestFactory().post(
-            '/bot/webhook/', data=_json.dumps(data), content_type='application/json')
+            '/bot/webhook/', data=_json.dumps(data), content_type='application/json',
+            # Telegram har so'rovda sirli kalitni shu sarlavhada qaytaradi
+            HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN=getattr(
+                _s, 'TELEGRAM_WEBHOOK_SECRET', ''))
 
         boshi = time.monotonic()
         javob = self.v.telegram_webhook(so_rov)
@@ -888,3 +893,55 @@ class EslatmaVaqtiTests(TestCase):
             if sch._scheduler:
                 sch._scheduler.shutdown(wait=False)
             sch._scheduler = None
+
+
+class WebhookSirliKalitTests(TestCase):
+    """
+    Webhook faqat Telegramdan kelgan so'rovni qabul qilsin.
+
+    Ilgari tekshiruv umuman yo'q edi: manzilni bilgan odam bot nomidan
+    soxta buyruq yuborib, ma'lumot so'rashi mumkin edi.
+    """
+
+    def _so_rov(self, sarlavha=None):
+        import json as _json
+        from django.test import RequestFactory
+        qo_shimcha = {}
+        if sarlavha is not None:
+            qo_shimcha['HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN'] = sarlavha
+        return RequestFactory().post(
+            '/api/bot/webhook/',
+            data=_json.dumps({'update_id': 1, 'message': {'text': 'salom'}}),
+            content_type='application/json', **qo_shimcha)
+
+    @override_settings(TELEGRAM_BOT_TOKEN='sinov-token',
+                       TELEGRAM_WEBHOOK_SECRET='sinov-siri')
+    def test_kalitsiz_sorov_rad_etiladi(self):
+        import apps.bot.views as v
+        self.assertEqual(v.telegram_webhook(self._so_rov()).status_code, 403)
+
+    @override_settings(TELEGRAM_BOT_TOKEN='sinov-token',
+                       TELEGRAM_WEBHOOK_SECRET='sinov-siri')
+    def test_notogri_kalit_rad_etiladi(self):
+        import apps.bot.views as v
+        self.assertEqual(
+            v.telegram_webhook(self._so_rov('boshqa-kalit')).status_code, 403)
+
+    @override_settings(TELEGRAM_BOT_TOKEN='sinov-token',
+                       TELEGRAM_WEBHOOK_SECRET='sinov-siri')
+    def test_togri_kalit_otadi(self):
+        """To'g'ri kalit bilan so'rov 403 bermaydi (keyingi bosqichga o'tadi)."""
+        import apps.bot.views as v
+        with patch.object(v, '_ensure_app', return_value=None):
+            javob = v.telegram_webhook(self._so_rov('sinov-siri'))
+        self.assertNotEqual(javob.status_code, 403)
+
+    @override_settings(TELEGRAM_BOT_TOKEN='sinov-token', CRON_SECRET='cron-siri')
+    def test_webhook_boshqaruvi_yopiq(self):
+        """set-webhook va webhook-info begonaga ochiq qolmasin."""
+        from django.test import RequestFactory
+        import apps.bot.views as v
+        so_rov = RequestFactory().get('/api/bot/set-webhook/')
+        so_rov.user = AnonymousUser()
+        self.assertEqual(v.set_webhook(so_rov).status_code, 403)
+        self.assertEqual(v.webhook_info(so_rov).status_code, 403)

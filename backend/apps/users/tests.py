@@ -49,3 +49,102 @@ class AdminManagesAccountsTests(TestCase):
         res = c.patch(f'/api/auth/users/{self.target.id}/',
                       {'password': 'Buzgich-Parol-2026'}, format='json')
         self.assertIn(res.status_code, (401, 403))
+
+
+class RoyxatdanOtishYopiqTests(TestCase):
+    """
+    Ochiq ro'yxatdan o'tish yopiq.
+
+    Ilgari istalgan odam `/api/auth/register/` orqali o'ziga hisob
+    ochib, token olib, shajarani ko'ra olardi. Endi oilaga qo'shilish
+    faqat taklif havolasi orqali.
+    """
+
+    def test_register_403(self):
+        from rest_framework.test import APIClient
+        res = APIClient().post('/api/auth/register/', {
+            'username': 'begona', 'password': 'Parol12345',
+        }, format='json')
+        self.assertEqual(res.status_code, 403)
+        self.assertEqual(res.json()['code'], 'registration_closed')
+
+    def test_otp_yollari_ham_yopiq(self):
+        from rest_framework.test import APIClient
+        c = APIClient()
+        self.assertEqual(
+            c.post('/api/auth/send-otp/', {'phone': '+998900000001'},
+                   format='json').status_code, 403)
+        self.assertEqual(
+            c.post('/api/auth/verify-otp/', {'phone': '+998900000001',
+                                             'code': '1234'},
+                   format='json').status_code, 403)
+
+    def test_taklif_havolasi_bilan_qoshilsa_boladi(self):
+        """Yopiq eshik bor, lekin taklif kaliti bo'lganga ochiladi."""
+        from rest_framework.test import APIClient
+        from apps.persons.models import Invite, Person
+        from apps.users.models import User
+
+        egasi = User.objects.create_user('taklif_admin', password='x', role='admin')
+        shaxs = Person.objects.create(first_name='Yangi', last_name="A'zo",
+                                      gender='male')
+        inv = Invite.objects.create(person=shaxs, created_by=egasi)
+
+        res = APIClient().post('/api/auth/invite-register/', {
+            'token': str(inv.token), 'username': 'yangi_azo',
+            'password': 'Parol12345',
+        }, format='json')
+        self.assertEqual(res.status_code, 201, res.content[:200])
+        self.assertTrue(User.objects.filter(username='yangi_azo').exists())
+
+
+class MehmonTokeniTests(TestCase):
+    """
+    To'g'ri PIN kiritgan mehmon shajarani ko'ra oladi, lekin o'zgartirolmaydi.
+
+    API loginsiz yopilgandan keyin "Mehmon sifatida ko'rish" ishlashi uchun
+    PIN muvaffaqiyatli tekshirilganda faqat o'qiydigan token beriladi.
+    """
+
+    def setUp(self):
+        from apps.persons.models import Person
+        from apps.users.models import SiteSetting
+        s = SiteSetting.get()
+        s.site_pin = '7391'
+        s.save()
+        self.p = Person.objects.create(first_name='Mehmon', last_name="Ko'rsin",
+                                       gender='male')
+
+    def _token(self, pin='7391'):
+        from rest_framework.test import APIClient
+        res = APIClient().post('/api/auth/verify-pin/', {'pin': pin}, format='json')
+        return res
+
+    def test_togri_pin_token_beradi(self):
+        res = self._token()
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.json()['access'])
+
+    def test_notogri_pin_token_bermaydi(self):
+        res = self._token('0000')
+        self.assertEqual(res.status_code, 400)
+        self.assertNotIn('access', res.json())
+
+    def test_mehmon_oqiydi_lekin_yozmaydi(self):
+        from rest_framework.test import APIClient
+        token = self._token().json()['access']
+        c = APIClient()
+        c.credentials(HTTP_AUTHORIZATION=f'Bearer {token}')
+        self.assertEqual(c.get('/api/persons/').status_code, 200)
+        self.assertEqual(
+            c.patch(f'/api/persons/{self.p.pk}/', {'first_name': 'Buzdim'},
+                    format='json').status_code, 403)
+
+    def test_mehmon_hisobi_bilan_login_qilib_bolmaydi(self):
+        """Paroli yo'q hisob — faqat PIN orqali token olinadi."""
+        from rest_framework.test import APIClient
+        self._token()
+        res = APIClient().post('/api/auth/login/',
+                               {'username': 'mehmon', 'password': ''},
+                               format='json')
+        self.assertNotEqual(res.status_code, 200)

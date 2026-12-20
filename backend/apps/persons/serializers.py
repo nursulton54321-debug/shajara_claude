@@ -17,6 +17,10 @@ def _photo_url(person, request):
         url = person.photo.url
     except Exception:
         return None
+    # Havolaga imzo qo'shiladi: `/media/...` manzili endi ochiq emas,
+    # imzosiz so'rovni server rad etadi (apps.persons.media_sign).
+    from .media_sign import imzola
+    url = f'{url}?sig={imzola(person.photo.name)}'
     return request.build_absolute_uri(url) if request else url
 
 
