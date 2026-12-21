@@ -192,9 +192,16 @@ TIME_ZONE = 'Asia/Tashkent'
 USE_TZ = True
 
 # ── Production xavfsizlik sozlamalari ───────────────────────────
+# Testlar `manage.py test` orqali ishlaydi va DEBUG=False bo'lsa
+# SECURE_SSL_REDIRECT har bir so'rovni 301 bilan https ga jo'natadi —
+# test mijozi hech qachon view'ga yetib bormaydi. Shuning uchun
+# yo'naltirish test paytida o'chiriladi; qolgan himoya o'z holicha.
+import sys as _sys
+_TEST = 'test' in _sys.argv
+
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER     = ('HTTP_X_FORWARDED_PROTO', 'https')
-    SECURE_SSL_REDIRECT         = True
+    SECURE_SSL_REDIRECT         = not _TEST
     SESSION_COOKIE_SECURE       = True
     CSRF_COOKIE_SECURE          = True
     SECURE_HSTS_SECONDS         = 31536000
