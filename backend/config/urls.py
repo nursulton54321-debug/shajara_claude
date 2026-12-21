@@ -18,6 +18,14 @@ import os as _os
 _COMMIT = (_os.environ.get('RENDER_GIT_COMMIT') or '')[:7] or 'local'
 
 
+class _Kesh(Exception):
+    """Ichki belgi: keshdagi natija ishlatildi, bazaga borilmadi."""
+
+
+# Oxirgi bazadan olingan natija va uning vaqti.
+_KESH = {'vaqt': 0.0, 'eslatma': {}}
+
+
 def health_check(request):
     """
     Ping endpoint — UptimeRobot yoki boshqa monitoring xizmati tomonidan
@@ -49,10 +57,19 @@ def health_check(request):
             bot_status = f'xato: {str(e)[:80]}'
             bot_ishlayapti = False
 
-    # Zahira nusxa bot holatidan qat'i nazar olinaveradi: bot o'lsa ham
-    # ma'lumotni saqlab qolish to'xtamasligi kerak.
-    from apps.persons.backup import maybe_auto_backup
-    maybe_auto_backup()
+    # Monitoring bu manzilni tez-tez chaqiradi. Har chaqiruvda bazaga
+    # borish — bepul Postgres'da compute soatini yoqib yuboradi (Neon
+    # kvotasi aynan shundan tugadi). Shuning uchun bazaga tegadigan
+    # qismlar 15 daqiqada bir marta bajariladi, oradagi so'rovlarga
+    # oxirgi natija qaytariladi.
+    import time as _time
+    yangila = (_time.time() - _KESH['vaqt']) > 900
+
+    if yangila:
+        # Zahira nusxa bot holatidan qat'i nazar olinaveradi: bot o'lsa ham
+        # ma'lumotni saqlab qolish to'xtamasligi kerak.
+        from apps.persons.backup import maybe_auto_backup
+        maybe_auto_backup()
 
     # Django versiyasi ham qaytariladi: deploy haqiqatan yangi kod bilan
     # ko'tarilganini tashqaridan tekshirish uchun yagona ishonchli belgi.
@@ -62,8 +79,10 @@ def health_check(request):
     # yuborilgan. Bu yer ataylab qo'shilgan: eslatma prodda yillar
     # davomida jimgina ishlamagan va buni hech narsa ko'rsatmagan.
     # Endi tashqaridan bir so'rov bilan ko'rinadi.
-    eslatma = {}
+    eslatma = _KESH['eslatma']
     try:
+        if not yangila:
+            raise _Kesh()
         from apps.bot import scheduler as sch
         ishlayapti = bool(sch._scheduler and sch._scheduler.running)
         eslatma['jadval'] = 'ishlayapti' if ishlayapti else 'yo\'q'
@@ -75,8 +94,14 @@ def health_check(request):
         if oxirgi:
             eslatma['oxirgi_sana'] = oxirgi.sana.isoformat()
             eslatma['oxirgi_xabar'] = oxirgi.yuborilgan
+        _KESH['eslatma'] = eslatma
+        _KESH['vaqt'] = _time.time()
+    except _Kesh:
+        pass
     except Exception as e:
         eslatma['jadval'] = f'xato: {str(e)[:60]}'
+        _KESH['eslatma'] = eslatma
+        _KESH['vaqt'] = _time.time()
 
     # Sozlama ogohlantirishlari: muhit o'zgaruvchisi tushib qolsa sayt
     # ishlayveradi, lekin buni bilmay qolmaslik kerak.

@@ -57,5 +57,11 @@ def on_starting(server):
     # Env o'zgaruvchisi yo'q bo'lsa hech narsa qilmaydi.
     # Bu yerdagi xato deployni to'xtatmaydi: admin tayinlash sxema
     # kabi hayotiy emas, saytning qolgan qismi usiz ham ishlaydi.
+    # Bo'sh bazada (masalan boshqa provayderga ko'chganda) birinchi
+    # admin hisobi yo'q bo'ladi, ochiq ro'yxatdan o'tish esa yopiq —
+    # ya'ni saytga kirib bo'lmaydi. BOOTSTRAP_ADMIN_USERNAME va
+    # BOOTSTRAP_ADMIN_PASSWORD berilgan bo'lsa hisob shu yerda
+    # yaratiladi. Mavjud hisobga tegmaydi.
     if os.environ.get("BOOTSTRAP_ADMIN_USERNAME"):
+        _run("bootstrap_admin", "create_default_superuser", "--if-env")
         _run("make_admin", "make_admin", "--if-env")
