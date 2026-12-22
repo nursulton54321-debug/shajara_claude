@@ -1669,3 +1669,26 @@ class ToqqizdanOnSakkizgachaTests(TestCase):
         from apps.persons.views_pkg import ai
         with patch.object(ai, 'AI_JAMI', -1):
             self.assertEqual(list(ai._vaqt_ichida(['a', 'b', 'c'])), ['a'])
+
+    def test_ism_ozgarsa_avtomatik_eslatma_izohi_yangilanadi(self):
+        from rest_framework.test import APIClient
+        from apps.persons.models import Family, Person, Reminder
+        from apps.persons.services import sync_family_reminders
+        ayol = Person.objects.create(first_name='Lola', last_name='Tohirova', gender='female')
+        sync_family_reminders(Family.objects.create(
+            husband=self.p, wife=ayol, wedding_date=datetime.date(2000, 1, 1)))
+        c = APIClient()
+        c.force_authenticate(self.admin)
+        url = f'/api/persons/{self.p.id}/'
+        c.patch(url, {'birth_date': '1975-01-01', 'death_date': '2020-01-01'}, format='json')
+        qolda = Reminder.objects.create(person=self.p, type='other', date=datetime.date(2001, 1, 1),
+                                        note="Tohirov Karim haqida qo'lda yozilgan")
+        self.assertEqual(c.patch(url, {'first_name': 'Karimjon'}, format='json').status_code, 200)
+        self.assertEqual(
+            set(Reminder.objects.exclude(pk=qolda.pk).values_list('person_id', 'note')),
+            {(self.p.id, "Tohirov Karimjonning tug'ilgan kuni"),
+             (self.p.id, 'Tohirov Karimjon vafot etgan sana'),
+             (self.p.id, "To'y — Tohirova Lola"),
+             (ayol.id, "To'y — Tohirov Karimjon")})
+        qolda.refresh_from_db()
+        self.assertEqual(qolda.note, "Tohirov Karim haqida qo'lda yozilgan")

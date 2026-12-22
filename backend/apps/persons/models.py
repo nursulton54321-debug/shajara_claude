@@ -104,6 +104,22 @@ class Person(models.Model):
         except Exception:
             pass  # Optimizatsiya muvaffaqiyatsiz bo'lsa — asl rasm qoladi
 
+    def _izohlarda_ismni_yangila(self, eski_ism):
+        """
+        Avtomatik eslatma izohlaridagi eski ismni yangisiga almashtiradi.
+
+        Faqat dastur o'zi yozgan matnga aynan teng izohlar o'zgaradi —
+        odam qo'lda yozgan izohga tegilmaydi.
+        """
+        for shablon in ("{}ning tug'ilgan kuni", "{} vafot etgan sana"):
+            Reminder.objects.filter(person=self, note=shablon.format(eski_ism)).update(
+                note=shablon.format(self.full_name))
+        # To'y izohida juftining ismi turadi
+        Reminder.objects.filter(
+            models.Q(family__husband=self) | models.Q(family__wife=self),
+            type='wedding', note=f"To'y — {eski_ism}",
+        ).exclude(person=self).update(note=f"To'y — {self.full_name}")
+
     def save(self, *args, **kwargs):
         # death_date kiritilsa, deceased avtomatik True bo'ladi
         if self.death_date:
@@ -113,13 +129,11 @@ class Person(models.Model):
             self.slug = yangi_slug()
 
         # 6.2 — Yangi rasm yuklangan bo'lsa optimizatsiya qilamiz
-        _old_photo = None
-        if self.pk:
-            try:
-                _old_photo = Person.objects.get(pk=self.pk).photo
-            except Person.DoesNotExist:
-                pass
+        eski = Person.objects.filter(pk=self.pk).first() if self.pk else None
+        _old_photo = eski.photo if eski else None
         super().save(*args, **kwargs)
+        if eski and eski.full_name != self.full_name:
+            self._izohlarda_ismni_yangila(eski.full_name)
         # Rasm o'zgargan bo'lsa — optimize qilamiz va qayta saqlaymiz
         if self.photo and (not _old_photo or self.photo.name != _old_photo.name):
             if not self.photo.name.endswith('.webp'):
