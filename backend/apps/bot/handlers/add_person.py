@@ -536,7 +536,7 @@ async def got_child_number(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await _delete_step_msg(context, chat_id, 8)
     await _send_step(
         update.message.reply_text, context, 9, "📍", "Tug'ilgan joyi",
-        "<b>Tug'ilgan joyini</b> kiriting:\n<i>Masalan: Samarqand viloyati, Urgut tumani</i>\n\n<i>(Ixtiyoriy)</i>",
+        "<b>Tug'ilgan joyini</b> kiriting:\n<i>Masalan: Samarqand viloyati, Qo‘shrabot tumani</i>\n\n<i>(Ixtiyoriy)</i>",
         _kb_skip(),
     )
     return S_BIRTH_PLACE
