@@ -13,6 +13,27 @@ function urlBase64ToUint8Array(base64String) {
   return Uint8Array.from([...rawData].map(c => c.charCodeAt(0)))
 }
 
+/** Obuna serverning hozirgi kaliti bilan ochilganmi. */
+function sameKey(sub, publicKey) {
+  const old = sub.options?.applicationServerKey
+  if (!old) return true   // brauzer kalitni ko'rsatmaydi — tegmaymiz
+  const a = new Uint8Array(old)
+  const b = urlBase64ToUint8Array(publicKey)
+  return a.length === b.length && a.every((x, i) => x === b[i])
+}
+
+/**
+ * Amaldagi obunani qaytaradi. Server kaliti almashgan bo'lsa eski obuna
+ * hech qachon xabar olmaydi va yangisini ochishga to'sqinlik qiladi —
+ * shuning uchun u bekor qilinadi.
+ */
+async function currentSubscription(reg, publicKey) {
+  const sub = await reg.pushManager.getSubscription()
+  if (!sub || !publicKey || sameKey(sub, publicKey)) return sub
+  await sub.unsubscribe()
+  return null
+}
+
 export default function usePushNotifications() {
   const [supported,   setSupported]   = useState(false)
   const [permission,  setPermission]  = useState('default')
@@ -28,9 +49,11 @@ export default function usePushNotifications() {
     // SW ro'yxatga olish
     navigator.serviceWorker.register('/sw.js').then(reg => {
       setSwReg(reg)
-      reg.pushManager.getSubscription().then(sub => {
-        setSubscribed(!!sub)
-      })
+      return getVapidKey()
+        .then(r => r.data.public_key)
+        .catch(() => '')   // oflayn — kalitni tekshirmasdan davom etamiz
+        .then(key => currentSubscription(reg, key))
+        .then(sub => setSubscribed(!!sub))
     }).catch(err => logger.error('SW register xato:', err))
   }, [])
 
@@ -47,6 +70,8 @@ export default function usePushNotifications() {
       // VAPID key olish
       const keyRes = await getVapidKey()
       const publicKey = keyRes.data.public_key
+      if (!publicKey) throw new Error('Push bildirishnomalar serverda sozlanmagan')
+      await currentSubscription(swReg, publicKey)
       // Subscribe
       const sub = await swReg.pushManager.subscribe({
         userVisibleOnly:      true,

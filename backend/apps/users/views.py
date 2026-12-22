@@ -1,3 +1,4 @@
+from django.db import transaction
 from rest_framework import generics, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -86,8 +87,12 @@ class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
             return "O'z hisobingizni o'zgartira olmaysiz — boshqa admin buni qilishi kerak."
         if target.is_superuser and not me.is_superuser:
             return "Bosh adminni faqat bosh adminning o'zi o'zgartira oladi."
-        if deleting and target.is_superuser:
-            return "Bosh admin hisobini o'chirib bo'lmaydi."
+        if deleting and target.is_admin:
+            # Zahira va eslatmalar shu hisob orqali Telegramga boradi
+            tg = getattr(target, 'telegram_profile', None)
+            if tg and tg.is_approved:
+                return ("Bu hisob Telegram bot adminiga bog'langan — o'chirilsa "
+                        "bot va avtomatik zahira ishlamay qoladi.")
         return None
 
     def update(self, request, *args, **kwargs):
@@ -117,8 +122,13 @@ class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
         err = self._guard(target, deleting=True)
         if err:
             return Response({'detail': err}, status=status.HTTP_403_FORBIDDEN)
-        log_action(request, 'delete', model_name='User', changes={'repr': target.username})
-        return super().destroy(request, *args, **kwargs)
+        # Ulashish va taklif havolalari egasi bilan birga o'chib ketardi
+        # (CASCADE) — oilaga tarqatilgan havolalar ishlashda davom etsin.
+        with transaction.atomic():
+            target.share_links.update(created_by=request.user)
+            target.invites_sent.update(created_by=request.user)
+            log_action(request, 'delete', model_name='User', changes={'repr': target.username})
+            return super().destroy(request, *args, **kwargs)
 
 
 class UserRolesView(APIView):

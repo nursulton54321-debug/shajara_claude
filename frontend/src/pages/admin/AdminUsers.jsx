@@ -380,12 +380,19 @@ export default function AdminUsers() {
     } finally { setSaving(null) }
   }
 
+  /** O'chirish mumkinmi — bosh adminni faqat boshqa bosh admin o'chiradi. */
+  const deleteLocked = (u) => {
+    if (u.id === me?.id) return "O'z hisobingizni o'chira olmaysiz"
+    if (u.is_superuser && !me?.is_superuser) return "Bosh adminni faqat bosh admin o'chiradi"
+    return null
+  }
+
   const handleDelete = async (u) => {
-    if (u.is_superuser) { toast.error("Bosh admin hisobini o'chirib bo'lmaydi"); return }
-    if (u.id === me?.id) { toast.error("O'z hisobingizni o'chira olmaysiz"); return }
+    const locked = deleteLocked(u)
+    if (locked) { toast.error(locked); return }
     const ok = await toast.confirm({
       title: 'Hisobni o\'chirish',
-      message: `"${u.username}" hisobi butunlay o\'chiriladi. Bu amalni qaytarib bo\'lmaydi.`,
+      message: `${u.is_superuser ? 'DIQQAT: bu bosh admin hisobi. ' : ''}"${u.username}" hisobi butunlay o\'chiriladi. Bu amalni qaytarib bo\'lmaydi.`,
       confirmLabel: 'Ha, o\'chirish', danger: true,
     })
     if (!ok) return
@@ -480,13 +487,13 @@ export default function AdminUsers() {
   }
 
   const DeleteBtn = ({ u, wide }) => (
-    <button onClick={() => handleDelete(u)} disabled={u.is_superuser || u.id === me?.id}
-      title={u.is_superuser ? "Bosh adminni o'chirib bo'lmaydi" : "O'chirish"}
+    <button onClick={() => handleDelete(u)} disabled={!!deleteLocked(u)}
+      title={deleteLocked(u) || "O'chirish"}
       style={{
         fontSize:'calc(12px * var(--fs, 1))', padding: wide ? '8px 14px' : '6px 12px',
         borderRadius:9, border:'none',
-        cursor: (u.is_superuser || u.id === me?.id) ? 'not-allowed' : 'pointer',
-        opacity: (u.is_superuser || u.id === me?.id) ? 0.4 : 1,
+        cursor: deleteLocked(u) ? 'not-allowed' : 'pointer',
+        opacity: deleteLocked(u) ? 0.4 : 1,
         background: isDark?'rgba(239,68,68,0.12)':'#fef2f2',
         color: isDark?'#f87171':'#dc2626', fontWeight:600,
       }}>

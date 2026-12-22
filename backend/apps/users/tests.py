@@ -220,3 +220,41 @@ class QolganTeshiklarTests(TestCase):
     def tearDown(self):
         from django.core.cache import cache
         cache.clear()
+
+
+class BoshAdminniOchirishTests(TestCase):
+    """Ortiqcha bosh admin hisobini boshqa bosh admin o'chira oladi."""
+
+    def setUp(self):
+        from apps.users.models import User
+        from rest_framework.test import APIClient
+        self.men = User.objects.create_superuser('men', password='x', role='admin')
+        self.eski = User.objects.create_superuser('eski', password='x', role='admin')
+        self.c = APIClient()
+        self.c.force_authenticate(self.men)
+
+    def _ochir(self, user):
+        return self.c.delete(f'/api/auth/users/{user.pk}/').status_code
+
+    def test_ochiriladi_va_havolalar_saqlanadi(self):
+        from apps.persons.models import Invite, Person, ShareLink
+        from apps.users.models import User
+        p = Person.objects.create(first_name='A', last_name='B', gender='male', created_by=self.eski)
+        havola = ShareLink.objects.create(created_by=self.eski)
+        taklif = Invite.objects.create(created_by=self.eski)
+        self.assertEqual(self._ochir(self.eski), 204)
+        self.assertFalse(User.objects.filter(username='eski').exists())
+        self.assertTrue(Person.objects.filter(pk=p.pk).exists())
+        havola.refresh_from_db(); taklif.refresh_from_db()
+        self.assertEqual((havola.created_by, taklif.created_by), (self.men, self.men))
+
+    def test_ozini_va_bot_adminini_ochira_olmaydi(self):
+        from apps.bot.models import TelegramUser
+        TelegramUser.objects.create(telegram_id=5, user=self.eski, status='approved')
+        self.assertEqual(self._ochir(self.men), 403)
+        self.assertEqual(self._ochir(self.eski), 403)
+
+    def test_oddiy_admin_bosh_adminni_ochira_olmaydi(self):
+        from apps.users.models import User
+        self.c.force_authenticate(User.objects.create_user('oddiy', password='x', role='admin'))
+        self.assertEqual(self._ochir(self.eski), 403)
