@@ -35,3 +35,16 @@ export function shaxslarniOl() {
 export function keshniTashla() {
   kesh = null
 }
+
+/**
+ * Chiqishda brauzerda qolgan oila ma'lumotini o'chiradi.
+ *
+ * Service worker API javoblarini 24 soat, rasmlarni 30 kun saqlaydi
+ * (vite.config.js: runtimeCaching). Umumiy qurilmada keyingi odam
+ * internetni o'chirib, ularni ko'ra olardi.
+ */
+export function brauzerKeshiniTozala() {
+  keshniTashla()
+  if (typeof caches === 'undefined') return Promise.resolve()   // http yoki eski brauzer
+  return Promise.all(['api-cache', 'media-cache'].map(n => caches.delete(n))).catch(() => {})
+}

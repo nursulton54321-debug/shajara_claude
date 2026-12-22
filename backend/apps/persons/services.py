@@ -127,7 +127,7 @@ def get_statistics(today=None):
     """
     from .models import Person
     from django.db.models import Q
-    today = today or timezone.now().date()
+    today = today or timezone.localdate()
     from django.db.models import Count
     # Oltita alohida COUNT o'rniga bitta so'rov — uzoq bazada sezilarli tez.
     # Alias nomlari maydon nomlari bilan to'qnashmasligi uchun "n_" prefiksi.
@@ -167,7 +167,7 @@ async def collect_reminders(time_f: str, today=None) -> list[dict]:
     """
     from .models import Person, Reminder
 
-    today = today or timezone.now().date()
+    today = today or timezone.localdate()
     items: list[dict] = []
     seen_pids: set[int] = set()
 
@@ -309,3 +309,78 @@ def adopt_orphan_wedding_reminders(family):
     family.wedding_date = row.date
     family.save(update_fields=['wedding_date'])
     return True
+
+
+# ── Bot orqali yozish: veb bilan bir xil iz qoldiradi ────────────
+def audit_yoz(user, action, instance, changes=None):
+    """Audit jurnaliga yozadi — botda HTTP so'rov yo'q, shuning uchun IP bo'sh."""
+    from types import SimpleNamespace
+    from .audit import log_action
+    log_action(SimpleNamespace(user=user, META={}), action, instance, changes=changes)
+
+
+def tahrirni_saqla(person, user):
+    """Botdagi tahrirni audit va avtomatik eslatmalar bilan birga saqlaydi."""
+    from django.db import transaction
+    from .audit import _diff, instance_to_dict
+    from .models import Person
+    from .views_pkg.persons import _sync_person_reminders
+
+    with transaction.atomic():
+        eski = instance_to_dict(Person.objects.get(pk=person.pk))
+        person.save()
+        farq = _diff(eski, instance_to_dict(person))
+        if farq:
+            audit_yoz(user, 'update', person, farq)
+        _sync_person_reminders(person, user)
+
+
+def bot_shaxsini_yarat(d, user):
+    """
+    Botdan kelgan arizani shaxsga aylantiradi.
+
+    Hammasi bitta tranzaksiyada: o'rtada xato chiqsa yarim yozuv
+    qolmaydi va admin arizani qayta tasdiqlay oladi.
+    Sana noto'g'ri bo'lsa ValueError.
+    """
+    from django.db import transaction
+    from django.utils.dateparse import parse_date
+    from .models import Family, Person
+    from .sanalar import sana_xatolari
+    from .views_pkg.persons import _sync_person_reminders
+
+    tugilgan = parse_date(d.get('birth_date_iso') or '')
+    vafot    = parse_date(d.get('death_date_iso') or '')
+    xato = sana_xatolari(tugilgan, vafot)
+    if xato:
+        raise ValueError(next(iter(xato.values())))
+
+    def bor(pk, jins):
+        return pk if pk and Person.objects.filter(pk=pk, gender=jins).exists() else None
+
+    with transaction.atomic():
+        person = Person.objects.create(
+            first_name=d.get('first_name', ''),
+            last_name=d.get('last_name', ''),
+            middle_name=d.get('middle_name', ''),
+            gender=d.get('gender', 'male'),
+            birth_place=d.get('birth_place', ''),
+            phone=d.get('phone', ''),
+            deceased=d.get('deceased', False),
+            birth_date=tugilgan,
+            death_date=vafot,
+            child_number=d.get('child_number') or None,
+            father_id=bor(d.get('father_id'), 'male'),
+            mother_id=bor(d.get('mother_id'), 'female'),
+            created_by=user,
+        )
+        audit_yoz(user, 'create', person)
+        _sync_person_reminders(person, user)
+
+        juft_jinsi = 'female' if person.gender == 'male' else 'male'
+        juft_id = bor(d.get('spouse_id'), juft_jinsi)
+        if juft_id:
+            er, xotin = (person.pk, juft_id) if person.gender == 'male' else (juft_id, person.pk)
+            oila = Family.objects.create(husband_id=er, wife_id=xotin, created_by=user)
+            audit_yoz(user, 'create', oila)
+    return person

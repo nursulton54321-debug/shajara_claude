@@ -259,15 +259,6 @@ export default function PublicTreePage() {
           <div style={{ fontSize:'calc(12px * var(--fs, 1))', color:'#6366f1', fontWeight:700, marginBottom:6 }}>
             🌳 Shajara — Oila tarixi platformasi
           </div>
-          <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:'#94a3b8', marginBottom:10 }}>
-            O'z oilangiz shajara daraxtini yarating
-          </div>
-          <button onClick={() => navigate('/register')}
-            style={{ padding:'8px 20px', borderRadius:10, border:'none', cursor:'pointer',
-              background:'linear-gradient(135deg,#6366f1,#7c3aed)', color:'white',
-              fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, boxShadow:'0 3px 10px rgba(99,102,241,0.3)' }}>
-            Ro'yxatdan o'tish →
-          </button>
         </div>
       </div>
     </div>

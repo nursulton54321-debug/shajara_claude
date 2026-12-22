@@ -38,7 +38,7 @@ class PushSendBirthdaysView(APIView):
         import json as _json
 
         days_ahead = int(request.data.get('days', 7))
-        today = timezone.now().date()
+        today = timezone.localdate()
         upcoming = []
         for p in Person.objects.filter(birth_date__isnull=False, death_date__isnull=True):
             try:
@@ -99,7 +99,7 @@ class CronBirthdayPushView(APIView):
         import json as _json
 
         days_ahead = int(request.data.get('days', 3))
-        today = timezone.now().date()
+        today = timezone.localdate()
         upcoming = []
         for p in Person.objects.filter(birth_date__isnull=False, death_date__isnull=True):
             try:

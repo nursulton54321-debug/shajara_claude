@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.urls import path, include, re_path
 from django.conf import settings
 from apps.persons.views_pkg.media import serve_media
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from apps.bot.views import telegram_webhook, set_webhook, webhook_info
 
 # Ishlab turgan kod qaysi commit ekani.
@@ -119,6 +119,8 @@ def health_check(request):
         'eslatma': eslatma,
         'django': django.get_version(),
         'commit': _COMMIT,
+        # gthread ishlayaptimi: False bo'lsa bitta sekin so'rov saytni to'xtatadi
+        'oqimli': bool(request.META.get('wsgi.multithread')),
     }
     if ogohlantirish:
         javob['ogohlantirish'] = ogohlantirish
@@ -126,7 +128,29 @@ def health_check(request):
     return JsonResponse(javob, status=200 if bot_ishlayapti else 503)
 
 
+def admin_kirish(request, *a, **k):
+    """
+    /django-admin/ login — IP boshiga 10 daqiqada 10 urinish.
+
+    DRF cheklovi bu sahifaga tegmaydi, parolni cheksiz terish mumkin edi.
+    """
+    if request.method == 'POST':
+        from django.core.cache import cache
+        from apps.users.auth import IpScopedThrottle
+        kalit = f'admin-kirish:{IpScopedThrottle().get_ident(request)}'
+        cache.add(kalit, 0, 600)
+        try:
+            urinish = cache.incr(kalit)
+        except ValueError:      # shu lahzada muddati tugagan
+            urinish = 1
+        if urinish > 10:
+            return HttpResponse("Juda ko'p urinish. 10 daqiqadan keyin qayta kiring.",
+                                status=429, content_type='text/plain; charset=utf-8')
+    return admin.site.login(request, *a, **k)
+
+
 urlpatterns = [
+    path('django-admin/login/', admin_kirish),
     path('api/health/', health_check),
     path('django-admin/', admin.site.urls),
     path('api/auth/', include('apps.users.urls')),

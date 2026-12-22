@@ -1033,3 +1033,95 @@ class BotTahrirHuquqiTests(TestCase):
         self.assertEqual(juftlar(), {(a.id, 2000), (b.id, 2010)})
         self._bos(m.edit_val_callback, f'edit_val_{self.p.id}_spouse_{c.id}', 1)
         self.assertEqual(juftlar(), {(c.id, None), (b.id, 2010)})
+
+    def test_matnli_sana_tahriri_veb_qoidalariga_boysunadi(self):
+        from types import SimpleNamespace
+        from asgiref.sync import async_to_sync
+        from apps.bot.handlers.menu import edit_field_text_handler
+        from apps.persons.models import AuditLog, Reminder
+
+        def yoz(maydon, matn):
+            msg = SimpleNamespace(text=matn, reply_text=AsyncMock())
+            ctx = SimpleNamespace(user_data={'awaiting_edit_text': True, 'editing': {
+                'person_id': self.p.id, 'field': maydon, 'label': 'Sana'}})
+            async_to_sync(edit_field_text_handler)(
+                SimpleNamespace(message=msg, effective_user=SimpleNamespace(id=1)), ctx)
+            self.p.refresh_from_db()
+
+        yoz('birth_date', '01.01.2999')
+        self.assertIsNone(self.p.birth_date)
+        yoz('birth_date', '15.03.1975')
+        self.assertEqual(self.p.birth_date, date(1975, 3, 15))
+        yoz('death_date', '01.01.1970')
+        self.assertIsNone(self.p.death_date)
+        # Veb bilan bir xil iz: eslatma va audit
+        self.assertEqual(Reminder.objects.get(person=self.p, type='birthday').date, date(1975, 3, 15))
+        iz = AuditLog.objects.get(action='update', object_id=self.p.id)
+        self.assertEqual((iz.user, iz.changes['birth_date'][1]), (self.odam['bosh'], '1975-03-15'))
+
+
+class BotArizaTests(TestCase):
+    """Botdan kelgan arizalar yo'qolmaydi va ismdagi belgilar xabarni buzmaydi."""
+
+    def setUp(self):
+        from apps.bot.models import TelegramUser
+        from apps.users.models import User
+        self.admin = User.objects.create_user('bosh', password='x', role='admin')
+        TelegramUser.objects.create(telegram_id=1, full_name='Bosh', status='approved', user=self.admin)
+        TelegramUser.objects.create(telegram_id=3, full_name='Begona', status='approved')
+
+    def _ariza(self, **q):
+        d = {'first_name': 'A<b>', 'last_name': 'T_*', 'gender': 'male', 'birth_date_iso': '1980-05-06', **q}
+        return {'pp_1': {'data': d, 'submitter_tg_id': 5, 'submitter_name': 'X', 'photo_file_id': None}}
+
+    def _tasdiqla(self, navbat, tg=1):
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock
+        from asgiref.sync import async_to_sync
+        from apps.bot.handlers.add_person import addp_approve_callback
+        q = MagicMock()
+        q.data, q.from_user.id, q.message.photo = 'addp_approve_pp_1', tg, None
+        q.answer = q.edit_message_text = q.message.reply_text = AsyncMock()
+        bot = SimpleNamespace(send_message=AsyncMock())
+        async_to_sync(addp_approve_callback)(
+            SimpleNamespace(callback_query=q),
+            SimpleNamespace(bot_data={'pending_persons': navbat}, bot=bot))
+        return bot
+
+    def test_saqlash_yiqilsa_ariza_qoladi_va_qayta_tasdiqlanadi(self):
+        from apps.persons.models import AuditLog, Family, Person, Reminder
+        juft = Person.objects.create(first_name='J', last_name='T', gender='female')
+        navbat = self._ariza(spouse_id=juft.id)
+        with patch('apps.persons.models.Family.objects.create', side_effect=RuntimeError):
+            self._tasdiqla(navbat)
+        self.assertIn('pp_1', navbat)
+        self.assertFalse(Person.objects.filter(first_name='A<b>').exists())   # yarim yozuv yo'q
+
+        bot = self._tasdiqla(navbat)
+        self.assertEqual(navbat, {})
+        p = Person.objects.get(first_name='A<b>')
+        self.assertEqual(p.created_by, self.admin)
+        self.assertTrue(Family.objects.filter(husband=p, wife=juft).exists())
+        self.assertTrue(Reminder.objects.filter(person=p, type='birthday').exists())
+        self.assertTrue(AuditLog.objects.filter(action='create', object_id=p.id, model_name='Person').exists())
+        self.assertIn('A&lt;b&gt;', bot.send_message.call_args.kwargs['text'])
+
+    def test_admin_bolmagan_va_notogri_sana(self):
+        from apps.persons.models import Person
+        navbat = self._ariza()
+        self._tasdiqla(navbat, tg=3)
+        self._tasdiqla(self._ariza(birth_date_iso='2999-01-01'))
+        self.assertIn('pp_1', navbat)
+        self.assertEqual(Person.objects.count(), 0)
+
+    def test_azolik_sorovi_belgili_ism_bilan_ham_yetib_boradi(self):
+        from types import SimpleNamespace
+        from asgiref.sync import async_to_sync
+        from apps.bot.handlers.start import _notify_admins
+        from apps.bot.models import TelegramUser
+        yangi = TelegramUser(telegram_id=9, full_name='A_b* <c>', telegram_name='x_y')
+        bot = SimpleNamespace(send_message=AsyncMock())
+        n = async_to_sync(_notify_admins)(SimpleNamespace(bot=bot), yangi, username='u_v')
+        k = bot.send_message.call_args.kwargs
+        self.assertEqual((n, k['parse_mode']), (1, 'HTML'))
+        self.assertIn('<b>A_b* &lt;c&gt;</b>', k['text'])

@@ -16,7 +16,6 @@ import RouteFallback from './components/RouteFallback'
 
 /* Sahifalar talab bo'lganda yuklanadi — birinchi ochilish tezlashadi */
 const LoginPage         = lazy(() => import('./pages/LoginPage'))
-const RegisterPage      = lazy(() => import('./pages/RegisterPage'))
 const TreePage          = lazy(() => import('./pages/user/TreePage'))
 const DashboardPage     = lazy(() => import('./pages/user/DashboardPage'))
 const PersonsListPage   = lazy(() => import('./pages/user/PersonsListPage'))
@@ -92,7 +91,7 @@ function GuestWelcomeModal() {
             background:'linear-gradient(135deg,#6366f1,#4f46e5)',
             color:'white', fontWeight:800, fontSize:'calc(14px * var(--fs, 1))', textDecoration:'none',
             boxShadow:'0 4px 16px rgba(99,102,241,0.5)',
-          }}>🔑 Login / Ro'yxatdan o'tish</a>
+          }}>🔑 Kirish</a>
           <button onClick={() => setVisible(false)} style={{
             padding:'11px 20px', borderRadius:12, border:'1.5px solid rgba(148,163,184,0.3)',
             background:'rgba(255,255,255,0.07)', color:'#94a3b8',
@@ -145,7 +144,6 @@ export default function App() {
     <Suspense fallback={<RouteFallback />}>
     <Routes>
       <Route path="/login"    element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
 
       {/* Eski root redirect */}
       <Route path="/home" element={<Navigate to="/" replace />} />

@@ -9,7 +9,11 @@ qabul qilib, holat yo'qoladi va bot to'xtab qoladi.
 import os
 
 workers = 1
-worker_class = "sync"
+# Bitta jarayon, lekin bir nechta oqim: AI javobi yoki katta ZIP kutilayotganda
+# sayt boshqalarga javob beraveradi. Bot holati jarayon ichida, oqimlar uni
+# bo'lishadi — workers=1 sharti buzilmaydi.
+worker_class = "gthread"
+threads = 4
 timeout = 600          # sekin internetdan katta ZIP yuklanishi uzoq ketishi mumkin
 graceful_timeout = 60
 bind = f"0.0.0.0:{os.environ.get('PORT', '8000')}"

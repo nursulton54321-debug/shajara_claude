@@ -64,7 +64,7 @@ class Person(models.Model):
         if not self.birth_date:
             return None
         from django.utils import timezone
-        end = self.death_date or timezone.now().date()
+        end = self.death_date or timezone.localdate()
         return yosh_hisobla(self.birth_date, end)
 
     @property
@@ -73,7 +73,7 @@ class Person(models.Model):
         if not self.birth_date or not self.death_date:
             return None
         from django.utils import timezone
-        today = timezone.now().date()
+        today = timezone.localdate()
         return yosh_hisobla(self.birth_date, today)
 
     @property
@@ -269,7 +269,7 @@ class Reminder(models.Model):
     @property
     def days_until(self):
         from django.utils import timezone
-        today = timezone.now().date()
+        today = timezone.localdate()
         # Next occurrence (this year or next)
         try:
             next_date = self.date.replace(year=today.year)

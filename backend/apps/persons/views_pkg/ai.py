@@ -1,7 +1,13 @@
 import logging
+import time
 from ._base import *
 
 log = logging.getLogger(__name__)
+
+# Javob bermayotgan AI xizmati so'rovni ushlab turmasin: bitta urinish
+# shuncha kutadi, modellarni navbatma-navbat sinash esa JAMI dan oshmaydi.
+AI_KUTISH = 20
+AI_JAMI = 40
 
 # ── Gemini / Groq helpers ─────────────────────────────────────────
 
@@ -22,12 +28,21 @@ GROQ_MODELS_PRIORITY = [
 ]
 
 
+def _vaqt_ichida(modellar):
+    """Modellarni AI_JAMI soniya tugaguncha beradi (birinchisi doim beriladi)."""
+    tugash = time.monotonic() + AI_JAMI
+    for i, model in enumerate(modellar):
+        if i and time.monotonic() > tugash:
+            return
+        yield model
+
+
 def _gemini_client():
     api_key = getattr(settings, 'GEMINI_API_KEY', '')
     try:
         # google-generativeai >= 2.0 (yangi SDK)
         from google import genai as google_genai
-        return google_genai.Client(api_key=api_key)
+        return google_genai.Client(api_key=api_key, http_options={'timeout': AI_KUTISH * 1000})
     except (ImportError, AttributeError):
         # google-generativeai 0.x (eski SDK) — wrapper
         import google.generativeai as old_genai
@@ -40,7 +55,7 @@ def _gemini_call(client, prompt, img_bytes=None, img_mime=None):
     # Yangi SDK (google.genai.Client instance)
     try:
         from google.genai import types as gt
-        for model in GEMINI_MODELS_PRIORITY:
+        for model in _vaqt_ichida(GEMINI_MODELS_PRIORITY):
             try:
                 contents = (
                     [gt.Part.from_bytes(data=img_bytes, mime_type=img_mime or 'image/jpeg'), prompt]
@@ -60,7 +75,7 @@ def _gemini_call(client, prompt, img_bytes=None, img_mime=None):
         pass
 
     # Eski SDK (google.generativeai module)
-    for model in GEMINI_MODELS_PRIORITY:
+    for model in _vaqt_ichida(GEMINI_MODELS_PRIORITY):
         try:
             m = client.GenerativeModel(model)
             if img_bytes:
@@ -84,7 +99,7 @@ def _gemini_chat(client, system_prompt, history, message):
     # Yangi SDK
     try:
         from google.genai import types as gt
-        for model in GEMINI_MODELS_PRIORITY:
+        for model in _vaqt_ichida(GEMINI_MODELS_PRIORITY):
             try:
                 chat_history = [
                     gt.Content(role='user' if h['role'] == 'user' else 'model',
@@ -110,7 +125,7 @@ def _gemini_chat(client, system_prompt, history, message):
         pass
 
     # Eski SDK
-    for model in GEMINI_MODELS_PRIORITY:
+    for model in _vaqt_ichida(GEMINI_MODELS_PRIORITY):
         try:
             m = client.GenerativeModel(model, system_instruction=system_prompt)
             hist = []
@@ -134,13 +149,13 @@ def _groq_call(prompt, system_prompt=None):
     api_key = getattr(settings, 'GROQ_API_KEY', '')
     if not api_key:
         raise Exception('GROQ_API_KEY sozlanmagan')
-    client = Groq(api_key=api_key)
+    client = Groq(api_key=api_key, timeout=AI_KUTISH, max_retries=0)
     messages = []
     if system_prompt:
         messages.append({'role': 'system', 'content': system_prompt})
     messages.append({'role': 'user', 'content': prompt})
     last_err = None
-    for model in GROQ_MODELS_PRIORITY:
+    for model in _vaqt_ichida(GROQ_MODELS_PRIORITY):
         try:
             resp = client.chat.completions.create(model=model, messages=messages, max_tokens=1024, temperature=0.7)
             return resp.choices[0].message.content.strip(), f'groq/{model}'
@@ -155,13 +170,13 @@ def _groq_chat(system_prompt, history, message):
     api_key = getattr(settings, 'GROQ_API_KEY', '')
     if not api_key:
         raise Exception('GROQ_API_KEY sozlanmagan')
-    client = Groq(api_key=api_key)
+    client = Groq(api_key=api_key, timeout=AI_KUTISH, max_retries=0)
     messages = [{'role': 'system', 'content': system_prompt}]
     for h in history:
         messages.append({'role': h['role'], 'content': h['text']})
     messages.append({'role': 'user', 'content': message})
     last_err = None
-    for model in GROQ_MODELS_PRIORITY:
+    for model in _vaqt_ichida(GROQ_MODELS_PRIORITY):
         try:
             resp = client.chat.completions.create(model=model, messages=messages, max_tokens=1024, temperature=0.7)
             return resp.choices[0].message.content.strip(), f'groq/{model}'
@@ -183,13 +198,13 @@ def _openai_call(prompt, system_prompt=None):
     api_key = getattr(settings, 'OPENAI_API_KEY', '')
     if not api_key:
         raise Exception('OPENAI_API_KEY sozlanmagan')
-    client = OpenAI(api_key=api_key)
+    client = OpenAI(api_key=api_key, timeout=AI_KUTISH, max_retries=0)
     messages = []
     if system_prompt:
         messages.append({'role': 'system', 'content': system_prompt})
     messages.append({'role': 'user', 'content': prompt})
     last_err = None
-    for model in OPENAI_MODELS_PRIORITY:
+    for model in _vaqt_ichida(OPENAI_MODELS_PRIORITY):
         try:
             resp = client.chat.completions.create(
                 model=model, messages=messages, max_tokens=512, temperature=0.7
@@ -427,7 +442,7 @@ class AiChatView(APIView):
 
     def _find_person_in_db(self, user, message):
         msg_lower = message.lower()
-        persons = Person.objects.filter(created_by=user)
+        persons = Person.objects.all()
         best = None
         best_score = 0
         for p in persons:
@@ -524,6 +539,7 @@ QATIY QOIDALAR:
 
 class AiStatusView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_scope = 'ai'   # har so'rov haqiqiy AI chaqiruvi
 
     def get(self, request):
         api_key = getattr(settings, 'GEMINI_API_KEY', '')

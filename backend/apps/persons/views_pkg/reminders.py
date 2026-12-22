@@ -32,7 +32,7 @@ class ReminderListCreateView(generics.ListCreateAPIView):
         data = ReminderSerializer(qs, many=True, context={'request': request}).data
 
         sort = request.query_params.get('sort', 'nearest')
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         def days_until(d):
             try:
@@ -72,7 +72,7 @@ class ReminderStatsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        today = timezone.now().date()
+        today = timezone.localdate()
         qs = Reminder.objects.filter(is_active=True)
         in_30 = 0
         for r in qs:

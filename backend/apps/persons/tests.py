@@ -1604,3 +1604,68 @@ class BirinchiSakkiztaTuzatishTests(TestCase):
                                        {'file': SimpleUploadedFile('x.csv', res.content)})
         self.assertEqual(res.json()['errors'], [])
         self.assertEqual(res.json()['updated'], 3)
+
+
+class ToqqizdanOnSakkizgachaTests(TestCase):
+    """Zahira, admin kirishi va AI bo'yicha tuzatishlar qaytib buzilmasin."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        from apps.persons.models import Person
+        from apps.users.models import User
+        cache.clear()
+        self.admin = User.objects.create_user('bosh', password='Sinov-1', role='admin')
+        self.p = Person.objects.create(first_name='Karim', last_name='Tohirov', gender='male',
+                                       created_by=self.admin)
+
+    def test_telegram_zahirasida_parol_xeshi_yoq(self):
+        import zipfile
+        from apps.persons import backup
+        from apps.users.models import User
+        with patch.object(backup, '_admin_chat_ids', return_value=[1]), \
+                patch.object(backup, 'send_to_telegram', return_value=1) as yubor:
+            self.assertTrue(backup.run_backup('manual').ok)
+        zp = yubor.call_args.args[0]
+        matn = zipfile.ZipFile(io.BytesIO(zp)).read('data.json').decode()
+        self.assertIn('"bosh"', matn)
+        self.assertNotIn(self.admin.password, matn)
+
+        # Mavjud hisob paroli saqlanadi, yangi yaratilgani parolsiz bo'ladi
+        backup.restore_backup_zip(io.BytesIO(zp), mode='merge')
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.check_password('Sinov-1'))
+        User.objects.filter(pk=self.admin.pk).delete()
+        backup.restore_backup_zip(io.BytesIO(zp), mode='merge')
+        self.assertFalse(User.objects.get(username='bosh').has_usable_password())
+
+    def test_katta_zahira_rasmlarsiz_yuboriladi(self):
+        from apps.persons import backup
+        with patch.object(backup, '_admin_chat_ids', return_value=[1]), \
+                patch.object(backup, 'MAX_TELEGRAM_HAJMI', 1), \
+                patch.object(backup, 'send_to_telegram', return_value=1) as yubor:
+            backup.run_backup('manual')
+        self.assertIn("Rasmlar sig'madi", yubor.call_args.args[3])
+
+    def test_django_admin_paroli_cheksiz_terilmaydi(self):
+        from django.http import HttpResponse
+        # Sahifaning o'zi collectstatic manifestini talab qiladi — testda kerak emas
+        with patch('django.contrib.admin.site.login', side_effect=lambda *a, **k: HttpResponse()):
+            def urin(ip):
+                return self.client.post('/django-admin/login/', {'username': 'a', 'password': 'b'},
+                                        HTTP_CF_CONNECTING_IP=ip).status_code
+            kodlar = [urin('9.9.9.9') for _ in range(11)]
+            self.assertEqual((kodlar[9], kodlar[10]), (200, 429))
+            self.assertEqual(urin('8.8.8.8'), 200)
+
+    def test_ai_boshqa_odam_qoshgan_shaxsni_ham_topadi(self):
+        from rest_framework.test import APIClient
+        from apps.users.models import User
+        c = APIClient()
+        c.force_authenticate(User.objects.create_user('azo', password='x'))
+        r = c.post('/api/persons/ai/chat/', {'message': 'Karim Tohirov haqida'}, format='json')
+        self.assertEqual(r.json()['source'], 'db_direct')
+
+    def test_ai_modellari_vaqt_tugagach_toxtaydi(self):
+        from apps.persons.views_pkg import ai
+        with patch.object(ai, 'AI_JAMI', -1):
+            self.assertEqual(list(ai._vaqt_ichida(['a', 'b', 'c'])), ['a'])

@@ -18,6 +18,7 @@ from telegram.ext import (
 )
 from apps.bot.handlers.start import _get_tg_user, _is_admin
 from apps.bot.keyboards import main_menu_keyboard, admin_menu_keyboard
+from apps.bot.matn import esc
 
 logger = logging.getLogger(__name__)
 
@@ -183,7 +184,7 @@ def _build_caption(d: dict) -> str:
     status = "Vafot etgan 🌿" if (d.get('deceased') or d.get('death_date')) else "Tirik 🟢"
     full   = f"{d.get('last_name','')} {d.get('first_name','')} {d.get('middle_name','')}".strip()
 
-    lines = [f"{g_icon} <b>{full}</b>", ""]
+    lines = [f"{g_icon} <b>{esc(full)}</b>", ""]
 
     def row(icon, label, value):
         return f"{icon} <b>{label}:</b>  {value}"
@@ -195,17 +196,17 @@ def _build_caption(d: dict) -> str:
     if d.get('death_date'):
         lines.append(row("🕯️", "Vafot",     f"<b>{d['death_date']}</b>"))
     if d.get('birth_place'):
-        lines.append(row("📍", "Joyi",      d['birth_place']))
+        lines.append(row("📍", "Joyi",      esc(d['birth_place'])))
     if d.get('child_number'):
         lines.append(row("🔢", "Farzand",   f"<b>{d['child_number']}-chi</b>"))
     if d.get('phone'):
-        lines.append(row("📞", "Tel",       f"<code>{d['phone']}</code>"))
+        lines.append(row("📞", "Tel",       f"<code>{esc(d['phone'])}</code>"))
 
     lines.append("")
     lines.append("👨‍👩‍👧‍👦 <b>Oila aloqalari:</b>")
-    lines.append(f"  👨 <b>Otasi:</b>     {d.get('father_name') or '—'}")
-    lines.append(f"  👩 <b>Onasi:</b>     {d.get('mother_name') or '—'}")
-    lines.append(f"  💍 <b>Juftligi:</b>  {d.get('spouse_name') or '—'}")
+    lines.append(f"  👨 <b>Otasi:</b>     {esc(d.get('father_name')) or '—'}")
+    lines.append(f"  👩 <b>Onasi:</b>     {esc(d.get('mother_name')) or '—'}")
+    lines.append(f"  💍 <b>Juftligi:</b>  {esc(d.get('spouse_name')) or '—'}")
 
     return "\n".join(lines)
 
@@ -271,7 +272,7 @@ async def add_person_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(
             f"⚠️ <b>To'ldirilmagan yozuv topildi!</b>\n"
             f"━━━━━━━━━━━━━━━\n"
-            f"👤 {partial_name}\n"
+            f"👤 {esc(partial_name)}\n"
             f"📍 Qolib ketgan qadam: <b>{step_n}/{TOTAL} — {step_label}</b>\n\n"
             f"Davom ettirasizmi yoki yangi boshlamoqchimisiz?",
             parse_mode='HTML',
@@ -390,7 +391,7 @@ async def got_gender(update: Update, context: ContextTypes.DEFAULT_TYPE):
         g_txt = "👨 Erkak" if guess == 'male' else "👩 Ayol"
         c_txt = "👨 Erkak" if chosen == 'male' else "👩 Ayol"
         await update.message.reply_text(
-            f"⚠️ <b>{d.get('last_name', '')} {d.get('middle_name', '')}</b> — ism-sharif "
+            f"⚠️ <b>{esc(d.get('last_name'))} {esc(d.get('middle_name'))}</b> — ism-sharif "
             f"{g_txt.split()[1].lower()}nikiga o'xshaydi, siz esa <b>{c_txt}</b> tanladingiz.\n\n"
             f"To'g'ri bo'lsa <b>{c_txt}</b> ni yana bir marta bosing, aks holda to'g'risini tanlang.",
             parse_mode='HTML', reply_markup=_kb_gender(),
@@ -789,7 +790,7 @@ async def confirm_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     admin_header  = (
         f"📬 <b>Yangi Shaxs So'rovi</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━\n"
-        f"👤 Yuboruvchi: <b>{tg_user.full_name}</b>\n\n"
+        f"👤 Yuboruvchi: <b>{esc(tg_user.full_name)}</b>\n\n"
     )
     admin_caption = admin_header + caption
     admin_kb      = InlineKeyboardMarkup([[
@@ -821,7 +822,7 @@ async def confirm_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     full = f"{d.get('last_name','')} {d.get('first_name','')}".strip()
     await query.message.reply_text(
         f"📤 <b>So'rovingiz {sent} ta adminga yuborildi!</b>\n\n"
-        f"<b>{full}</b> haqidagi ma'lumot ko'rib chiqilmoqda.\n"
+        f"<b>{esc(full)}</b> haqidagi ma'lumot ko'rib chiqilmoqda.\n"
         f"⏳ Admin javob berganda xabar olasiz 🔔",
         parse_mode='HTML',
     )
@@ -841,88 +842,66 @@ async def confirm_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def addp_approve_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query    = update.callback_query
-    await query.answer()
     admin_tg = await _get_tg_user(query.from_user.id)
     if not admin_tg or not _is_admin(admin_tg):
         await query.answer("🚫 Admin huquqi yo'q.", show_alert=True)
         return
+    await query.answer()
 
     req_key = '_'.join(query.data.split('_')[2:])
-    req     = context.bot_data.get('pending_persons', {}).pop(req_key, None)
+    req     = context.bot_data.get('pending_persons', {}).get(req_key)
     if not req:
         await _safe_edit(query, "⚠️ Bu so'rov allaqachon ko'rib chiqilgan.")
         return
 
-    d = req['data']
-    from apps.persons.models import Person
-    from django.utils.dateparse import parse_date
-
+    from asgiref.sync import sync_to_async
+    from apps.persons.services import bot_shaxsini_yarat
     try:
-        kwargs = {
-            'first_name':  d.get('first_name', ''),
-            'last_name':   d.get('last_name', ''),
-            'middle_name': d.get('middle_name', ''),
-            'gender':      d.get('gender', 'male'),
-            'birth_place': d.get('birth_place', ''),
-            'phone':       d.get('phone', ''),
-            'deceased':    d.get('deceased', False),
-            'created_by':  admin_tg.user,
-        }
-        if d.get('birth_date_iso'):  kwargs['birth_date']   = parse_date(d['birth_date_iso'])
-        if d.get('death_date_iso'):  kwargs['death_date']   = parse_date(d['death_date_iso'])
-        if d.get('child_number'):    kwargs['child_number'] = d['child_number']
-        if d.get('father_id') and await Person.objects.filter(id=d['father_id'], gender='male').aexists():
-            kwargs['father_id'] = d['father_id']
-        if d.get('mother_id') and await Person.objects.filter(id=d['mother_id'], gender='female').aexists():
-            kwargs['mother_id'] = d['mother_id']
-
-        person = await Person.objects.acreate(**kwargs)
-
-        if d.get('spouse_id'):
-            from apps.persons.models import Family
-            spouse = await Person.objects.filter(id=d['spouse_id']).exclude(gender=person.gender).afirst()
-            if spouse and person.gender == 'male':
-                await Family.objects.acreate(husband=person, wife=spouse)
-            elif spouse:
-                await Family.objects.acreate(husband=spouse, wife=person)
-
-        photo_id = req.get('photo_file_id')
-        if photo_id:
-            try:
-                from apps.bot.photo_utils import save_person_photo
-                await save_person_photo(context.bot, photo_id, person)
-            except Exception as e:
-                logger.warning(f"Rasm saqlash: {e}")
-
-        full = person.full_name
-        await _safe_edit(query, f"✅ <b>{full}</b> shajara tizimiga qo'shildi!\n👑 {admin_tg.full_name}")
-        try:
-            await context.bot.send_message(
-                chat_id=req['submitter_tg_id'],
-                text=(
-                    f"🎉 <b>Tabriklaymiz!</b>\n\n"
-                    f"<b>{full}</b> haqidagi ma'lumot\n"
-                    f"admin tomonidan tasdiqlandi va\n"
-                    f"shajara tizimiga qo'shildi! 🌳"
-                ),
-                parse_mode='HTML',
-            )
-        except Exception as e:
-            logger.warning(e)
-
+        person = await sync_to_async(bot_shaxsini_yarat)(req['data'], admin_tg.user)
+    except ValueError as e:
+        await query.message.reply_text(
+            f"⚠️ Saqlanmadi: {e}\n\nSo'rovni rad eting va yuboruvchidan qayta yozishni so'rang.")
+        return
     except Exception as e:
-        logger.error(f"Shaxs saqlash: {e}")
         logger.error(f"addp_approve xato: {e}", exc_info=True)
-        await _safe_edit(query, "❌ Xatolik yuz berdi. Qayta urinib ko'ring.")
+        # Ariza va tugmalar joyida qoladi — admin qayta bosa oladi
+        await query.message.reply_text("❌ Saqlashda xatolik. So'rov yo'qolmadi — «✅ Tasdiqlash»ni qayta bosing.")
+        return
+    # Faqat bazaga yozilgach navbatdan chiqariladi
+    context.bot_data.get('pending_persons', {}).pop(req_key, None)
+
+    photo_id = req.get('photo_file_id')
+    if photo_id:
+        try:
+            from apps.bot.photo_utils import save_person_photo
+            await save_person_photo(context.bot, photo_id, person)
+        except Exception as e:
+            logger.warning(f"Rasm saqlash: {e}")
+
+    full = person.full_name
+    await _safe_edit(query, f"✅ <b>{esc(full)}</b> shajara tizimiga qo'shildi!\n👑 {esc(admin_tg.full_name)}")
+    try:
+        await context.bot.send_message(
+            chat_id=req['submitter_tg_id'],
+            text=(
+                f"🎉 <b>Tabriklaymiz!</b>\n\n"
+                f"<b>{esc(full)}</b> haqidagi ma'lumot\n"
+                f"admin tomonidan tasdiqlandi va\n"
+                f"shajara tizimiga qo'shildi! 🌳"
+            ),
+            parse_mode='HTML',
+        )
+    except Exception as e:
+        logger.warning(e)
 
 
 async def addp_reject_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query    = update.callback_query
-    await query.answer()
     admin_tg = await _get_tg_user(query.from_user.id)
     if not admin_tg or not _is_admin(admin_tg):
         await query.answer("🚫 Admin huquqi yo'q.", show_alert=True)
         return
+    await query.answer()
 
     req_key = '_'.join(query.data.split('_')[2:])
     req     = context.bot_data.get('pending_persons', {}).pop(req_key, None)
@@ -932,13 +911,13 @@ async def addp_reject_callback(update: Update, context: ContextTypes.DEFAULT_TYP
 
     d    = req['data']
     full = f"{d.get('last_name','')} {d.get('first_name','')}".strip()
-    await _safe_edit(query, f"❌ <b>{full}</b> so'rovi rad etildi.\n👑 {admin_tg.full_name}")
+    await _safe_edit(query, f"❌ <b>{esc(full)}</b> so'rovi rad etildi.\n👑 {esc(admin_tg.full_name)}")
     try:
         await context.bot.send_message(
             chat_id=req['submitter_tg_id'],
             text=(
                 f"😔 <b>So'rovingiz rad etildi</b>\n\n"
-                f"<b>{full}</b> haqidagi ma'lumot\n"
+                f"<b>{esc(full)}</b> haqidagi ma'lumot\n"
                 f"admin tomonidan qabul qilinmadi.\n\n"
                 f"<i>Savol bo'lsa admin bilan bog'laning.</i>"
             ),
@@ -954,8 +933,8 @@ async def _safe_edit(query, text: str):
             await query.edit_message_caption(text, parse_mode='HTML')
         else:
             await query.edit_message_text(text, parse_mode='HTML')
-    except Exception:
-        pass
+    except Exception as e:
+        logger.warning(f"_safe_edit xato: {e}")
 
 
 # ══════════════════════════════════════════════════════════════════

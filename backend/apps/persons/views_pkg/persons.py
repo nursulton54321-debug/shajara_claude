@@ -191,7 +191,8 @@ class BirthdaysView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        today = timezone.now().date()
-        persons = Person.objects.filter(birth_date__month=today.month, death_date__isnull=True)
+        today = timezone.localdate()
+        persons = Person.objects.filter(birth_date__month=today.month,
+                                        death_date__isnull=True, deceased=False)
         data = PersonShortSerializer(persons, many=True, context={'request': request}).data
         return Response(data)

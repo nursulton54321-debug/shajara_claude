@@ -31,7 +31,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         days_ahead = options['days']
         dry_run    = options['dry_run']
-        today      = timezone.now().date()
+        today      = timezone.localdate()
 
         self.stdout.write(f"[{today}] Birthday push yuborish boshlanmoqda ({days_ahead} kun oldin)...")
 

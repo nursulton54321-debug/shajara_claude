@@ -12,6 +12,7 @@ from apps.bot.keyboards import (
     main_menu_keyboard, admin_menu_keyboard,
     persons_list_keyboard, confirm_delete_keyboard,
 )
+from apps.bot.matn import esc
 from apps.bot.handlers.utils import (
     check_approved as _check_approved,
     fmt_date as _fmt_date,
@@ -24,6 +25,8 @@ from apps.bot.handlers.utils import (
     persons_filter_kb as _persons_filter_kb,
     EDIT_FIELDS, PAGE_SZ, EDIT_FIELD,
 )
+
+from apps.persons.services import audit_yoz, tahrirni_saqla
 
 logger = logging.getLogger(__name__)
 
@@ -267,7 +270,7 @@ async def edit_select_callback(update: Update, context: ContextTypes.DEFAULT_TYP
     if not _tahrirlay_oladi(tg_user, p):
         await _smart_edit(query, HUQUQ_YOQ)
         return
-    name_line = f"👤 <b>{p.full_name}</b>\n\n"
+    name_line = f"👤 <b>{esc(p.full_name)}</b>\n\n"
 
     kb = _edit_field_kb(person_id)
     await _smart_edit(
@@ -384,7 +387,7 @@ async def edit_field_callback(update: Update, context: ContextTypes.DEFAULT_TYPE
                 f"{opp_icon} {pp.full_name}{mark}",
                 callback_data=f"edit_val_{person_id}_spouse_{pp.id}"
             )])
-        cur_txt = f"\n\n💍 Hozirgi: <b>{cur_spouse.full_name}</b>" if cur_spouse else ""
+        cur_txt = f"\n\n💍 Hozirgi: <b>{esc(cur_spouse.full_name)}</b>" if cur_spouse else ""
         rows.append([
             InlineKeyboardButton("🚫 O'chirish", callback_data=f"edit_val_{person_id}_spouse_0"),
             InlineKeyboardButton("❌ Bekor",     callback_data=f"edit_select_{person_id}"),
@@ -436,7 +439,8 @@ async def edit_val_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Person.DoesNotExist:
         await query.answer("❌ Shaxs topilmadi.", show_alert=True)
         return
-    if not _tahrirlay_oladi(await _get_tg_user(query.from_user.id), p):
+    tg_user = await _get_tg_user(query.from_user.id)
+    if not _tahrirlay_oladi(tg_user, p):
         await query.answer(HUQUQ_YOQ, show_alert=True)
         return
 
@@ -489,6 +493,7 @@ async def edit_val_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         bor = sp and await oilalar.filter(Q(husband_id=sp.id) | Q(wife_id=sp.id)).aexists()
         joriy = await oilalar.afirst()
         if joriy and not bor:
+            await sync_to_async(audit_yoz)(tg_user.user, 'delete', joriy)
             await joriy.adelete()
 
         sp_name = sp.full_name if sp else "o'chirildi"
@@ -498,15 +503,16 @@ async def edit_val_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 husband, wife = p, sp
             else:
                 husband, wife = sp, p
-            await Family.objects.acreate(
-                husband=husband, wife=wife, is_active=True,
+            oila = await Family.objects.acreate(
+                husband=husband, wife=wife, is_active=True, created_by=tg_user.user,
             )
+            await sync_to_async(audit_yoz)(tg_user.user, 'create', oila)
         # Person modelini saqlash shart emas — Family alohida
         context.user_data.pop('persons_cache', None)
         context.user_data.pop('editing', None)
         await _smart_edit(
             query,
-            f"✅ <b>Turmush o'rtog'i</b> yangilandi!\n💍 {sp_name}",
+            f"✅ <b>Turmush o'rtog'i</b> yangilandi!\n💍 {esc(sp_name)}",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton("👤 Shaxsga qaytish", callback_data=f"person_{person_id}"),
                 InlineKeyboardButton("✏️ Yana tahrirlash", callback_data=f"edit_select_{person_id}"),
@@ -518,7 +524,7 @@ async def edit_val_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     await query.answer()
-    await p.asave()
+    await sync_to_async(tahrirni_saqla)(p, tg_user.user)
     if field == 'gender' and gender_changed:
         await sync_to_async(sync_family_roles)(p)
     context.user_data.pop('persons_cache', None)
@@ -597,6 +603,12 @@ async def edit_field_text_handler(update: Update, context: ContextTypes.DEFAULT_
         else:
             setattr(p, field, raw)
 
+    if not error and field in ('birth_date', 'death_date'):
+        from apps.persons.sanalar import sana_xatolari
+        xato = sana_xatolari(p.birth_date, p.death_date)
+        if xato:
+            error = "⚠️ " + next(iter(xato.values()))
+
     if error:
         kb = InlineKeyboardMarkup([[
             InlineKeyboardButton("◀️ Orqaga", callback_data=f"edit_select_{person_id}")
@@ -604,7 +616,7 @@ async def edit_field_text_handler(update: Update, context: ContextTypes.DEFAULT_
         await update.message.reply_text(error, parse_mode='HTML', reply_markup=kb)
         return
 
-    await p.asave()
+    await sync_to_async(tahrirni_saqla)(p, tg_user.user)
     context.user_data.pop('persons_cache', None)
 
     await update.message.reply_text(
@@ -747,7 +759,7 @@ async def delete_person_callback(update: Update, context: ContextTypes.DEFAULT_T
     await _smart_edit(
         query,
         f"⚠️ <b>Diqqat!</b>\n\n"
-        f"<b>{p.full_name}</b> ni shajara tizimidan o'chirmoqchimisiz?\n\n"
+        f"<b>{esc(p.full_name)}</b> ni shajara tizimidan o'chirmoqchimisiz?\n\n"
         f"<i>Bu amalni qaytarib bo'lmaydi.</i>",
         reply_markup=kb,
     )
@@ -774,9 +786,10 @@ async def confirm_delete_callback(update: Update, context: ContextTypes.DEFAULT_
         return
 
     name = p.full_name
+    await sync_to_async(audit_yoz)(tg_user.user, 'delete', p, {'repr': str(p)})
     await p.adelete()
     context.user_data.pop('persons_cache', None)
-    await _smart_edit(query, f"🗑️ <b>{name}</b> shajara tizimidan o'chirildi.")
+    await _smart_edit(query, f"🗑️ <b>{esc(name)}</b> shajara tizimidan o'chirildi.")
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -846,7 +859,7 @@ async def handle_stats(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await anim.__aenter__()
 
     try:
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         # ── Barcha ma'lumotlarni VALUES orqali bir queryset bilan ──────
         # id, gender, birth_date, death_date, deceased, father_id, last_name, first_name, photo, mother_id
@@ -1049,7 +1062,7 @@ async def handle_dashboard(update: Update, context: ContextTypes.DEFAULT_TYPE):
     anim = Anim(update, frames_stats())
     await anim.__aenter__()
     try:
-        today = timezone.now().date()
+        today = timezone.localdate()
         week_ago  = today - datetime.timedelta(days=7)
         month_ago = today - datetime.timedelta(days=30)
         tomorrow  = today + datetime.timedelta(days=1)
@@ -1134,7 +1147,7 @@ async def handle_dashboard(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"📅 <b>FAOLLIK</b>\n"
             f"  ├ Hafta ichida qo'shildi:  <b>{new_week}</b>\n"
             f"  ├ Oy ichida qo'shildi:     <b>{new_month}</b>\n"
-            f"  └ Oxirgi: <i>{last_name or '—'}</i>\n\n"
+            f"  └ Oxirgi: <i>{esc(last_name) or '—'}</i>\n\n"
 
             f"🎂 <b>YAQIN SANALAR</b>\n"
             f"  ├ Bugun tug'ilgan kun:    <b>{bday_today}</b> kishi\n"
@@ -1161,8 +1174,8 @@ async def handle_dashboard(update: Update, context: ContextTypes.DEFAULT_TYPE):
             )
             from telegram import InlineKeyboardButton, InlineKeyboardMarkup
             for pu in pending_users:
-                name_link = f'<a href="tg://user?id={pu.telegram_id}">{pu.full_name or "Noma\'lum"}</a>'
-                uname     = f"@{pu.telegram_name}" if pu.telegram_name else ""
+                name_link = f'<a href="tg://user?id={pu.telegram_id}">{esc(pu.full_name) or "Noma\'lum"}</a>'
+                uname     = f"{esc(pu.telegram_name)}" if pu.telegram_name else ""
                 joined    = pu.created_at.strftime('%d.%m.%Y %H:%M') if pu.created_at else "—"
                 user_text = (
                     f"⏳ <b>Yangi so'rov</b>\n"
@@ -1185,20 +1198,20 @@ async def handle_dashboard(update: Update, context: ContextTypes.DEFAULT_TYPE):
             )
             for req_key, req in list(pending_persons.items()):
                 d = req.get('data', {})
-                submitter = req.get('submitter_name') or "Noma'lum"
+                submitter = esc(req.get('submitter_name')) or "Noma'lum"
                 sub_id    = req.get('submitter_tg_id', '')
                 sub_link  = f'<a href="tg://user?id={sub_id}">{submitter}</a>' if sub_id else submitter
 
                 full = f"{d.get('last_name', '')} {d.get('first_name', '')} {d.get('middle_name', '')}".strip()
                 gender_icon = "👨" if d.get('gender') == 'male' else "👩"
                 birth = d.get('birth_date') or '—'
-                place = d.get('birth_place') or '—'
+                place = esc(d.get('birth_place')) or '—'
 
                 req_text = (
                     f"📬 <b>Yangi shaxs so'rovi</b>\n"
                     f"👤 Yuboruvchi: {sub_link}\n"
                     f"━━━━━━━━━━━━━━\n"
-                    f"{gender_icon} <b>{full or '—'}</b>\n"
+                    f"{gender_icon} <b>{esc(full) or '—'}</b>\n"
                     f"🎂 Tug'ilgan: <b>{birth}</b>\n"
                     f"📍 Joyi: {place}"
                 )
@@ -1222,12 +1235,12 @@ async def handle_dashboard(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 user_name  = draft.get('user_name', 'Noma\'lum')
                 started_at = draft.get('started_at', '—')
                 gender_icon = "👨" if d.get('gender') == 'male' else ("👩" if d.get('gender') == 'female' else "👤")
-                user_link  = f'<a href="tg://user?id={tg_id_draft}">{user_name}</a>'
+                user_link  = f'<a href="tg://user?id={tg_id_draft}">{esc(user_name)}</a>'
                 bar = "🟩" * step_n + "⬜" * (14 - step_n)
                 draft_text = (
                     f"⏸ <b>Yarim qolgan yozuv</b>\n"
                     f"━━━━━━━━━━━━━━\n"
-                    f"{gender_icon} <b>{partial_name}</b>\n"
+                    f"{gender_icon} <b>{esc(partial_name)}</b>\n"
                     f"✍️ Kirituvchi: {user_link}\n"
                     f"📍 Qadam: {bar} <b>{step_n}/14 — {step_label}</b>\n"
                     f"🕐 Boshlangan: {started_at[:16].replace('T', ' ')}"
@@ -1277,8 +1290,8 @@ async def handle_users(update: Update, context: ContextTypes.DEFAULT_TYPE):
     for i, u in enumerate(users, 1):
         icon = "👑" if _is_admin(u) else "👤"
         role_text = "Admin" if _is_admin(u) else "A'zo"
-        name_link = f'<a href="tg://user?id={u.telegram_id}">{u.full_name}</a>'
-        username_part = f"  @{u.telegram_name}" if u.telegram_name else ""
+        name_link = f'<a href="tg://user?id={u.telegram_id}">{esc(u.full_name)}</a>'
+        username_part = f"  {esc(u.telegram_name)}" if u.telegram_name else ""
 
         user_text = (
             f"{i}. {icon} {name_link}{username_part}\n"
@@ -1362,8 +1375,8 @@ def _format_reminders_text(items: list[dict], time_f: str) -> str:
             when = f"⚪️ {item['date'].strftime('%d-%B').replace('January','yanvar').replace('February','fevral').replace('March','mart').replace('April','aprel').replace('May','may').replace('June','iyun').replace('July','iyul').replace('August','avgust').replace('September','sentabr').replace('October','oktabr').replace('November','noyabr').replace('December','dekabr')}"
 
         lines.append(
-            f"{i}. {item['icon']} {g} <b>{item['person_name']}</b>\n"
-            f"   {when}  •  <i>{item['note'] or item['label']}</i>"
+            f"{i}. {item['icon']} {g} <b>{esc(item['person_name'])}</b>\n"
+            f"   {when}  •  <i>{esc(item['note'] or item['label'])}</i>"
         )
 
     lines.append(f"\n<i>Jami {len(items)} ta eslatma</i>")
@@ -1447,7 +1460,7 @@ async def reminders_person_callback(update: Update, context: ContextTypes.DEFAUL
     from apps.persons.models import Person, Reminder
     from django.utils import timezone
 
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     try:
         p = await Person.objects.aget(id=person_id)
@@ -1456,7 +1469,7 @@ async def reminders_person_callback(update: Update, context: ContextTypes.DEFAUL
         return
 
     g = '👨' if p.gender == 'male' else '👩'
-    lines = [f"{g} <b>{p.full_name}</b> — eslatmalar\n"]
+    lines = [f"{g} <b>{esc(p.full_name)}</b> — eslatmalar\n"]
 
     count = 0
     async for r in Reminder.objects.filter(
@@ -1479,7 +1492,7 @@ async def reminders_person_callback(update: Update, context: ContextTypes.DEFAUL
             )
             extra = f" ({age} yosh)"
 
-        note = f"\n   📝 {r.note}" if r.note else ''
+        note = f"\n   📝 {esc(r.note)}" if r.note else ''
         lines.append(
             f"{count}. {r.icon} <b>{r.get_type_display()}</b>{extra}\n"
             f"   {when}{note}"
@@ -1560,7 +1573,7 @@ def _build_text_tree(persons, family_pairs=None) -> str:
 
     def person_str(p):
         icon = '👨' if p.gender == 'male' else '👩'
-        dead = '🕯️' if p.death_date else ''
+        dead = '🕯️' if p.is_deceased else ''
         years = ''
         if p.birth_date:
             years = str(p.birth_date.year)
@@ -1570,7 +1583,7 @@ def _build_text_tree(persons, family_pairs=None) -> str:
                 age = p.age
                 if age:
                     years += f' ({age} y)'
-        return f"{dead}{icon} <b>{p.full_name}</b>" + (f"  <i>{years}</i>" if years else "")
+        return f"{dead}{icon} <b>{esc(p.full_name)}</b>" + (f"  <i>{years}</i>" if years else "")
 
     def walk(pid, depth, prefix='', is_last=True):
         if pid in visited:
@@ -1638,8 +1651,13 @@ async def handle_tree(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "━━━━━━━━━━━━━━━━━━━━━━\n\n"
     )
     full = header + tree_text
-    chunk_size = 3800
-    chunks = [full[i:i+chunk_size] for i in range(0, len(full), chunk_size)]
+    # Qator bo'yicha bo'linadi: o'rtasidan kesilsa <b> tegi buzilib,
+    # Telegram xabarni rad etardi.
+    chunks = ['']
+    for qator in full.split('\n'):
+        if len(chunks[-1]) + len(qator) > 3800:
+            chunks.append('')
+        chunks[-1] += qator + '\n'
     for chunk in chunks:
         await update.message.reply_text(chunk, parse_mode='HTML')
 
@@ -1668,7 +1686,7 @@ async def handle_my_profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(
             "👤 <b>Mening profilim</b>\n\n"
             "Sizning akkauntingiz hali shajara shaxsiga bog'lanmagan.\n"
-            "Admin bilan bog'laning yoki veb saytda ro'yxatdan o'ting.",
+            "Admin bilan bog'laning.",
             parse_mode='HTML',
         )
         return
@@ -1763,7 +1781,7 @@ async def user_warn_callback(update: Update, context: ContextTypes.DEFAULT_TYPE)
         await context.bot.send_message(chat_id=target_id, text=warn_text, parse_mode='HTML')
         await query.answer(f"✅ {target.full_name} ga ogohlantirish yuborildi.", show_alert=True)
         await query.message.reply_text(
-            f"⚠️ <b>{target.full_name}</b> ga ogohlantirish yuborildi.",
+            f"⚠️ <b>{esc(target.full_name)}</b> ga ogohlantirish yuborildi.",
             parse_mode='HTML',
         )
     except Exception as e:
@@ -1803,7 +1821,7 @@ async def user_block_callback(update: Update, context: ContextTypes.DEFAULT_TYPE
 
     await query.edit_message_reply_markup(reply_markup=None)
     await query.message.reply_text(
-        f"🚫 <b>{target.full_name}</b> bloklandi.",
+        f"🚫 <b>{esc(target.full_name)}</b> bloklandi.",
         parse_mode='HTML',
     )
 
@@ -1818,7 +1836,7 @@ async def user_send_msg_text_handler(update: Update, context: ContextTypes.DEFAU
     try:
         await context.bot.send_message(
             chat_id=target_id,
-            text=f"📩 <b>Admin xabari:</b>\n\n{text}",
+            text=f"📩 <b>Admin xabari:</b>\n\n{esc(text)}",
             parse_mode='HTML',
         )
         await update.message.reply_text("✅ Xabar yuborildi.", parse_mode='HTML')

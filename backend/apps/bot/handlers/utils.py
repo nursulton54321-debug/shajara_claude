@@ -5,6 +5,7 @@ import logging
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 
 from apps.bot.handlers.start import _get_tg_user, _is_admin
+from apps.bot.matn import esc
 from apps.bot.keyboards import (
     main_menu_keyboard, admin_menu_keyboard,
     persons_list_keyboard, confirm_delete_keyboard,
@@ -89,14 +90,14 @@ async def smart_edit(query, text, parse_mode='HTML', reply_markup=None):
 def person_card(p) -> str:
     g_icon = "👨" if p.gender == 'male' else "👩"
     gender = "Erkak" if p.gender == 'male' else "Ayol"
-    s_icon = "🟢" if not p.death_date else "🌿"
-    status = "Tirik" if not p.death_date else "Vafot etgan"
+    s_icon = "🟢" if not p.is_deceased else "🌿"
+    status = "Tirik" if not p.is_deceased else "Vafot etgan"
 
     def row(icon, label, value):
         return f"{icon} <b>{label}:</b>  {value}"
 
     rows = [
-        f"{g_icon} <b>{p.full_name}</b>",
+        f"{g_icon} <b>{esc(p.full_name)}</b>",
         "─────────────────────",
         row("⚧", "Jins",    f"{g_icon} {gender}"),
         row(s_icon, "Holat", status),
@@ -110,18 +111,18 @@ def person_card(p) -> str:
     if p.death_date:
         rows.append(row("🕯️", "Vafot",    f"<b>{fmt_date(p.death_date)}</b>"))
     if p.birth_place:
-        rows.append(row("📍", "Joyi",      p.birth_place))
+        rows.append(row("📍", "Joyi",      esc(p.birth_place)))
     if p.child_number:
         rows.append(row("🔢", "Farzand",  f"<b>{p.child_number}-chi</b>"))
     if p.phone:
-        rows.append(row("📞", "Tel",       f"<code>{p.phone}</code>"))
+        rows.append(row("📞", "Tel",       f"<code>{esc(p.phone)}</code>"))
 
     rows.append("─────────────────────")
     rows.append("<b>👨‍👩‍👧‍👦 Oila aloqalari:</b>")
     if p.father:
-        rows.append(f"  👨 <b>Otasi:</b>   {p.father.full_name}")
+        rows.append(f"  👨 <b>Otasi:</b>   {esc(p.father.full_name)}")
     if p.mother:
-        rows.append(f"  👩 <b>Onasi:</b>   {p.mother.full_name}")
+        rows.append(f"  👩 <b>Onasi:</b>   {esc(p.mother.full_name)}")
 
     return "\n".join(rows)
 

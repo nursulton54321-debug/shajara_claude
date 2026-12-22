@@ -2,6 +2,7 @@ import axios from 'axios'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import api from '../api/axios'
+import { brauzerKeshiniTozala } from '../api/personsCache'
 
 const useAuthStore = create(persist(
   (set, get) => ({
@@ -28,6 +29,7 @@ const useAuthStore = create(persist(
       localStorage.removeItem('refresh')
       sessionStorage.removeItem('refresh')
       delete api.defaults.headers.Authorization
+      brauzerKeshiniTozala()
     },
 
     setUser: (user) => set({ user }),

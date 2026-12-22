@@ -1,3 +1,4 @@
+import { brauzerKeshiniTozala } from '../api/personsCache'
 import { useState, useRef, useEffect, useCallback, memo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import AncestryCanvas from './AncestryCanvas'
@@ -24,6 +25,7 @@ export const isPublicPath = (path) => /^\/(s|p)\/[^/]+/.test(path)
 
 export function clearPinSession() {
   sessionStorage.removeItem(KEY_EXP)
+  brauzerKeshiniTozala()
   window.dispatchEvent(new Event('pin-relock'))
 }
 

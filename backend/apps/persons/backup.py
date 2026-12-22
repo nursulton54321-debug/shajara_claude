@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 
 FORMAT_VERSION = 3
 AUTO_INTERVAL = timedelta(hours=24)
+MAX_TELEGRAM_HAJMI = 49 * 1024 * 1024   # bot 50 MB dan katta fayl yubora olmaydi
 RETRY_AFTER = timedelta(hours=1)
 _auto_lock = threading.Lock()
 
@@ -81,8 +82,14 @@ def _qs(label):
 
 
 # ── ZIP yaratish ─────────────────────────────────────────────────
-def build_backup_zip():
-    """(zip_bytes, meta) — barcha jadvallar, rasm fayllari va o'qish uchun qulay persons.json."""
+def build_backup_zip(parollar=True, rasmlar=True):
+    """
+    (zip_bytes, meta) — barcha jadvallar, rasm fayllari va o'qish uchun qulay persons.json.
+
+    parollar=False — Telegramga ketadigan nusxa: chatda qoladigan faylda
+    parol xeshlari bo'lmaydi. Bunday nusxadan YANGI yaratilgan hisobga
+    admin parol qo'yib beradi; bazada bor hisoblar parolini saqlaydi.
+    """
     from apps.persons.models import Person, Family, Reminder
 
     counts, dump = {}, []
@@ -92,6 +99,9 @@ def build_backup_zip():
         except Exception as e:  # jadval hali yaratilmagan bo'lsa ham zahira to'xtamasin
             logger.warning("Zahira: %s o'tkazib yuborildi (%s)", label, e)
             continue
+        if label == 'users.User' and not parollar:
+            for row in rows:
+                row['fields']['password'] = ''
         counts[label] = len(rows)
         dump.extend(rows)
 
@@ -147,7 +157,7 @@ def build_backup_zip():
         zf.writestr('reminders.json', json.dumps(reminders_data, ensure_ascii=False, indent=2))
 
         written = set()
-        for p in persons:
+        for p in (persons if rasmlar else ()):
             name = photo_names.get(p.id)
             if not name or name in written:
                 continue
@@ -169,7 +179,8 @@ def build_backup_zip():
             f"TIKLASH: Sayt → Admin panel → Sozlamalar → Zahira → \"ZIP dan tiklash\".\n"
             f"  • Qo'shish (merge) — yo'q ma'lumotlar qo'shiladi, borlari tegilmaydi.\n"
             f"  • To'liq tiklash (replace) — shajara ma'lumotlari shu nusxadagi holatga qaytariladi.\n\n"
-            f"DIQQAT: fayl ichida foydalanuvchi hisoblari (parol xeshlari bilan) ham bor.\n"
+            f"DIQQAT: fayl ichida shaxsiy ma'lumotlar va foydalanuvchi hisoblari bor"
+            f"{' (parol xeshlari bilan)' if parollar else ' (parollarsiz)'}.\n"
             f"Uni boshqalarga yubormang.\n"
         ))
     return buf.getvalue(), meta
@@ -186,7 +197,7 @@ def _admin_chat_ids():
     )
 
 
-def send_to_telegram(data: bytes, meta: dict, chat_ids) -> int:
+def send_to_telegram(data: bytes, meta: dict, chat_ids, izoh='') -> int:
     import requests
     token = getattr(settings, 'TELEGRAM_BOT_TOKEN', '')
     if not token:
@@ -199,6 +210,7 @@ def send_to_telegram(data: bytes, meta: dict, chat_ids) -> int:
         f"🔔 {meta['reminders']} eslatma · 🔑 {meta.get('users', 0)} hisob\n\n"
         f"Shu faylni saqlab qo'ying — undan butun shajarani tiklash mumkin.\n"
         f"Tiklash: Admin panel → Sozlamalar → Zahira."
+        f"{izoh}"
     )
     sent, last_err = 0, ''
     for chat_id in chat_ids:
@@ -224,11 +236,17 @@ def run_backup(trigger='auto'):
     """Zahira oladi va adminlarga yuboradi. BackupLog qaytaradi."""
     from apps.persons.models import BackupLog
     try:
-        data, meta = build_backup_zip()
+        data, meta = build_backup_zip(parollar=False)
+        izoh = ''
+        if len(data) > MAX_TELEGRAM_HAJMI:
+            # Rasmlarsiz nusxa hech qanday nusxa bo'lmaganidan yaxshi
+            data, meta = build_backup_zip(parollar=False, rasmlar=False)
+            izoh = ("\n\n⚠️ Rasmlar sig'madi (Telegram chegarasi 50 MB). "
+                    "Rasmlar bilan to'liq nusxani saytdan yuklab oling.")
         chat_ids = _admin_chat_ids()
         if not chat_ids:
             raise RuntimeError("Telegramda tasdiqlangan admin topilmadi")
-        sent = send_to_telegram(data, meta, chat_ids)
+        sent = send_to_telegram(data, meta, chat_ids, izoh)
         return BackupLog.objects.create(
             trigger=trigger, ok=True, persons=meta['persons'], families=meta['families'],
             size_kb=len(data) // 1024, sent_to=sent,
@@ -583,6 +601,8 @@ def _restore_v3(zf, names, mode, keep_user_ids, say=None):
                     row['fields'].pop('groups', None)
                     row['fields'].pop('user_permissions', None)
                     obj = next(serializers.deserialize('json', json.dumps([row]))).object
+                    if not obj.password:   # Telegram nusxasida parol yo'q
+                        obj.set_unusable_password()
                     obj.pk = None if User.objects.filter(pk=row['pk']).exists() else row['pk']
                     try:
                         with transaction.atomic():

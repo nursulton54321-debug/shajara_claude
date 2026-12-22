@@ -58,7 +58,7 @@ class DidYouKnowView(APIView):
         if not persons:
             return Response({'fact': 'Hali shaxslar kiritilmagan.', 'icon': '🌱'})
 
-        today = timezone.now().date()
+        today = timezone.localdate()
         alive_with_birth = [p for p in persons if p.birth_date and not p.death_date]
 
         if alive_with_birth:

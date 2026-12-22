@@ -9,6 +9,7 @@ from telegram.ext import (
     MessageHandler, filters, CallbackQueryHandler,
 )
 
+from apps.bot.matn import esc
 from apps.bot.models import TelegramUser, BotInvite
 from apps.bot.keyboards import main_menu_keyboard, admin_menu_keyboard
 
@@ -52,11 +53,11 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         kb        = admin_menu_keyboard() if is_admin else main_menu_keyboard()
         role_icon = "👑 Admin" if is_admin else "👤 A'zo"
         await update.message.reply_text(
-            f"🌳 *Shajara Botiga Xush Kelibsiz!*\n\n"
-            f"Salom, *{tg_user.full_name}*!\n"
+            f"🌳 <b>Shajara Botiga Xush Kelibsiz!</b>\n\n"
+            f"Salom, <b>{esc(tg_user.full_name)}</b>!\n"
             f"Rol: {role_icon}\n\n"
-            f"_Quyidagi bo'limlardan birini tanlang:_",
-            parse_mode='Markdown',
+            f"<i>Quyidagi bo'limlardan birini tanlang:</i>",
+            parse_mode='HTML',
             reply_markup=kb,
         )
         # Yarim qolgan yozuv borligini eslatish
@@ -72,7 +73,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
             ]])
             await update.message.reply_text(
                 f"⏸ <b>Sizda to'ldirilmagan yozuv bor!</b>\n"
-                f"👤 {partial}  •  <b>{step_n}/14 — {step_label}</b>\n\n"
+                f"👤 {esc(partial)}  •  <b>{step_n}/14 — {step_label}</b>\n\n"
                 f"Davom ettirish uchun «➕ Shaxs qo'shish» tugmasini bosing.",
                 parse_mode='HTML',
             )
@@ -141,20 +142,20 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     welcome = (
         "\n\n\n"
         "              🌳\n\n"
-        f"*Assalomu alaykum, {first_name}\\!*\n\n"
+        f"<b>Assalomu alaykum, {esc(first_name)}!</b>\n\n"
         "⸻⸻⸻⸻⸻⸻\n\n"
-        "         *Xush kelibsiz*\n"
-        "  *Matayev & Abdumannonovlar*\n"
-        "         *SHAJARASI*ga\\!\n\n"
+        "         <b>Xush kelibsiz</b>\n"
+        "  <b>Matayev &amp; Abdumannonovlar</b>\n"
+        "         <b>SHAJARASI</b>ga!\n\n"
         "⸻⸻⸻⸻⸻⸻\n\n"
-        "👨‍👩‍👧‍👦  _Oila tariximizni birga saqlaymiz_\n\n\n"
-        "📝 *Davom etish uchun*\n"
+        "👨‍👩‍👧‍👦  <i>Oila tariximizni birga saqlaymiz</i>\n\n\n"
+        "📝 <b>Davom etish uchun</b>\n"
         "to'liq ism va familiyangizni yozing:\n\n"
-        "     _Masalan: Nurislom Matayev_\n\n"
-        "⚠️  _Haqiqiy ismingizni kiriting —_\n"
-        "     _admin tekshiradi_"
+        "     <i>Masalan: Nurislom Matayev</i>\n\n"
+        "⚠️  <i>Haqiqiy ismingizni kiriting —</i>\n"
+        "     <i>admin tekshiradi</i>"
     )
-    await update.message.reply_text(welcome, parse_mode='MarkdownV2')
+    await update.message.reply_text(welcome, parse_mode='HTML')
     return ConversationHandler.END
 
 
@@ -217,21 +218,21 @@ async def receive_name_db(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if yuborildi:
         await update.message.reply_text(
-            f"✅ *So'rovingiz Yuborildi!*\n\n"
-            f"Salom, *{full_name}*!\n\n"
+            f"✅ <b>So'rovingiz Yuborildi!</b>\n\n"
+            f"Salom, <b>{esc(full_name)}</b>!\n\n"
             "⏳ Admin tasdiqlashini kuting.\n"
             "Tasdiqlangandan so'ng darhol xabar keladi 🔔",
-            parse_mode='Markdown',
+            parse_mode='HTML',
         )
     else:
         # Admin topilmasa so'rov jim qolib ketmasin — odam nima qilishni bilsin
         logger.error("[Bot] Yangi so'rov keldi, lekin xabar yuboradigan admin yo'q!")
         await update.message.reply_text(
-            f"✅ *So'rovingiz saqlandi.*\n\n"
-            f"Salom, *{full_name}*!\n\n"
+            f"✅ <b>So'rovingiz saqlandi.</b>\n\n"
+            f"Salom, <b>{esc(full_name)}</b>!\n\n"
             "⚠️ Hozir so'rovni ko'radigan admin topilmadi.\n"
             "Oila a'zolaringizdan biriga ayting — u sizni tasdiqlasin.",
-            parse_mode='Markdown',
+            parse_mode='HTML',
         )
 
 
@@ -239,21 +240,21 @@ async def _notify_admins(context: ContextTypes.DEFAULT_TYPE, tg_user: TelegramUs
                          invite_obj=None, username: str = '') -> int:
     """Barcha adminlarga so'rov yuboradi. Nechta adminga yetib borgani qaytadi."""
     if invite_obj and invite_obj.created_by:
-        qayerdan = f"✉️ Taklif qildi: {invite_obj.created_by.full_name}"
+        qayerdan = f"✉️ Taklif qildi: {esc(invite_obj.created_by.full_name)}"
     elif invite_obj:
         qayerdan = "✉️ Taklif linki orqali"
     else:
         qayerdan = "📥 Umumiy link orqali"
 
     text = (
-        f"🔔 *Yangi A'zolik So'rovi*\n"
+        f"🔔 <b>Yangi A'zolik So'rovi</b>\n"
         f"━━━━━━━━━━━━━━━\n\n"
-        f"👤 Ism: *{tg_user.full_name}*\n"
-        f"🆔 Telegram ID: `{tg_user.telegram_id}`"
+        f"👤 Ism: <b>{esc(tg_user.full_name)}</b>\n"
+        f"🆔 Telegram ID: <code>{tg_user.telegram_id}</code>"
         # telegram_name — ko'rsatiladigan ism, @ qo'shilmaydi;
         # haqiqiy login faqat username bo'lsa yoziladi
-        + (f"\n💬 Telegramda: {tg_user.telegram_name}" if tg_user.telegram_name else "")
-        + (f"\n🔗 @{username}" if username else "")
+        + (f"\n💬 Telegramda: {esc(tg_user.telegram_name)}" if tg_user.telegram_name else "")
+        + (f"\n🔗 @{esc(username)}" if username else "")
         + f"\n{qayerdan}"
         + f"\n\nBu shaxsni shajara botiga qabul qilasizmi?"
     )
@@ -272,7 +273,7 @@ async def _notify_admins(context: ContextTypes.DEFAULT_TYPE, tg_user: TelegramUs
             await context.bot.send_message(
                 chat_id=admin.telegram_id,
                 text=text,
-                parse_mode='Markdown',
+                parse_mode='HTML',
                 reply_markup=kb,
             )
             yuborildi += 1
@@ -284,7 +285,6 @@ async def _notify_admins(context: ContextTypes.DEFAULT_TYPE, tg_user: TelegramUs
 
 async def approve_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query        = update.callback_query
-    await query.answer()
     admin_tg_id  = query.from_user.id
     target_tg_id = int(query.data.split('_')[1])
 
@@ -292,6 +292,7 @@ async def approve_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not admin_tg_user or not _is_admin(admin_tg_user):
         await query.answer("Sizda admin huquqi yo'q.", show_alert=True)
         return
+    await query.answer()
 
     tg_user = await _get_tg_user(target_tg_id)
     if not tg_user:
@@ -305,23 +306,23 @@ async def approve_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await tg_user.aapprove(approved_by=admin_tg_user)
 
     await query.edit_message_text(
-        f"✅ *{tg_user.full_name}* muvaffaqiyatli tasdiqlandi!\n"
-        f"👑 Admin: {admin_tg_user.full_name}",
-        parse_mode='Markdown',
+        f"✅ <b>{esc(tg_user.full_name)}</b> muvaffaqiyatli tasdiqlandi!\n"
+        f"👑 Admin: {esc(admin_tg_user.full_name)}",
+        parse_mode='HTML',
     )
 
     try:
         await context.bot.send_message(
             chat_id=target_tg_id,
             text=(
-                f"🎉 *Tabriklaymiz, {tg_user.full_name}!*\n\n"
+                f"🎉 <b>Tabriklaymiz, {esc(tg_user.full_name)}!</b>\n\n"
                 f"Admin sizni shajara botiga qabul qildi.\n\n"
                 f"🌳 Endi oilangiz shajara daraxtini ko'rish,\n"
                 f"➕ yangi a'zolar qo'shish va\n"
                 f"📊 statistika ko'rish imkoniyatiga egasiz!\n\n"
-                f"_Quyidagi menyudan boshlang_ 👇"
+                f"<i>Quyidagi menyudan boshlang</i> 👇"
             ),
-            parse_mode='Markdown',
+            parse_mode='HTML',
             reply_markup=main_menu_keyboard(),
         )
     except Exception as e:
@@ -330,7 +331,6 @@ async def approve_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def reject_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query        = update.callback_query
-    await query.answer()
     admin_tg_id  = query.from_user.id
     target_tg_id = int(query.data.split('_')[1])
 
@@ -338,6 +338,7 @@ async def reject_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not admin_tg_user or not _is_admin(admin_tg_user):
         await query.answer("Sizda admin huquqi yo'q.", show_alert=True)
         return
+    await query.answer()
 
     tg_user = await _get_tg_user(target_tg_id)
     if not tg_user:
@@ -347,9 +348,9 @@ async def reject_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await tg_user.areject()
 
     await query.edit_message_text(
-        f"❌ *{tg_user.full_name}* so'rovi rad etildi.\n"
-        f"👑 Admin: {admin_tg_user.full_name}",
-        parse_mode='Markdown',
+        f"❌ <b>{esc(tg_user.full_name)}</b> so'rovi rad etildi.\n"
+        f"👑 Admin: {esc(admin_tg_user.full_name)}",
+        parse_mode='HTML',
     )
 
     try:

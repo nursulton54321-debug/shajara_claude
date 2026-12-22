@@ -56,7 +56,7 @@ async def error_handler(update, context):
         nima = ''
         if update is not None and getattr(update, 'effective_user', None):
             u = update.effective_user
-            kim = f'\n👤 Kim: {u.full_name or u.id} (<code>{u.id}</code>)'
+            kim = f'\n👤 Kim: {html.escape(str(u.full_name or u.id))} (<code>{u.id}</code>)'
         if update is not None and getattr(update, 'effective_message', None):
             matn = (update.effective_message.text or '')[:80]
             if matn:

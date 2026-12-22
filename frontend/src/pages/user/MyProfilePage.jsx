@@ -34,7 +34,7 @@ export default function MyProfilePage() {
             background: 'linear-gradient(135deg,#6366f1,#7c3aed)', color: 'white',
             fontSize: 'calc(15px * var(--fs, 1))', fontWeight: 700, boxShadow: '0 4px 16px rgba(99,102,241,0.4)',
           }}>
-          🔑 Kirish / Ro'yxatdan o'tish
+          🔑 Kirish
         </button>
       </div>
     </>

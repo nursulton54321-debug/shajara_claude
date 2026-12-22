@@ -15,6 +15,7 @@ from asgiref.sync import sync_to_async
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, InputFile
 from telegram.ext import ContextTypes
 
+from apps.bot.matn import esc
 from apps.bot.handlers.start import _is_admin
 from apps.bot.handlers.menu import _check_approved
 
@@ -43,7 +44,8 @@ async def _admin_or_deny(update: Update):
 @sync_to_async
 def _build_zip():
     from apps.persons.backup import build_backup_zip
-    return build_backup_zip()
+    # Telegramga ketadigan nusxa: parol xeshlarisiz
+    return build_backup_zip(parollar=False)
 
 
 @sync_to_async
@@ -103,7 +105,7 @@ async def handle_backup(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"👥 Bazada: <b>{s['persons']}</b> shaxs · <b>{s['families']}</b> oila\n"
         f"🕒 Oxirgi muvaffaqiyatli zahira: <b>{last}</b>\n"
         + (f"📦 Hajmi: {s['last_size_kb']} KB\n" if s['last_size_kb'] else "")
-        + "\n<i>ZIP ichida barcha jadvallar, hisoblar va rasmlar bo'ladi. "
+        + "\n<i>ZIP ichida barcha jadvallar, hisoblar (parolsiz) va rasmlar bo'ladi. "
           "Uni saqlab qo'ying — kerak bo'lganda shu yerga qaytarib yuborib tiklash mumkin.</i>",
         parse_mode='HTML',
         reply_markup=BACKUP_KB,
@@ -391,8 +393,8 @@ async def role_open_callback(update: Update, context: ContextTypes.DEFAULT_TYPE)
         callback_data=f"usetrole_{uid}_{v}")] for v, label in User.ROLE_CHOICES]
     kb.append([InlineKeyboardButton("↩️ Ro'yxatga qaytish", callback_data='urole_back')])
     await q.edit_message_text(
-        f"🎭 <b>{row['name']}</b>\n"
-        f"<code>@{row['username']}</code>\n"
+        f"🎭 <b>{esc(row['name'])}</b>\n"
+        f"<code>@{esc(row['username'])}</code>\n"
         f"Hozirgi rol: <b>{row['role_label']}</b>"
         + ("\n\n⚠️ Bu — bosh admin hisobi." if row['is_superuser'] else "")
         + "\n\nYangi rolni tanlang:",
@@ -428,7 +430,7 @@ async def role_set_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     rows = await _role_rows()
     row = next((r for r in rows if r['id'] == int(uid)), None)
     await q.edit_message_text(
-        f"✅ <b>{row['name'] if row else uid}</b> uchun yangi rol: "
+        f"✅ <b>{esc(row['name'] if row else uid)}</b> uchun yangi rol: "
         f"<b>{row['role_label'] if row else role}</b>",
         parse_mode='HTML',
         reply_markup=InlineKeyboardMarkup([[
