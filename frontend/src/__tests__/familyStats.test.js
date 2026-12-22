@@ -7,6 +7,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   calcAge, isDead, ageLabel, computeGenerations, orderByLineage,
+  getCoords, getPlaceLabel,
 } from '../utils/familyStats'
 
 describe('calcAge', () => {
@@ -126,5 +127,19 @@ describe('orderByLineage', () => {
     const hammasi = [...tartib.values()].flat().map(p => p.id)
     expect(hammasi.length).toBe(OILA.length)
     expect(new Set(hammasi).size).toBe(OILA.length)
+  })
+})
+
+describe('tug\'ilgan joy xaritada topiladi', () => {
+  it('viloyat va tuman birga yoki tumanning o\'zi yozilsa ham', () => {
+    for (const j of ['Samarqand viloyati', 'Samarqand viloyati, Qo‘shrabot tumani', 'Qoʻshrabot tumani', "Qo'shrabot"]) {
+      expect(getPlaceLabel(j)).toBe('Samarqand')
+    }
+    expect(getPlaceLabel('Farg‘ona viloyati')).toBe("Farg'ona")
+  })
+
+  it('noma\'lum joy o\'zgarmaydi', () => {
+    expect(getCoords('Parij')).toBe(null)
+    expect(getPlaceLabel('Parij')).toBe('Parij')
   })
 })

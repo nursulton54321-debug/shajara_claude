@@ -771,6 +771,7 @@ export default function PersonProfilePage() {
                     value: dead
                       ? `${fmtDate(person.death_date)}${ageDied != null ? ` · ${ageDied} yosh yashadi` : ''}${ageNow != null ? ` · ${ageNow} yosh bo'lar edi` : ''}`
                       : (ageNow != null ? `${ageNow} yosh` : null) },
+                  { icon: '📍', label: 'Joyi', value: person.birth_place },
                   { icon: '📞', label: 'Telefon', value: person.phone },
                   { icon: '👤', label: "Qo'shgan", value: person.created_by_name },
                 ].filter(r => r.value).map(({ icon, label, value }) => (

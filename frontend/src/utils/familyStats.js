@@ -45,7 +45,7 @@ export const ageLabel = (p) => {
 export const PLACE_COORDS = [
   { keys: ['toshkent shahr', 'toshkent sh', 'chilonzor', 'yakkasaroy', 'shayxontohur', 'yunusobod', 'mirobod', 'mirzo ulug', 'olmaz', 'bektemir', 'uchtepa', 'sergeli'],
     coords: [41.2995, 69.2401], label: 'Toshkent shahri' },
-  { keys: ['toshkent viloyat', 'toshkent v', 'chirchiq', 'angren', 'olmaliq', 'nurafshon', 'bo\'stonliq', 'bostanliq', 'ohangaron', 'yangiyo\'l', 'yangiyo`l'],
+  { keys: ['toshkent viloyat', 'toshkent v', 'chirchiq', 'angren', 'olmaliq', 'nurafshon', 'bo\'stonliq', 'bostanliq', 'ohangaron', 'yangiyo\'l'],
     coords: [41.1123, 69.8597], label: 'Toshkent viloyati' },
   { keys: ['toshkent'],                        coords: [41.2995, 69.2401], label: 'Toshkent' },
   { keys: ['andijon', 'asaka', 'xo\'jaobod', 'xojaobod', 'marhamat', 'ulug\'nor', 'jalaquduq', 'shahrixon', 'bo\'z', 'izboskan', 'buloqboshi', 'qo\'rg\'ontepa'],
@@ -54,7 +54,7 @@ export const PLACE_COORDS = [
     coords: [40.3864, 71.7864], label: "Farg'ona" },
   { keys: ['namangan', 'chust', 'pop', 'uychi', 'kosonsoy', 'to\'raqo\'rg\'on', 'norin', 'mingbuloq', 'yangiqo\'rg\'on', 'ulug\'nor'],
     coords: [41.0011, 71.6726], label: 'Namangan' },
-  { keys: ['samarqand', 'urgut', 'kattaqo\'rg\'on', 'bulung\'ur', 'paxtachi', 'jomboy', 'narpay', 'ishtixon', 'pastdarg\'om', 'oqdaryo', 'toyloq', 'nurobod'],
+  { keys: ['samarqand', 'urgut', 'qo\'shrabot', 'payariq', 'kattaqo\'rg\'on', 'bulung\'ur', 'paxtachi', 'jomboy', 'narpay', 'ishtixon', 'pastdarg\'om', 'oqdaryo', 'toyloq', 'nurobod'],
     coords: [39.6542, 66.9597], label: 'Samarqand' },
   { keys: ['buxoro', 'bukhara', 'g\'ijduvon', 'kogon', 'qorovulbozor', 'romitan', 'shofirkon', 'vobkent', 'jondor', 'olot', 'peshku'],
     coords: [39.7747, 64.4286], label: 'Buxoro' },
@@ -74,22 +74,19 @@ export const PLACE_COORDS = [
     coords: [40.8484, 68.6614], label: 'Sirdaryo' },
 ]
 
+// Telefon klaviaturasi o‘ ni turlicha yozadi (‘ ’ ʻ ʼ `), kalitlarda esa '
+const joyniTop = (place) => {
+  if (!place) return undefined
+  const lower = place.toLowerCase().replace(/[‘’ʻʼ`´]/g, "'")
+  return PLACE_COORDS.find(e => e.keys.some(k => lower.includes(k)))
+}
+
 export function getCoords(place) {
-  if (!place) return null
-  const lower = place.toLowerCase().trim()
-  for (const entry of PLACE_COORDS) {
-    if (entry.keys.some(k => lower.includes(k))) return entry.coords
-  }
-  return null
+  return joyniTop(place)?.coords ?? null
 }
 
 export function getPlaceLabel(place) {
-  if (!place) return place
-  const lower = place.toLowerCase().trim()
-  for (const entry of PLACE_COORDS) {
-    if (entry.keys.some(k => lower.includes(k))) return entry.label
-  }
-  return place
+  return joyniTop(place)?.label ?? place
 }
 
 // Avlodlarni hisoblash — "katta gen ustun" BFS

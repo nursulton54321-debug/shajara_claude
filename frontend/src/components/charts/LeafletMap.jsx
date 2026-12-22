@@ -2,6 +2,9 @@ import { useEffect, useRef } from 'react'
 import 'leaflet/dist/leaflet.css'
 import L from 'leaflet'
 
+// Popup HTML satr sifatida beriladi — ismdagi < belgisi teg bo'lib ketmasin
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)
+
 // ── Sof Leaflet xarita komponenti (react-leaflet ishlatilmaydi) ───
 export default function LeafletMap({ mapPersons, isDark, navigate }) {
   const mapRef = useRef(null)
@@ -43,19 +46,17 @@ export default function LeafletMap({ mapPersons, isDark, navigate }) {
         weight: 2,
       }).addTo(map)
 
-      const personLinks = loc.persons.slice(0, 5).map(p =>
+      const personLinks = loc.persons.map(p =>
         `<div style="font-size:calc(12px * var(--fs, 1));padding:3px 0;border-bottom:1px solid #f1f5f9;
-          cursor:pointer;color:#4f46e5;" data-id="${p.id}">${p.full_name}</div>`
+          cursor:pointer;color:#4f46e5;" data-id="${p.id}">${esc(p.full_name)}${(p.birth_place || '').includes(',') ? `<div style="color:#94a3b8;font-size:calc(10.5px * var(--fs, 1))">${esc(p.birth_place)}</div>` : ''}</div>`
       ).join('')
-      const extra = loc.persons.length > 5
-        ? `<div style="font-size:calc(11px * var(--fs, 1));color:#94a3b8;margin-top:4px">+${loc.persons.length - 5} ta boshqa</div>`
-        : ''
 
       marker.bindPopup(`
         <div style="min-width:160px;font-family:sans-serif">
-          <div style="font-weight:800;margin-bottom:6px;font-size:calc(13px * var(--fs, 1))">📍 ${loc.place}</div>
+          <div style="font-weight:800;margin-bottom:6px;font-size:calc(13px * var(--fs, 1))">📍 ${esc(loc.place)}</div>
           <div style="font-size:calc(11px * var(--fs, 1));color:#64748b;margin-bottom:8px">${loc.persons.length} ta shaxs</div>
-          ${personLinks}${extra}
+          <div style="max-height:210px;overflow-y:auto">${personLinks}</div>
+          ${loc.persons.length > 8 ? '<div style="font-size:calc(11px * var(--fs, 1));color:#64748b;margin-top:6px;text-align:center">↕ Qolganlarini ko\'rish uchun ro\'yxatni suring</div>' : ''}
         </div>
       `)
 
