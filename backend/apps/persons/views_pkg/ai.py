@@ -375,6 +375,7 @@ class AiExplainGptView(APIView):
 
 class OcrView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_scope = 'ai'
 
     def post(self, request):
         img = request.FILES.get('image')
@@ -422,6 +423,7 @@ class OcrView(APIView):
 
 class AiChatView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_scope = 'ai'
 
     def _find_person_in_db(self, user, message):
         msg_lower = message.lower()

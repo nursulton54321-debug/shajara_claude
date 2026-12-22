@@ -148,3 +148,75 @@ class MehmonTokeniTests(TestCase):
                                {'username': 'mehmon', 'password': ''},
                                format='json')
         self.assertNotEqual(res.status_code, 200)
+
+
+class QolganTeshiklarTests(TestCase):
+    """Birinchi xavfsizlik tuzatishidan keyin ochiq qolgan joylar."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        from apps.persons.models import Family, Person
+        from apps.users.models import SiteSetting
+        cache.clear()
+        SiteSetting.objects.update_or_create(pk=1, defaults={'site_pin': '7391'})
+        self.er = Person.objects.create(first_name='Er', last_name='A', gender='male')
+        self.ayol = Person.objects.create(first_name='Ayol', last_name='B', gender='female')
+        Family.objects.create(husband=self.er, wife=self.ayol)
+
+    def _mehmon(self):
+        from rest_framework.test import APIClient
+        c = APIClient()
+        t = c.post('/api/auth/verify-pin/', {'pin': '7391'}, format='json').json()['access']
+        c.credentials(HTTP_AUTHORIZATION=f'Bearer {t}')
+        return c
+
+    def test_loginsiz_hech_bir_royxat_ochiq_emas(self):
+        from rest_framework.test import APIClient
+        c = APIClient()
+        for yol in ('', 'families/', 'tree/', 'statistics/', 'birthdays/', 'reminders/',
+                    'reminders/types/', 'share/', 'did-you-know/', 'audit/', 'invites/',
+                    'my-profile/', 'ai/status/', 'export/csv/', 'export/backup/'):
+            self.assertEqual(c.get(f'/api/persons/{yol}').status_code, 401, yol)
+
+    def test_mehmon_hech_narsa_yoza_olmaydi(self):
+        c = self._mehmon()
+        self.assertEqual(c.get('/api/persons/families/').status_code, 200)
+        for metod, yol in (('post', 'persons/families/'), ('post', 'persons/reminders/'),
+                           ('post', 'persons/my-profile/'), ('post', 'persons/share/'),
+                           ('post', 'persons/ai/ocr/'), ('patch', 'auth/me/update/')):
+            res = getattr(c, metod)(f'/api/{yol}', {}, format='json')
+            self.assertEqual(res.status_code, 403, yol)
+
+    def test_mehmon_oz_hisobiga_kira_oladi(self):
+        from apps.users.models import User
+        User.objects.create_user('azo', password='Parol12345')
+        res = self._mehmon().post('/api/auth/login/',
+                                  {'username': 'azo', 'password': 'Parol12345'}, format='json')
+        self.assertEqual(res.status_code, 200)
+
+    def test_oddiy_azo_oila_qosha_olmaydi(self):
+        from rest_framework.test import APIClient
+        from apps.users.models import User
+        c = APIClient()
+        c.force_authenticate(User.objects.create_user('azo', password='x'))
+        self.assertEqual(c.post('/api/persons/families/', {}, format='json').status_code, 403)
+
+    def test_admin_hisob_ocha_oladi(self):
+        from rest_framework.test import APIClient
+        from apps.users.models import User
+        c = APIClient()
+        c.force_authenticate(User.objects.create_user('bosh', password='x', role='admin'))
+        res = c.post('/api/auth/register/',
+                     {'username': 'yangi', 'password': 'Parol12345'}, format='json')
+        self.assertEqual(res.status_code, 201, res.content[:300])
+
+    def test_pin_cheklovi_soxta_ip_bilan_aylanib_otilmaydi(self):
+        from rest_framework.test import APIClient
+        c = APIClient()
+        kodlar = [c.post('/api/auth/verify-pin/', {'pin': '0000'}, format='json',
+                         HTTP_X_FORWARDED_FOR=f'10.0.0.{i}').status_code for i in range(12)]
+        self.assertEqual(kodlar[-1], 429)
+
+    def tearDown(self):
+        from django.core.cache import cache
+        cache.clear()

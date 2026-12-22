@@ -8,6 +8,7 @@ from decouple import config as env_config
 from .models import User, SiteSetting, OTPCode
 from .serializers import RegisterSerializer, LoginSerializer, UserSerializer, ChangePasswordSerializer
 from .permissions import IsAdmin
+from .auth import MEHMON
 from apps.persons.models import Invite, Person
 from .telegram_otp import send_otp as _send_telegram_otp
 from .sms_otp import send_sms
@@ -31,7 +32,9 @@ class RegisterView(generics.CreateAPIView):
     throttle_scope = 'kirish'
 
     def create(self, request, *args, **kwargs):
-        if not REGISTRATION_OPEN:
+        # Admin paneli yangi hisobni shu manzil orqali ochadi — unga ruxsat.
+        admin = request.user.is_authenticated and request.user.is_admin
+        if not REGISTRATION_OPEN and not admin:
             return Response(_YOPIQ, status=status.HTTP_403_FORBIDDEN)
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -225,7 +228,7 @@ def _mehmon_hisobi():
     to'g'ri PIN kiritilganda beriladi.
     """
     user, yangi = User.objects.get_or_create(
-        username='mehmon',
+        username=MEHMON,
         defaults={'first_name': 'Mehmon', 'role': User.ROLE_USER},
     )
     if yangi or user.has_usable_password():

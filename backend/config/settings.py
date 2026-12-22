@@ -105,7 +105,7 @@ AUTH_USER_MODEL = 'users.User'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'apps.users.auth.MehmonJWTAuthentication',
     ),
     # Ilgari IsAuthenticatedOrReadOnly edi: u faqat yozishni himoya qilardi,
     # o'qish esa hammaga ochiq edi. Ya'ni loginsiz `GET /api/persons/` butun
@@ -117,7 +117,7 @@ REST_FRAMEWORK = {
     ),
     # Parol, PIN va OTP ni cheksiz taxmin qilib bo'lmasin.
     'DEFAULT_THROTTLE_CLASSES': (
-        'rest_framework.throttling.ScopedRateThrottle',
+        'apps.users.auth.IpScopedThrottle',
     ),
     'DEFAULT_THROTTLE_RATES': {
         'kirish': '10/min',    # login

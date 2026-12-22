@@ -3,7 +3,7 @@ from ._base import *
 
 class FamilyListCreateView(generics.ListCreateAPIView):
     serializer_class   = FamilySerializer
-    permission_classes = [IsAuthenticatedOrReadOnly]
+    permission_classes = [IsEditorOrAuthenticatedReadOnly]
 
     def get_queryset(self):
         qs = Family.objects.select_related('husband', 'wife').all()
@@ -25,7 +25,7 @@ class FamilyListCreateView(generics.ListCreateAPIView):
 class FamilyDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset           = Family.objects.select_related('husband', 'wife')
     serializer_class   = FamilySerializer
-    permission_classes = [IsAuthenticatedOrReadOnly]
+    permission_classes = [IsEditorOrAuthenticatedReadOnly]
 
     def get_permissions(self):
         if self.request.method == 'DELETE':
