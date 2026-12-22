@@ -11,6 +11,7 @@ export default defineConfig(({ mode }) => ({
       includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png'],
       manifest: false, // public/manifest.json ni ishlatamiz
       workbox: {
+        importScripts: ['/push-sw.js'], // push xabarini ko'rsatadi
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         // API va media — network-first (yangi ma'lumotlar muhim)
         runtimeCaching: [
