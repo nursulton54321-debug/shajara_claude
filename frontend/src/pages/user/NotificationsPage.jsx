@@ -30,11 +30,11 @@ export default function NotificationsPage() {
     setSending(true)
     try {
       const res = await sendBirthdays(days)
-      const { sent, upcoming } = res.data
+      const { sent, upcoming, qurilmalar } = res.data
       if (upcoming.length === 0) {
         toast.success(`🎂 Keyingi ${days} kunda tug'ilgan kun yo'q`)
       } else {
-        toast.success(`✅ ${sent} ta bildirishnoma yuborildi (${upcoming.length} ta shaxs)`)
+        toast.success(`✅ ${sent} ta bildirishnoma yuborildi (${upcoming.length} ta shaxs, ${qurilmalar} ta qurilma)`)
       }
     } catch (err) {
       toast.error('❌ Yuborishda xato')

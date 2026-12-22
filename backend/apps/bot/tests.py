@@ -1158,6 +1158,22 @@ class KunlikPushTests(TestCase):
             'url': f'/persons/{self.tirik.id}'})
         self.assertGreater(q['ttl'], 0, "oflayn telefonga ham yetishi kerak")
 
+    def test_qolda_yuborish_faqat_oz_qurilmasiga(self):
+        from rest_framework.test import APIClient
+        self._obuna('boshqa')
+        c = APIClient()
+        c.force_authenticate(self.User.objects.get(username='bir'))
+        with patch('pywebpush.webpush') as w, \
+             patch('django.utils.timezone.localdate', return_value=self.bugun):
+            res = c.post('/api/persons/push/send-birthdays/', {'days': 7}, format='json')
+        self.assertEqual((res.data['sent'], res.data['qurilmalar']), (1, 1))
+        self.assertEqual(w.call_args.kwargs['subscription_info']['endpoint'], 'https://push.example/bir')
+        self.assertGreater(w.call_args.kwargs['ttl'], 0)
+        # Hech kim bo'lmasa sahifa bo'sh ro'yxat kutadi, aks holda "xato" deydi
+        self.tirik.delete()
+        res = c.post('/api/persons/push/send-birthdays/', {'days': 7}, format='json')
+        self.assertEqual(res.data['upcoming'], [])
+
     def test_vafot_etgan_tabriklanmaydi(self):
         from apps.bot.kunlik_matn import push_xabarlari
         asos = dict(days_until=0, gender='male', person_name='X', person_id=1,

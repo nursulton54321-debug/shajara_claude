@@ -11,9 +11,9 @@ logger = logging.getLogger(__name__)
 TTL = 12 * 60 * 60
 
 
-def hammaga_yubor(xabarlar) -> tuple[int, int]:
+def hammaga_yubor(xabarlar, user=None) -> tuple[int, int]:
     """
-    Xabarlarni barcha obunalarga yuboradi.
+    Xabarlarni barcha obunalarga yuboradi (`user` berilsa — faqat unikiga).
 
     @param xabarlar  [{'title', 'body', 'url'}, ...]
     @returns (yuborilgan, xatolar)
@@ -29,7 +29,10 @@ def hammaga_yubor(xabarlar) -> tuple[int, int]:
     from pywebpush import WebPushException, webpush
 
     yuborilgan = xatolar = 0
-    for sub in PushSubscription.objects.filter(user__is_active=True):
+    obunalar = PushSubscription.objects.filter(user__is_active=True)
+    if user is not None:
+        obunalar = obunalar.filter(user=user)
+    for sub in obunalar:
         for x in xabarlar:
             try:
                 webpush(
@@ -40,6 +43,8 @@ def hammaga_yubor(xabarlar) -> tuple[int, int]:
                     # webpush lug'atni o'zgartiradi — har safar yangisi kerak
                     vapid_claims={'sub': f'mailto:{settings.VAPID_CLAIMS_EMAIL}'},
                     ttl=TTL,
+                    # Uyqudagi Android telefonni ham uyg'otadi
+                    headers={'Urgency': 'high'},
                     timeout=10,
                 )
                 yuborilgan += 1

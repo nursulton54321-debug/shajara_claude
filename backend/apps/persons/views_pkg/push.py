@@ -1,4 +1,5 @@
 from ._base import *
+from ..push import hammaga_yubor
 
 
 class PushVapidKeyView(APIView):
@@ -34,9 +35,6 @@ class PushSendBirthdaysView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        from pywebpush import webpush, WebPushException
-        import json as _json
-
         days_ahead = int(request.data.get('days', 7))
         today = timezone.localdate()
         upcoming = []
@@ -52,34 +50,20 @@ class PushSendBirthdaysView(APIView):
                     bd = bd.replace(year=today.year + 1, day=28)
             days_left = (bd - today).days
             if 0 <= days_left <= days_ahead:
-                upcoming.append({'name': p.full_name, 'days': days_left, 'date': str(bd)})
+                upcoming.append({'id': p.id, 'name': p.full_name, 'days': days_left, 'date': str(bd)})
 
         if not upcoming:
-            return Response({'sent': 0, 'message': "Yaqin tug'ilgan kun yo'q"})
+            return Response({'sent': 0, 'upcoming': [], 'message': "Yaqin tug'ilgan kun yo'q"})
 
-        subs = PushSubscription.objects.filter(user=request.user)
-        sent = 0
-        errors = []
-        for sub in subs:
-            for b in upcoming:
-                title = "🎂 Tug'ilgan kun!" if b['days'] == 0 else f"🎂 {b['days']} kun qoldi"
-                suffix = ' — bugun!' if b['days'] == 0 else f" — {b['date']}"
-                body  = f"{b['name']}{suffix}"
-                payload = _json.dumps({'title': title, 'body': body, 'icon': '/favicon.ico'})
-                try:
-                    webpush(
-                        subscription_info={'endpoint': sub.endpoint, 'keys': {'p256dh': sub.p256dh, 'auth': sub.auth}},
-                        data=payload,
-                        vapid_private_key=settings.VAPID_PRIVATE_KEY,
-                        vapid_claims={'sub': f'mailto:{settings.VAPID_CLAIMS_EMAIL}'},
-                    )
-                    sent += 1
-                except WebPushException as e:
-                    errors.append(str(e)[:80])
-                    if '410' in str(e) or '404' in str(e):
-                        sub.delete()
-
-        return Response({'sent': sent, 'upcoming': upcoming, 'errors': errors})
+        yuborilgan, xatolar = hammaga_yubor([{
+            'title': "🎂 Bugun tug'ilgan kun!" if b['days'] == 0 else f"🎂 {b['days']} kun qoldi",
+            'body':  f"{b['name']} — {'bugun!' if b['days'] == 0 else b['date']}",
+            'url':   f"/persons/{b['id']}",
+        } for b in upcoming], user=request.user)
+        return Response({
+            'sent': yuborilgan, 'upcoming': upcoming, 'errors': xatolar,
+            'qurilmalar': PushSubscription.objects.filter(user=request.user).count(),
+        })
 
 
 class CronBirthdayPushView(APIView):
