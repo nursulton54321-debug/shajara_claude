@@ -121,7 +121,7 @@ export default function MyProfilePage() {
           <div style={{ fontSize:'calc(13px * var(--fs, 1))', color:'var(--text-secondary)', marginTop:2 }}>
             @{user?.username}
             {user?.is_staff && (
-              <span style={{ marginLeft:8, fontSize:'calc(10px * var(--fs, 1))', fontWeight:800, color:'#6366f1',
+              <span style={{ marginLeft:8, fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:800, color:'#6366f1',
                 background: isDark?'#1e1b4b':'#eef2ff', padding:'2px 8px', borderRadius:20 }}>
                 Admin
               </span>

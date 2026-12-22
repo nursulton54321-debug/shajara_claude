@@ -168,7 +168,10 @@ export default function DashboardPage() {
           .db-hero { padding: 20px 14px !important; }
           .db-body { padding: 12px 10px; gap: 14px; }
           .db-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
-          .db-actions { grid-template-columns: 1fr 1fr; gap: 10px; }
+          .db-hero h1 { font-size: calc(22px * var(--fs, 1)) !important; }
+          .db-actions { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+          .db-act { padding: 12px !important; gap: 9px !important; min-width: 0; }
+          .db-act:last-child:nth-child(odd), .db-kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; }
         }
       `}</style>
 

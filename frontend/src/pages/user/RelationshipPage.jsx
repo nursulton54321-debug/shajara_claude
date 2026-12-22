@@ -261,13 +261,13 @@ function PersonCard({ person, label, accent, onClick, selected }) {
         {person.full_name?.split(' ').slice(0, 2).join(' ')}
       </div>
       {label && (
-        <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: accent, fontWeight: 700, background: `${accent}18`,
+        <div style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: accent, fontWeight: 700, background: `${accent}18`,
           padding: '1px 6px', borderRadius: 10, display: 'inline-block' }}>
           {label}
         </div>
       )}
       {person.birth_date && (
-        <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', marginTop: 2 }}>
+        <div style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: isDark ? '#64748b' : '#94a3b8', marginTop: 2 }}>
           {new Date(person.birth_date + 'T00:00:00').getFullYear()}
           {dead ? `–${new Date(person.death_date + 'T00:00:00').getFullYear()}` : ''}
         </div>
@@ -344,7 +344,7 @@ function SearchInput({ label, selectedId, selectedPerson, onSelect, accent }) {
             <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
               <div style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#f1f5f9' : '#0f172a',
                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selected.full_name}</div>
-              <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8' }}>
+              <div style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: isDark ? '#64748b' : '#94a3b8' }}>
                 {selected.birth_date ? new Date(selected.birth_date + 'T00:00:00').getFullYear() : ''}
                 {selected.gender === 'male' ? ' · Erkak' : ' · Ayol'}
               </div>
@@ -641,7 +641,7 @@ export default function RelationshipPage() {
           .rel-topbar { padding: 8px 10px !important; gap: 6px !important; }
           .rel-topbar-title { font-size: calc(12px * var(--fs, 1)) !important; }
           .rel-topbar-sub { display: none !important; }
-          .rel-topbar-count { font-size: calc(10px * var(--fs, 1)) !important; padding: 3px 7px !important; }
+          .rel-topbar-count { font-size: max(10.5px, calc(10px * var(--fs, 1))) !important; padding: 3px 7px !important; }
           .rel-wrap { padding: 10px 8px 80px !important; }
           .rel-selector { padding: 12px !important; border-radius: 16px !important; margin-bottom: 10px !important; }
           .rel-inputs-row { flex-direction: column !important; align-items: stretch !important; gap: 8px !important; }
@@ -715,7 +715,7 @@ export default function RelationshipPage() {
 
             {/* Swap button */}
             <div className="rel-swap-btn" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, paddingBottom: 4, flexShrink: 0 }}>
-              <div style={{ fontSize: 'calc(9px * var(--fs, 1))', color: '#94a3b8', whiteSpace: 'nowrap' }}>almashtir</div>
+              <div style={{ fontSize: 'max(10.5px, calc(9px * var(--fs, 1)))', color: '#94a3b8', whiteSpace: 'nowrap' }}>almashtir</div>
               <button onClick={swap} className="rel-swap-inner" style={{
                 width: 44, height: 44, borderRadius: 14,
                 border: isDark ? '2px solid #334155' : '2px solid #e2e8f0',
@@ -791,7 +791,7 @@ export default function RelationshipPage() {
                     {result.rel.emoji}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 700, color: result.rel.color,
+                    <div style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight: 700, color: result.rel.color,
                       textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>
                       Munosabat natijasi
                     </div>
@@ -840,11 +840,11 @@ export default function RelationshipPage() {
                 <div className="rel-lca-row" style={{ padding: '14px 20px', background: isDark ? '#1e293b' : 'white',
                   borderBottom: isDark ? `1px solid #334155` : `1px solid #f1f5f9`, display: 'flex', gap: 14, flexWrap: 'wrap' }}>
                   <div style={{ flex: 1, minWidth: 140, textAlign: 'center', padding: '10px', borderRadius: 12, background: isDark ? '#1e1b4b' : '#eef2ff' }}>
-                    <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: '#6366f1', fontWeight: 700, marginBottom: 2 }}>UMUMIY AJDOD</div>
+                    <div style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: '#6366f1', fontWeight: 700, marginBottom: 2 }}>UMUMIY AJDOD</div>
                     <div style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 800, color: isDark ? '#a5b4fc' : '#1e1b4b' }}>
                       {map[result.lca.id]?.full_name || `ID: ${result.lca.id}`}
                     </div>
-                    <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: '#818cf8', marginTop: 2 }}>
+                    <div style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: '#818cf8', marginTop: 2 }}>
                       A: {result.lca.depthA} pog'ona · B: {result.lca.depthB} pog'ona
                     </div>
                   </div>
@@ -855,9 +855,9 @@ export default function RelationshipPage() {
                       { label: 'Jami', val: result.lca.depthA + result.lca.depthB, color: isDark ? '#f1f5f9' : '#0f172a' },
                     ].map(({ label, val, color }) => (
                       <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'center', justifyContent: 'center' }}>
-                        <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: '#94a3b8' }}>{label}</div>
+                        <div style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: '#94a3b8' }}>{label}</div>
                         <div style={{ fontSize: 'calc(22px * var(--fs, 1))', fontWeight: 900, color }}>{val}</div>
-                        <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: '#94a3b8' }}>qadam</div>
+                        <div style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: '#94a3b8' }}>qadam</div>
                       </div>
                     ))}
                   </div>
@@ -892,7 +892,7 @@ export default function RelationshipPage() {
                     ].map(l => (
                       <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                         <div style={{ width: 10, height: 10, borderRadius: 3, background: l.color }} />
-                        <span style={{ fontSize: 'calc(10px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', fontWeight: 600 }}>{l.label}</span>
+                        <span style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: isDark ? '#64748b' : '#94a3b8', fontWeight: 600 }}>{l.label}</span>
                       </div>
                     ))}
                   </div>
@@ -946,7 +946,7 @@ export default function RelationshipPage() {
                               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center',
                                 gap: 3, margin: '0 4px', flexShrink: 0 }}>
                                 <div style={{
-                                  fontSize: 'calc(9px * var(--fs, 1))', fontWeight: 700, color: dirColor,
+                                  fontSize: 'max(10.5px, calc(9px * var(--fs, 1)))', fontWeight: 700, color: dirColor,
                                   background: `${dirColor}15`, padding: '2px 7px', borderRadius: 8,
                                   border: `1px solid ${dirColor}30`, whiteSpace: 'nowrap',
                                 }}>
@@ -1019,7 +1019,7 @@ export default function RelationshipPage() {
 
                               {/* Year */}
                               {p.birth_date && (
-                                <div style={{ fontSize: 'calc(9px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8' }}>
+                                <div style={{ fontSize: 'max(10.5px, calc(9px * var(--fs, 1)))', color: isDark ? '#64748b' : '#94a3b8' }}>
                                   {new Date(p.birth_date + 'T00:00:00').getFullYear()}
                                   {dead ? `–${new Date(p.death_date + 'T00:00:00').getFullYear()}` : ''}
                                 </div>
@@ -1028,7 +1028,7 @@ export default function RelationshipPage() {
                               {/* A / B badge */}
                               {(isFirst || isLast) && (
                                 <div style={{
-                                  fontSize: 'calc(9px * var(--fs, 1))', fontWeight: 900, color: 'white',
+                                  fontSize: 'max(10.5px, calc(9px * var(--fs, 1)))', fontWeight: 900, color: 'white',
                                   background: accent, padding: '2px 8px', borderRadius: 8,
                                   boxShadow: `0 2px 6px ${accent}40`,
                                 }}>
@@ -1039,7 +1039,7 @@ export default function RelationshipPage() {
                               {/* LCA label */}
                               {isLCA && (
                                 <div style={{
-                                  fontSize: 'calc(9px * var(--fs, 1))', fontWeight: 900, color: '#92400e',
+                                  fontSize: 'max(10.5px, calc(9px * var(--fs, 1)))', fontWeight: 900, color: '#92400e',
                                   background: '#fef3c7', padding: '2px 7px', borderRadius: 8,
                                   border: '1px solid #fde68a',
                                 }}>
@@ -1185,8 +1185,8 @@ export default function RelationshipPage() {
                     border: `1.5px solid ${active ? gradeColor : (isDark ? '#334155' : '#e2e8f0')}`,
                   }}>
                     <div style={{ fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 800, color: active ? gradeColor : (isDark ? '#64748b' : '#64748b') }}>{key}</div>
-                    <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8', marginTop: 2, lineHeight: 1.3 }}>{desc}</div>
-                    {active && <div style={{ marginTop: 4, fontSize: 'calc(10px * var(--fs, 1))', color: gradeColor }}>✓ Hozirgi holat</div>}
+                    <div style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: isDark ? '#475569' : '#94a3b8', marginTop: 2, lineHeight: 1.3 }}>{desc}</div>
+                    {active && <div style={{ marginTop: 4, fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: gradeColor }}>✓ Hozirgi holat</div>}
                   </div>
                 ))}
               </div>
@@ -1289,7 +1289,7 @@ export default function RelationshipPage() {
                     </div>
                     <div style={{ fontSize: 'calc(11px * var(--fs, 1))', color: h.rel.color, fontWeight: 600 }}>{h.rel.label}</div>
                   </div>
-                  <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: '#94a3b8' }}>
+                  <div style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: '#94a3b8' }}>
                     {h.ts.toLocaleTimeString('uz', { hour: '2-digit', minute: '2-digit' })}
                   </div>
                 </div>

@@ -35,6 +35,9 @@ const ADMIN = [
   { to: '/admin/audit',    label: 'Audit jurnali',    icon: '🕵️' },
 ]
 
+// Telefonning pastki qatori — beshinchi o'rin "Menyu" tugmasiniki
+const MOBILE = MAIN.filter(i => i.to !== '/relationship')
+
 export default function AppLayout() {
   const { user, isAdmin, isEditor, refreshUser } = useAuthStore()
   const [birthdays, setBirthdays] = useState(0)
@@ -55,7 +58,7 @@ export default function AppLayout() {
   return (
     <AppShell
       navGroups={groups}
-      mobileItems={MAIN}
+      mobileItems={MOBILE}
       badge={{ '/notifications': birthdays }}
     />
   )

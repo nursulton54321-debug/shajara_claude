@@ -162,7 +162,7 @@ export default function AdminAuditLog() {
       </div>
 
       {/* Filters */}
-      <div className="admin-card p-4 flex flex-wrap gap-3 items-end">
+      <div className="admin-card p-4 flex flex-wrap gap-3 items-end audit-filtr">
         {/* Search */}
         <div className="flex-1" style={{ minWidth: 180 }}>
           <label style={{ fontSize: 'calc(11px * var(--fs, 1))', color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Qidirish</label>
@@ -237,7 +237,7 @@ export default function AdminAuditLog() {
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'calc(13px * var(--fs, 1))' }}>
+            <table className="audit-jadval" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'calc(13px * var(--fs, 1))' }}>
               <thead>
                 <tr style={{ background: 'var(--table-header, rgba(99,102,241,0.07))' }}>
                   {['#', 'Vaqt', 'Foydalanuvchi', 'Harakat', 'Model', 'Obyekt', 'IP', ''].map(h => (

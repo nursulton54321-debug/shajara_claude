@@ -697,9 +697,9 @@ export default function AdminUsers() {
             { label:'Foydalanuvchilar', value:users.filter(u=>(u.role||'user')==='user').length, icon:'👤', hue:'#10b981' },
           ].map(s => (
             <div key={s.label} style={{
-              padding:'14px 18px', borderRadius:14,
+              padding:'14px 12px', borderRadius:14, minWidth:0,
               background:`${s.hue}14`, border:`1px solid ${s.hue}33`,
-              display:'flex', alignItems:'center', gap:12,
+              display:'flex', alignItems:'center', gap:9,
             }}>
               <span style={{ fontSize:'calc(24px * var(--fs, 1))' }}>{s.icon}</span>
               <div>

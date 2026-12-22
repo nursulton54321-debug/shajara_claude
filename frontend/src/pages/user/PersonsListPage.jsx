@@ -183,7 +183,7 @@ export default function PersonsListPage() {
             }}>
             <span>{currentSort?.icon}</span>
             <span className="sort-label-text">{currentSort?.label}</span>
-            <span style={{ fontSize: 'calc(9px * var(--fs, 1))', opacity: 0.6 }}>{showSort ? '▲' : '▼'}</span>
+            <span style={{ fontSize: 'max(10.5px, calc(9px * var(--fs, 1)))', opacity: 0.6 }}>{showSort ? '▲' : '▼'}</span>
           </button>
 
           {showSort && (
@@ -287,7 +287,7 @@ export default function PersonsListPage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3, flexWrap: 'wrap' }}>
                     {/* Gender badge */}
                     <span style={{
-                      padding: '1px 7px', borderRadius: 20, fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 700,
+                      padding: '1px 7px', borderRadius: 20, fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight: 700,
                       background: male ? (isDark ? '#1e3a8a' : '#eff6ff') : (isDark ? '#500724' : '#fdf2f8'),
                       color: male ? (isDark ? '#93c5fd' : '#1d4ed8') : (isDark ? '#f9a8d4' : '#be185d'),
                     }}>
@@ -298,13 +298,13 @@ export default function PersonsListPage() {
                       {birthYear || '—'}{deathYear ? `–${deathYear}` : p.age != null ? ` · ${p.age}y` : ''}
                     </span>
                     {p.death_date && (
-                      <span style={{ fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#94a3b8' : '#6b7280',
+                      <span style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight: 700, color: isDark ? '#94a3b8' : '#6b7280',
                         background: isDark ? '#1f2937' : '#f3f4f6', padding: '1px 7px', borderRadius: 20 }}>
                         Vafot
                       </span>
                     )}
                     {p.birth_place && (
-                      <span className="persons-place" style={{ fontSize: 'calc(10px * var(--fs, 1))', color: muted }}>
+                      <span className="persons-place" style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: muted }}>
                         📍 {p.birth_place}
                       </span>
                     )}

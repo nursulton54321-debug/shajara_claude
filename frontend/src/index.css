@@ -652,19 +652,12 @@ body:not([data-theme="dark"]) .react-flow__controls-button:hover {
   aside { display: none !important; }
   .mobile-main-pad { padding-bottom: 60px !important; }
 
-  /* TreePage toolbar qidirish — mobilda kenglik moslashuvchan */
-  .tree-toolbar-search { width: 110px !important; flex-shrink: 1 !important; min-width: 80px !important; }
-
   /* TreePage zoom tugmalari — mobilda kichikroq */
   .tree-zoom-btn { width: 26px !important; height: 26px !important; font-size: calc(14px * var(--fs, 1)) !important; border-radius: 8px !important; }
 
   /* MiniMap — mobilda yashirin (CSS backup) */
   .react-flow__minimap { display: none !important; }
 
-  /* TreePage toolbar — gorizontal scroll, bitta qator */
-  .tree-toolbar-row { flex-wrap: nowrap !important; overflow-x: auto !important; gap: 5px !important; padding: 5px 8px !important; }
-  .tree-toolbar-row::-webkit-scrollbar { display: none; }
-  .tree-toolbar-right { margin-left: auto !important; flex-wrap: nowrap !important; gap: 4px !important; }
 }
 
 /* Mobile bottom nav â€” hammasi ko'rinsin, space-around */
@@ -705,7 +698,7 @@ body:not([data-theme="dark"]) .react-flow__controls-button:hover {
     border-radius: 6px !important; flex-shrink: 0 !important;
   }
   .stats-ribbon .rb-val { font-size: calc(14px * var(--fs, 1)) !important; letter-spacing: 0 !important; }
-  .stats-ribbon .rb-stat > div:last-child > div:last-child { font-size: calc(7.5px * var(--fs, 1)) !important; margin-top: 1px !important; }
+  .stats-ribbon .rb-stat > div:last-child > div:last-child { font-size: max(10.5px, calc(7.5px * var(--fs, 1))) !important; margin-top: 1px !important; }
 }
 
 /* â”€â”€ Person profile responsive grid â”€â”€ */
@@ -962,7 +955,7 @@ body:not([data-theme="dark"]) .react-flow__controls-button:hover {
   }
   .dash-top-btns button {
     padding: 5px 4px !important;
-    font-size: calc(10px * var(--fs, 1)) !important;
+    font-size: max(10.5px, calc(10px * var(--fs, 1))) !important;
     border-radius: 9px !important;
     justify-content: center;
     text-align: center;
@@ -1133,7 +1126,7 @@ body:not([data-theme="dark"]) .react-flow__controls-button:hover {
     height: auto !important;
   }
   .pf-right .form-label {
-    font-size: calc(9px * var(--fs, 1)) !important;
+    font-size: max(10.5px, calc(9px * var(--fs, 1))) !important;
     margin-bottom: 2px !important;
   }
 }
@@ -1149,4 +1142,66 @@ body:not([data-theme="dark"]) .react-flow__controls-button:hover {
     display: flex !important;
     animation: fabAppear 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   }
+}
+
+/* ── Telefon: hamma narsa ekranga sig'sin, yonga surish kerak bo'lmasin ── */
+@media (max-width: 767px) {
+  :root { --pastki: 88px; }              /* pastki menyu ustida turadiganlar uchun */
+  .shell-main .text-2xl { font-size: calc(20px * var(--fs, 1)) !important; line-height: 1.25 !important; }
+
+  /* Daraxt: 1-qator ko'rinish va qidiruv, 2-qator hamma tugma nomi bilan */
+  .tree-toolbar-row { gap: 6px !important; padding: 6px 8px !important; }
+  .tree-toolbar-nom { display: none !important; }
+  .tree-toolbar-search { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; }
+  .tree-toolbar-right { width: 100%; margin-left: 0 !important; gap: 4px !important; }
+  .tree-toolbar-guruh { display: contents !important; }
+  .tree-toolbar-right button {
+    flex: 1 1 0 !important; min-width: 0; min-height: 44px; padding: 5px 1px !important;
+    flex-direction: column; justify-content: center; gap: 2px !important;
+    white-space: normal !important; line-height: 1.1;
+  }
+  .tree-toolbar-right .hide-mobile { display: block !important; font-size: 10px; font-weight: 700; letter-spacing: -0.2px; }
+  .tree-toolbar-fokus { flex: 1 0 100%; order: 9; }
+  .tree-toolbar-fokus button { flex: 0 0 64px !important; flex-direction: row; min-height: 32px; }
+
+  /* Daraxt ustidagi beshta raqam teng ustunlarda */
+  .stats-ribbon .rb-stat { flex-direction: column; gap: 1px !important; min-width: 0; padding: 7px 2px !important; text-align: center; }
+  .stats-ribbon .rb-stat > div:first-child { display: none !important; }
+  .stats-ribbon .rb-stat > div:last-child > div:last-child { font-size: 10.5px !important; white-space: normal !important; line-height: 1.15; opacity: .8 !important; }
+  .stats-ribbon .rb-val { font-size: calc(16px * var(--fs, 1)) !important; }
+
+  /* Robot kichikroq va ochilgan oynalar ostida turadi — tugmalarni to'smasin */
+  .ai-robot { width: 46px !important; height: 46px !important; right: 12px !important; bottom: 78px !important; z-index: 900 !important; }
+  .au-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+
+  .faqat-klaviatura { display: none !important; }
+
+  /* Shaxs sahifasi */
+  .pp-yashir { display: none !important; }
+  .pp-topbar { padding: 8px 10px !important; gap: 8px !important; }
+  .pp-amallar { flex: 1; min-width: 0; gap: 6px !important; }
+  .pp-amallar button { flex: 1 1 0; min-width: 0; justify-content: center; padding: 8px 3px !important; font-size: calc(11.5px * var(--fs, 1)) !important; white-space: nowrap; }
+  .pp-hero { padding: 20px 14px 44px !important; }
+  .pp-hero-qator { gap: 14px !important; }
+  .pp-rasm { width: 88px !important; height: 88px !important; border-radius: 20px !important; }
+  .pp-hero h1 { font-size: calc(21px * var(--fs, 1)) !important; overflow-wrap: anywhere; }
+
+  /* Audit: jadval o'rniga kartalar */
+  .audit-filtr > div { flex: 1 1 calc(50% - 6px); min-width: 0 !important; }
+  .audit-filtr > div:first-child { flex-basis: 100%; }
+  .audit-filtr .input-field { width: 100%; min-width: 0; }
+  .audit-filtr > button { flex: 1 1 100%; }
+  .audit-jadval, .audit-jadval tbody { display: block; }
+  .audit-jadval thead { display: none; }
+  .audit-jadval tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; padding: 12px 14px; align-items: center; }
+  .audit-jadval td { padding: 0 !important; max-width: none !important; min-width: 0; }
+  .audit-jadval td:nth-child(1) { display: none; }
+  .audit-jadval td:nth-child(2) { order: 2; font-size: calc(11.5px * var(--fs, 1)); }
+  .audit-jadval td:nth-child(3) { order: 1; }
+  .audit-jadval td:nth-child(4) { order: 4; }
+  .audit-jadval td:nth-child(5) { order: 5; }
+  .audit-jadval td:nth-child(6) { order: 3; grid-column: 1 / -1; }
+  .audit-jadval td:nth-child(6) > div { white-space: normal !important; overflow-wrap: anywhere; }
+  .audit-jadval td:nth-child(7) { order: 6; }
+  .audit-jadval td:nth-child(8) { order: 7; }
 }

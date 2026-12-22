@@ -373,3 +373,54 @@ test('Oyna klaviatura bilan boshqariladi', async ({ page }) => {
 
   expect(xatolar, 'oynalarda konsol xatosi').toEqual([])
 })
+
+// ── Telefon: hech bir sahifa yonga surilmasin, menyu ishlasin ─────
+//
+// Tugmalar qatori ekrandan chiqib ketsa, foydalanuvchi bo'lim borligini
+// bilmay qoladi — "Bildirishnomalar"ni shu sabab topa olishmagan edi.
+const TELEFON_SAHIFALARI = [
+  ...SAHIFALAR.map(s => s.yol),
+  '/my-profile', '/notifications', '/persons/3', '/persons/3/edit',
+  '/admin/link', '/admin/reminders', '/admin/users', '/admin/settings', '/admin/audit',
+]
+
+for (const eni of [320, 360, 412]) {
+  test(`Telefon ${eni}px — sahifalar ekranga sig'adi, menyu ochiladi`, async ({ page }) => {
+    test.setTimeout(90000)
+    const sessiya = await kirish()
+    await page.setViewportSize({ width: eni, height: 740 })
+    await page.addInitScript(([s]) => {
+      localStorage.setItem('refresh', s.refresh)
+      localStorage.setItem('auth', JSON.stringify({
+        state: { user: s.user, token: s.access }, version: 0,
+      }))
+      sessionStorage.setItem('pin_expires_at', String(Date.now() + 36e5))
+      localStorage.setItem('onboarding_done', '1')
+    }, [sessiya])
+
+    const toshgan = []
+    for (const yol of TELEFON_SAHIFALARI) {
+      await page.goto(yol, { waitUntil: 'domcontentloaded' })
+      await expect(page.locator('.shell-main')).toBeVisible({ timeout: 15000 })
+      await expect(page).toHaveURL(new RegExp(`${yol}$`))
+      await page.waitForLoadState('networkidle').catch(() => {})
+      const ortiqcha = await page.evaluate(() => {
+        const m = document.querySelector('.shell-main')
+        const surilma = [m, ...m.querySelectorAll('*')].filter(e =>
+          e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 &&
+          (e === m || /auto|scroll/.test(getComputedStyle(e).overflowX)) &&
+          !/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName))
+        return surilma.map(e => `${e.className || e.tagName}: ${e.scrollWidth}/${e.clientWidth}`)
+      })
+      if (ortiqcha.length) toshgan.push(`${yol} → ${ortiqcha.join(', ')}`)
+    }
+    expect(toshgan).toEqual([])
+
+    await page.getByRole('button', { name: 'Menyu' }).click()
+    const bolim = page.getByRole('button', { name: /Bildirishnomalar/ })
+    await expect(bolim).toBeInViewport({ ratio: 1 })
+    await bolim.click()
+    await expect(page).toHaveURL(/\/notifications$/)
+    await expect(page.getByText("Barcha bo'limlar")).toBeHidden()
+  })
+}

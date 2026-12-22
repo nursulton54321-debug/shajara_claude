@@ -47,7 +47,7 @@ function PersonCard({ p }) {
       {dead && (
         <div style={{ width:22, height:22, borderRadius:'50%', background:'#6b7280',
           display:'flex', alignItems:'center', justifyContent:'center',
-          fontSize:'calc(9px * var(--fs, 1))', color:'white', fontWeight:900, flexShrink:0 }}>🌿</div>
+          fontSize:'max(10.5px, calc(9px * var(--fs, 1)))', color:'white', fontWeight:900, flexShrink:0 }}>🌿</div>
       )}
     </div>
   )
@@ -189,7 +189,7 @@ export default function PublicTreePage() {
                 padding:'6px 14px', color:'white', backdropFilter:'blur(4px)' }}>
                 <span style={{ fontSize:'calc(13px * var(--fs, 1))' }}>{s.icon} </span>
                 <span style={{ fontWeight:800, fontSize:'calc(15px * var(--fs, 1))' }}>{s.value}</span>
-                <span style={{ fontSize:'calc(10px * var(--fs, 1))', opacity:0.8, marginLeft:4 }}>{s.label}</span>
+                <span style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', opacity:0.8, marginLeft:4 }}>{s.label}</span>
               </div>
             ))}
           </div>

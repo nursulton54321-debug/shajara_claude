@@ -339,7 +339,7 @@ export default function OnboardingWizard({ onComplete }) {
                     borderRadius:12, background:bgDeep, border:`1px solid ${border}` }}>
                     <div style={{ fontSize:'calc(20px * var(--fs, 1))' }}>{ic}</div>
                     <div style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:800, color:primary, marginTop:3 }}>{t}</div>
-                    <div style={{ fontSize:'calc(9.5px * var(--fs, 1))', color:secondary, marginTop:1 }}>{d}</div>
+                    <div style={{ fontSize:'max(10.5px, calc(9.5px * var(--fs, 1)))', color:secondary, marginTop:1 }}>{d}</div>
                   </div>
                 ))}
               </div>

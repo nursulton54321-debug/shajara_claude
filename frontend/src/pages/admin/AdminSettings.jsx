@@ -199,7 +199,7 @@ export default function AdminSettings() {
     )
 
     if (activeTab === 'theme') return (
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
+      <div className="as-ustun" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
         {/* Chap ustun: Rang temasi */}
         <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
           <div style={{ fontSize:'calc(11px * var(--fs, 1))', fontWeight:800, color:text2,
@@ -221,7 +221,7 @@ export default function AdminSettings() {
                     background:t.grad, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(14px * var(--fs, 1))' }}>
                     {t.emoji}
                   </div>
-                  <span style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:800, color: active ? t.p : text2 }}>{t.name}</span>
+                  <span style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:800, color: active ? t.p : text2 }}>{t.name}</span>
                   {active && <div style={{ width:16, height:3, borderRadius:99, background:t.grad }} />}
                 </button>
               )
@@ -245,8 +245,8 @@ export default function AdminSettings() {
                 }}>
                   <span style={{ fontSize:[16,22,30][i], fontWeight:900, lineHeight:1,
                     color: active ? curTheme.p : text2 }}>A</span>
-                  <span style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:800, color: active ? curTheme.p : text2 }}>{s.name}</span>
-                  <span style={{ fontSize:'calc(9px * var(--fs, 1))', color:text2, background: isDark?'#1e293b':'#e2e8f0',
+                  <span style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:800, color: active ? curTheme.p : text2 }}>{s.name}</span>
+                  <span style={{ fontSize:'max(10.5px, calc(9px * var(--fs, 1)))', color:text2, background: isDark?'#1e293b':'#e2e8f0',
                     padding:'1px 6px', borderRadius:99 }}>{s.base}</span>
                 </button>
               )
@@ -258,7 +258,7 @@ export default function AdminSettings() {
         <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
           <div style={{ background:curTheme.grad, borderRadius:14, padding:'12px 16px',
             boxShadow:`0 6px 20px ${curTheme.p}45` }}>
-            <div style={{ color:'rgba(255,255,255,0.65)', fontSize:'calc(9px * var(--fs, 1))', fontWeight:800,
+            <div style={{ color:'rgba(255,255,255,0.65)', fontSize:'max(10.5px, calc(9px * var(--fs, 1)))', fontWeight:800,
               textTransform:'uppercase', letterSpacing:'0.1em' }}>Aktiv dizayn</div>
             <div style={{ color:'white', fontWeight:900, fontSize:'calc(16px * var(--fs, 1))', marginTop:2 }}>
               {curTheme.emoji} {curTheme.name}
@@ -287,7 +287,7 @@ export default function AdminSettings() {
                   </div>
                   <div style={{ textAlign:'left' }}>
                     <div style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, color: active ? curTheme.p : text1, fontFamily:f.family }}>{f.name}</div>
-                    <div style={{ fontSize:'calc(10px * var(--fs, 1))', color:text2, fontFamily:f.family }}>Shajara daraxti</div>
+                    <div style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', color:text2, fontFamily:f.family }}>Shajara daraxti</div>
                   </div>
                 </button>
               )
@@ -300,7 +300,7 @@ export default function AdminSettings() {
     if (activeTab === 'backup') return <BackupSection />
 
     if (activeTab === 'system') return (
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
+      <div className="as-ustun" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
         {/* Chap ustun */}
         <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
           {/* App card */}
@@ -312,7 +312,7 @@ export default function AdminSettings() {
             <div style={{ marginTop:10, display:'flex', gap:6, flexWrap:'wrap' }}>
               {['Django', 'React', 'React Flow', 'Bot'].map(tag => (
                 <span key={tag} style={{ background:'rgba(255,255,255,0.2)', color:'white',
-                  fontSize:'calc(10px * var(--fs, 1))', fontWeight:700, padding:'2px 8px', borderRadius:99 }}>{tag}</span>
+                  fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:700, padding:'2px 8px', borderRadius:99 }}>{tag}</span>
               ))}
             </div>
           </div>
@@ -329,7 +329,7 @@ export default function AdminSettings() {
                 border:`1px solid ${border}`, borderRadius:12, padding:'12px',
                 display:'flex', flexDirection:'column', gap:4 }}>
                 <div style={{ fontSize:'calc(18px * var(--fs, 1))' }}>{icon}</div>
-                <div style={{ fontSize:'calc(10px * var(--fs, 1))', color:text2, fontWeight:700, textTransform:'uppercase' }}>{label}</div>
+                <div style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', color:text2, fontWeight:700, textTransform:'uppercase' }}>{label}</div>
                 <div style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:800, color:text1 }}>{value}</div>
               </div>
             ))}
@@ -337,7 +337,7 @@ export default function AdminSettings() {
 
           {/* Dizayn xulosasi */}
           <div style={{ background:isDark?'#0f172a':'#f8fafc', border:`1px solid ${border}`, borderRadius:12, padding:12 }}>
-            <div style={{ fontSize:'calc(10px * var(--fs, 1))', color:text2, fontWeight:700, marginBottom:8, textTransform:'uppercase' }}>Joriy dizayn</div>
+            <div style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', color:text2, fontWeight:700, marginBottom:8, textTransform:'uppercase' }}>Joriy dizayn</div>
             {[['Tema', `${curTheme.emoji} ${curTheme.name}`], ['Shrift', FONTS.find(f=>f.id===fontId)?.name||'—'], ["O'lcham", FONT_SIZES.find(s=>s.id===fontSizeId)?.name||'—']].map(([k,v]) => (
               <div key={k} style={{ display:'flex', justifyContent:'space-between', padding:'5px 0', borderBottom:`1px solid ${isDark?'#1e293b':'#e2e8f0'}` }}>
                 <span style={{ fontSize:'calc(12px * var(--fs, 1))', color:text2 }}>{k}</span>
@@ -394,6 +394,10 @@ export default function AdminSettings() {
         @media (max-width: 768px) {
           .settings-mobile-tabs { display:flex !important; }
           .settings-sidebar { display:none !important; }
+          .as-ustun { grid-template-columns: minmax(0,1fr) !important; }
+          .settings-mobile-tabs { padding: 6px 8px !important; gap: 4px !important; }
+          .settings-mobile-tabs .smt-tab { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px;
+            padding: 7px 2px; border-radius: 12px; font-size: calc(11.5px * var(--fs, 1)); }
         }
         .settings-mobile-tabs {
           position: sticky; top: 0; z-index: 10;
@@ -488,7 +492,7 @@ export default function AdminSettings() {
           <div style={{ marginTop:'auto', padding:'12px 4px 0' }}>
             <div style={{ background:curTheme.grad, borderRadius:14, padding:'12px 14px',
               boxShadow:`0 4px 14px ${curTheme.p}40` }}>
-              <div style={{ color:'rgba(255,255,255,0.7)', fontSize:'calc(10px * var(--fs, 1))', fontWeight:700,
+              <div style={{ color:'rgba(255,255,255,0.7)', fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:700,
                 textTransform:'uppercase', letterSpacing:'0.1em' }}>Aktiv tema</div>
               <div style={{ color:'white', fontWeight:900, fontSize:'calc(14px * var(--fs, 1))', marginTop:3 }}>
                 {curTheme.emoji} {curTheme.name}

@@ -478,9 +478,7 @@ function TreeFlow({ rawPersons, stats }) {
             .rb-stat:hover .rb-val { transform:scale(1.08) }
             .rb-val { transition: transform 0.18s }
             @media (max-width: 768px) {
-              .rb-left { overflow-x: auto; scrollbar-width: none; }
-              .rb-left::-webkit-scrollbar { display: none; }
-              .rb-stat { padding: 0 12px !important; min-width: 72px; }
+              .rb-stat { padding: 0 12px !important; }
             }
           `}</style>
 
@@ -520,7 +518,7 @@ function TreeFlow({ rawPersons, stats }) {
                   }}>
                     {typeof value === 'number' ? <AnimCount to={value} /> : value}{typeof value === 'number' ? suffix : ''}
                   </div>
-                  <div style={{ fontSize:'calc(9.5px * var(--fs, 1))', opacity:0.65, fontWeight:600, marginTop:2, whiteSpace:'nowrap' }}>{label}</div>
+                  <div style={{ fontSize:'max(10.5px, calc(9.5px * var(--fs, 1)))', opacity:0.65, fontWeight:600, marginTop:2, whiteSpace:'nowrap' }}>{label}</div>
                 </div>
               </div>
             ))}
@@ -588,7 +586,7 @@ function TreeFlow({ rawPersons, stats }) {
               </div>
               <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:4 }}>
                 <div style={{ flex:1, height:1.5, borderRadius:2, background:'linear-gradient(90deg,rgba(253,230,138,0.7),transparent)' }}/>
-                <span style={{ fontSize:'calc(8.5px * var(--fs, 1))', fontWeight:900, letterSpacing:'0.2em', textTransform:'uppercase', color:'rgba(253,230,138,0.8)' }}>✦ Shajarasi ✦</span>
+                <span style={{ fontSize:'max(10.5px, calc(8.5px * var(--fs, 1)))', fontWeight:900, letterSpacing:'0.2em', textTransform:'uppercase', color:'rgba(253,230,138,0.8)' }}>✦ Shajarasi ✦</span>
                 <div style={{ flex:1, height:1.5, borderRadius:2, background:'linear-gradient(90deg,transparent,rgba(253,230,138,0.7))' }}/>
               </div>
             </div>
@@ -603,7 +601,7 @@ function TreeFlow({ rawPersons, stats }) {
         boxShadow: isDark ? '0 1px 10px rgba(0,0,0,0.3)' : '0 1px 10px rgba(0,0,0,0.05)',
         flexShrink:0 }}>
 
-        <div style={{ display:'flex', alignItems:'center', gap:6, color:'#4f46e5', fontWeight:700, fontSize:'calc(14px * var(--fs, 1))', flexShrink:0 }}>
+        <div className="tree-toolbar-nom" style={{ display:'flex', alignItems:'center', gap:6, color:'#4f46e5', fontWeight:700, fontSize:'calc(14px * var(--fs, 1))', flexShrink:0 }}>
           <span style={{ fontSize:'calc(17px * var(--fs, 1))' }}>🌲</span>
           <span className="hide-mobile" style={{ color: isDark ? '#818cf8' : '#4f46e5' }}>
             Shajara daraxti
@@ -629,7 +627,7 @@ function TreeFlow({ rawPersons, stats }) {
                 color: viewMode===mode ? 'white' : (isDark ? '#64748b' : '#94a3b8'),
                 boxShadow: viewMode===mode ? '0 2px 8px rgba(99,102,241,.3)' : 'none',
               }}>
-              {icon} <span style={{ fontSize:'calc(10px * var(--fs, 1))' }}>{label}</span>
+              {icon} <span style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))' }}>{label}</span>
             </button>
           ))}
         </div>
@@ -649,7 +647,7 @@ function TreeFlow({ rawPersons, stats }) {
           {search && (
             <button onClick={() => setSearch('')}
               style={{ position:'absolute', top:'50%', transform:'translateY(-50%)',
-                right:7, color:'#94a3b8', cursor:'pointer', fontSize:'calc(10px * var(--fs, 1))', background:'none', border:'none' }}>✕</button>
+                right:7, color:'#94a3b8', cursor:'pointer', fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', background:'none', border:'none' }}>✕</button>
           )}
         </div>
 
@@ -668,7 +666,7 @@ function TreeFlow({ rawPersons, stats }) {
           )}
 
           {/* Export buttons group */}
-          <div style={{ display:'flex', gap:4 }}>
+          <div className="tree-toolbar-guruh" style={{ display:'flex', gap:4 }}>
             <button onClick={handleExport} disabled={exporting}
               className="png-export-btn"
               aria-label="PNG sifatida yuklab olish" title="PNG sifatida yuklab olish"
@@ -692,7 +690,7 @@ function TreeFlow({ rawPersons, stats }) {
 
           {/* Focus mode */}
           {focusId ? (
-            <div style={{ display:'flex', alignItems:'center', gap:4 }}>
+            <div className="tree-toolbar-fokus" style={{ display:'flex', alignItems:'center', gap:4 }}>
               {/* Fokus shaxsi nomi */}
               {(() => {
                 const fp = rawPersons.find(p => p.id === focusId)
@@ -779,7 +777,7 @@ function TreeFlow({ rawPersons, stats }) {
             {activeFilters > 0 && (
               <span style={{ position:'absolute', top:-6, right:-6, width:16, height:16,
                 borderRadius:'50%', background:'#ef4444', color:'white',
-                fontSize:'calc(9px * var(--fs, 1))', fontWeight:900, display:'flex', alignItems:'center', justifyContent:'center',
+                fontSize:'max(10.5px, calc(9px * var(--fs, 1)))', fontWeight:900, display:'flex', alignItems:'center', justifyContent:'center',
                 border:'2px solid white' }}>
                 {activeFilters}
               </span>
@@ -822,7 +820,7 @@ function TreeFlow({ rawPersons, stats }) {
               color: filterAlive ? '#065f46' : (isDark ? '#94a3b8' : '#64748b'),
               transition:'all 0.2s' }}>
             💚 Faqat tiriklar
-            {filterAlive && <span style={{ fontSize:'calc(10px * var(--fs, 1))', background:'#10b981', color:'white',
+            {filterAlive && <span style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', background:'#10b981', color:'white',
               borderRadius:'50%', width:14, height:14, display:'flex', alignItems:'center',
               justifyContent:'center', fontWeight:900 }}>✓</span>}
           </button>
@@ -937,7 +935,7 @@ function TreeFlow({ rawPersons, stats }) {
                         overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                         {url}
                       </div>
-                      <div style={{ fontSize:'calc(10px * var(--fs, 1))', color: expired ? '#ef4444' : (isDark ? '#64748b' : '#94a3b8'), marginTop:1 }}>
+                      <div style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', color: expired ? '#ef4444' : (isDark ? '#64748b' : '#94a3b8'), marginTop:1 }}>
                         {expired ? '⛔ Muddati tugagan' : `✅ Amal qilish muddati: ${exp.toLocaleDateString('uz-UZ')}`}
                         {' · '}👁 {lnk.view_count} marta ko'rildi
                       </div>
@@ -1097,8 +1095,8 @@ function TreeFlow({ rawPersons, stats }) {
                   letterSpacing: '-0.2px', whiteSpace: 'nowrap',
                 }}>Matayev &amp; Abdumannonovlar</span>
                 <span style={{
-                  fontSize: 'calc(9px * var(--fs, 1))', fontWeight: 700, letterSpacing: '0.12em',
-                  textTransform: 'uppercase', color: '#f59e0b', opacity: 0.9,
+                  fontSize: 'max(10.5px, calc(9px * var(--fs, 1)))', fontWeight: 700, letterSpacing: '0.12em',
+                  textTransform: 'uppercase', color: '#f59e0b', opacity: 0.9, whiteSpace: 'nowrap',
                 }}>✦ Shajarasi ✦</span>
               </div>
             </Panel>
@@ -1134,32 +1132,6 @@ function TreeFlow({ rawPersons, stats }) {
           )}
         </ReactFlow>
 
-        {/* ── Mobile FAB: tree view'da shaxs qo'shish tugmasi ── */}
-        {isMobile && viewMode === 'tree' && createPortal(
-          <button
-            onClick={() => navigate('/persons/add')}
-            style={{
-              position: 'fixed', right: 16, bottom: 80, zIndex: 9998,
-              width: 52, height: 52, borderRadius: '50%',
-              background: 'linear-gradient(135deg,#6366f1,#7c3aed)',
-              border: 'none', cursor: 'pointer', color: 'white',
-              fontSize: 'calc(26px * var(--fs, 1))', fontWeight: 900,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: '0 4px 20px rgba(99,102,241,0.55)',
-              animation: 'fabBounce 0.4s cubic-bezier(.16,1,.3,1) both',
-            }}
-            title="Yangi shaxs qo'shish"
-          >
-            <style>{`
-              @keyframes fabBounce {
-                from { opacity:0; transform:scale(0.5) }
-                to   { opacity:1; transform:scale(1) }
-              }
-            `}</style>
-            +
-          </button>,
-          document.body
-        )}
 
         {/* ── Deceased stat panels — rendered into document.body so position:fixed works ── */}
         {dimDeceased && extraStats && viewMode === 'tree' && createPortal(

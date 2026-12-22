@@ -51,7 +51,7 @@ function FamilyCard({ id, name, gender, birthDate, deathDate, photo, avatar, rol
       {/* Info */}
       <div style={{ flex: 1, minWidth: 0 }}>
         {role && (
-          <div style={{ fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 700, color: accent, textTransform: 'uppercase',
+          <div style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight: 700, color: accent, textTransform: 'uppercase',
             letterSpacing: '0.06em', marginBottom: 1 }}>{role}</div>
         )}
         <div style={{ fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#f1f5f9' : '#0f172a', lineHeight: 1.2 }}>{name || '—'}</div>
@@ -102,7 +102,7 @@ function TimelineItem({ icon, label, date, color, sub, ageAtEvent }) {
         {/* Yil badge — faqat asosiy eventlarda */}
         {year && !sub && (
           <div style={{ display:'inline-flex', alignItems:'center', gap:4, marginBottom:3,
-            padding:'1px 8px', borderRadius:8, background:`${color}15`, color, fontSize:'calc(10px * var(--fs, 1))', fontWeight:800 }}>
+            padding:'1px 8px', borderRadius:8, background:`${color}15`, color, fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:800 }}>
             📅 {date ? fmtDate(date) : year}
           </div>
         )}
@@ -117,7 +117,7 @@ function TimelineItem({ icon, label, date, color, sub, ageAtEvent }) {
             <span style={{ fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8' }}>{fmtDate(date)}</span>
             {ageAtEvent != null && ageAtEvent >= 0 && (
               <span style={{
-                fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 800, color,
+                fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight: 800, color,
                 background: `${color}15`, padding: '1px 7px', borderRadius: 8,
               }}>
                 {ageAtEvent} yoshida
@@ -183,7 +183,7 @@ function MiniPersonBox({ id, name, gender, photo, avatar, birthDate, deathDate, 
       </div>
       <div style={{ textAlign:'center' }}>
         {role && (
-          <div style={{ fontSize: 'calc(8px * var(--fs, 1))', fontWeight: 800, color: isCenter ? '#f59e0b' : accent,
+          <div style={{ fontSize: 'max(10.5px, calc(8px * var(--fs, 1)))', fontWeight: 800, color: isCenter ? '#f59e0b' : accent,
             textTransform: 'uppercase', letterSpacing: '0.05em', lineHeight: 1.2 }}>{role}</div>
         )}
         <div style={{
@@ -305,7 +305,7 @@ function MiniTree({ person, isDark, goToProfile }) {
               }}>
                 <div style={{ fontSize: 'calc(14px * var(--fs, 1))' }}>💍</div>
                 {spouse.is_divorced && (
-                  <div style={{ fontSize: 'calc(8px * var(--fs, 1))', color: '#94a3b8', fontWeight: 700 }}>Ajralgan</div>
+                  <div style={{ fontSize: 'max(10.5px, calc(8px * var(--fs, 1)))', color: '#94a3b8', fontWeight: 700 }}>Ajralgan</div>
                 )}
               </div>
               <MiniPersonBox
@@ -343,7 +343,7 @@ function MiniTree({ person, isDark, goToProfile }) {
                     display:'flex', alignItems:'center', justifyContent:'center',
                     color:'white', fontSize:'calc(12px * var(--fs, 1))', fontWeight:900,
                   }}>+{person.children.length - 6}</div>
-                  <div style={{ fontSize:'calc(9.5px * var(--fs, 1))', color:'#94a3b8', fontWeight:600 }}>boshqalar</div>
+                  <div style={{ fontSize:'max(10.5px, calc(9.5px * var(--fs, 1)))', color:'#94a3b8', fontWeight:600 }}>boshqalar</div>
                 </div>
               )}
             </div>
@@ -513,7 +513,7 @@ export default function PersonProfilePage() {
     <div style={{ minHeight: '100vh', background: isDark ? '#0f172a' : '#f8fafc' }}>
 
       {/* ── Top bar ── */}
-      <div style={{ position: 'sticky', top: 0, zIndex: 100,
+      <div className="pp-topbar" style={{ position: 'sticky', top: 0, zIndex: 100,
         background: isDark ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.92)',
         backdropFilter: 'blur(12px)',
         borderBottom: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
@@ -526,13 +526,13 @@ export default function PersonProfilePage() {
           border: 'none', cursor: 'pointer',
           fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 600, color: isDark ? '#94a3b8' : '#64748b',
         }}>
-          ← Orqaga
+          ←<span className="pp-yashir"> Orqaga</span>
         </button>
 
-        <div style={{ width: 1, height: 20, background: isDark ? '#334155' : '#e2e8f0' }} />
+        <div className="pp-yashir" style={{ width: 1, height: 20, background: isDark ? '#334155' : '#e2e8f0' }} />
 
         {/* Breadcrumb */}
-        <div style={{ fontSize: 'calc(12px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', display: 'flex', alignItems: 'center', gap: 4 }}>
+        <div className="pp-yashir" style={{ fontSize: 'calc(12px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', display: 'flex', alignItems: 'center', gap: 4 }}>
           <span style={{ cursor: 'pointer', color: '#6366f1' }}
             onClick={() => navigate(basePath)}>Shaxslar</span>
           <span>›</span>
@@ -540,7 +540,7 @@ export default function PersonProfilePage() {
         </div>
 
         {/* Right actions */}
-        <div style={{ display: 'flex', gap: 8, marginLeft: 'auto', alignItems: 'center' }}>
+        <div className="pp-amallar" style={{ display: 'flex', gap: 8, marginLeft: 'auto', alignItems: 'center' }}>
           {/* Tree */}
           <button onClick={() => navigate('/tree')} style={{
             display: 'flex', alignItems: 'center', gap: 5, padding: '6px 14px',
@@ -571,7 +571,7 @@ export default function PersonProfilePage() {
       </div>
 
       {/* ── Hero ── */}
-      <div style={{ background: heroGrad, padding: '36px 32px 56px', position: 'relative', overflow: 'hidden' }}>
+      <div className="pp-hero" style={{ background: heroGrad, padding: '36px 32px 56px', position: 'relative', overflow: 'hidden' }}>
 
         {/* Blurred background photo — only when photo exists */}
         {person.photo_url && (
@@ -608,9 +608,10 @@ export default function PersonProfilePage() {
         <div style={{ position: 'absolute', bottom: -80, left: -40, width: 280, height: 280, borderRadius: '50%',
           background: 'rgba(255,255,255,0.04)', pointerEvents: 'none', zIndex: 1 }} />
 
-        <div style={{ display: 'flex', gap: 32, alignItems: 'center', position: 'relative', zIndex: 2 }}>
+        <div className="pp-hero-qator" style={{ display: 'flex', gap: 32, alignItems: 'center', position: 'relative', zIndex: 2 }}>
           {/* Photo — click to open lightbox */}
           <div
+            className="pp-rasm"
             onClick={() => person.photo_url && setPhotoOpen(true)}
             style={{
               width: 130, height: 130, borderRadius: 28, flexShrink: 0,
@@ -644,7 +645,7 @@ export default function PersonProfilePage() {
           </div>
 
           {/* Meta */}
-          <div style={{ flex: 1, color: 'white' }}>
+          <div style={{ flex: 1, minWidth: 0, color: 'white' }}>
             {/* Badges row */}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
               <span style={{ padding: '3px 12px', borderRadius: 20, fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 700,
@@ -740,7 +741,7 @@ export default function PersonProfilePage() {
                   {person.families.map((fam, fi) => (
                     <div key={fam.id} style={{ opacity: fam.is_divorced ? 0.7 : 1, position:'relative' }}>
                       {person.families.length > 1 && (
-                        <div style={{ fontSize:'calc(9px * var(--fs, 1))', fontWeight:800, color:'#f43f5e', marginBottom:4, paddingLeft:4 }}>
+                        <div style={{ fontSize:'max(10.5px, calc(9px * var(--fs, 1)))', fontWeight:800, color:'#f43f5e', marginBottom:4, paddingLeft:4 }}>
                           💍 {fi+1}-NIKOH
                           {fam.is_divorced && <span style={{ marginLeft:6, color:'#94a3b8' }}>· Ajralgan</span>}
                           {fam.wedding_date && <span style={{ marginLeft:6, color:'#94a3b8' }}>{fmtDate(fam.wedding_date)}</span>}
@@ -871,7 +872,7 @@ export default function PersonProfilePage() {
                   }}>
                     <div style={{ fontSize: 'calc(18px * var(--fs, 1))', marginBottom: 2 }}>{s.icon}</div>
                     <div style={{ fontSize: 'calc(16px * var(--fs, 1))', fontWeight: 900, color: s.color }}>{s.value}</div>
-                    <div style={{ fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 600, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase' }}>{s.label}</div>
+                    <div style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight: 600, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase' }}>{s.label}</div>
                   </div>
                 ))}
               </div>

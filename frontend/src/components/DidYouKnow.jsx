@@ -53,7 +53,7 @@ export default function DidYouKnow({ className = '' }) {
 
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{
-            fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 800, letterSpacing: '0.1em',
+            fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight: 800, letterSpacing: '0.1em',
             textTransform: 'uppercase', marginBottom: 5,
             color: isDark ? '#818cf8' : '#3b82f6',
           }}>

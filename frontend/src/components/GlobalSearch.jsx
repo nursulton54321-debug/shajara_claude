@@ -271,8 +271,8 @@ export default function GlobalSearch() {
           )}
         </div>
 
-        {/* Footer hint */}
-        <div style={{
+        {/* Klaviatura maslahatlari — telefonda keraksiz */}
+        <div className="faqat-klaviatura" style={{
           padding: '8px 18px',
           borderTop: `1px solid ${isDark ? '#334155' : '#f1f5f9'}`,
           display: 'flex', gap: 16, fontSize: 'calc(11px * var(--fs, 1))',
@@ -283,7 +283,7 @@ export default function GlobalSearch() {
               <kbd style={{ padding: '1px 6px', borderRadius: 4,
                 background: isDark ? '#334155' : '#f1f5f9',
                 border: `1px solid ${isDark ? '#475569' : '#e2e8f0'}`,
-                fontFamily: 'monospace', fontSize: 'calc(10px * var(--fs, 1))' }}>{k}</kbd>
+                fontFamily: 'monospace', fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))' }}>{k}</kbd>
               {v}
             </span>
           ))}

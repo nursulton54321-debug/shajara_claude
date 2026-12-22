@@ -671,8 +671,8 @@ export default function PersonFormPage() {
         </div>
         <div className="flex gap-2 pf-topbtns">
           {isEdit && (
-            <button type="button" onClick={handleDelete} className="btn btn-danger text-sm">
-              🗑️ O'chirish
+            <button type="button" onClick={handleDelete} aria-label="O'chirish" className="btn btn-danger text-sm">
+              🗑️<span className="pp-yashir"> O'chirish</span>
             </button>
           )}
           <button type="button" onClick={() => { setForm({ first_name:'',last_name:'',middle_name:'',gender:'',child_number:'',birth_date:'',death_date:'',phone:'',birth_place:'',father:'',mother:'',avatar:'' }); setPhotoPreview(null); setPhoto(null); setNewSpouse({ partner:'', wedding_date:'' }) }}
@@ -705,10 +705,11 @@ export default function PersonFormPage() {
 
           /* ── Top bar: faqat sarlavha + Saqlash ── */
           .pf-topbar         { padding: 7px 12px !important; gap: 6px !important; }
-          .pf-topbar h1      { font-size: calc(12px * var(--fs, 1)) !important; }
+          .pf-topbar h1      { font-size: calc(14px * var(--fs, 1)) !important; }
           .pf-topbar p       { display: none !important; }
           .pf-topbar-divider { display: none !important; }
           .pf-topbtns        { gap: 4px !important; }
+          .pf-topbar button  { white-space: nowrap; }
           .pf-topbtns button { padding: 5px 9px !important; font-size: calc(11px * var(--fs, 1)) !important; border-radius: 8px !important; }
           .pf-btn-clear      { display: none !important; }
 
@@ -721,21 +722,26 @@ export default function PersonFormPage() {
             justify-content: flex-start !important;
             padding: 10px 12px !important;
             gap: 12px !important;
-            flex-wrap: nowrap !important;
+            flex-wrap: wrap !important;
           }
+          /* Ikonkalar pastki qatorga tushadi — jins tugmalari ekrandan chiqib ketmasin */
+          .pf-ikonkalar { order: 3; margin-top: 0 !important; }
+          .pf-ikonkalar > div:last-child { grid-template-columns: repeat(6, 1fr) !important; }
+          .pf-ikonkalar > div:last-child > button:first-child { grid-column: 1 / -1 !important; }
+          .pf-ikonkalar > div:last-child > button:not(:first-child) { aspect-ratio: auto !important; height: 40px; }
           /* Avatar: kichik */
           .pf-left .w-28       { width: 60px !important; height: 60px !important; border-radius: 12px !important; }
           .pf-left .text-4xl   { font-size: calc(22px * var(--fs, 1)) !important; }
           /* Rasm yuklash matni: ixcham */
           .pf-left .text-center { text-align: left !important; }
-          .pf-left .text-center .text-xs.font-medium { font-size: calc(10px * var(--fs, 1)) !important; }
+          .pf-left .text-center .text-xs.font-medium { font-size: max(10.5px, calc(10px * var(--fs, 1))) !important; }
           .pf-left .text-center .text-xs.text-gray-400 { display: none !important; }
           .pf-left .text-gray-300 { display: none !important; }
           /* OCR: yashirish */
           .pf-left-ocr { display: none !important; }
           /* Jins label */
-          .pf-left .mt-2 { margin-top: 0 !important; flex: 1; }
-          .pf-left .mt-2 .text-xs { font-size: calc(10px * var(--fs, 1)) !important; margin-bottom: 4px !important; }
+          .pf-left .mt-2 { margin-top: 0 !important; flex: 1; width: auto !important; min-width: 0; }
+          .pf-left .mt-2 .text-xs { font-size: max(10.5px, calc(10px * var(--fs, 1))) !important; margin-bottom: 4px !important; }
           /* Jins tugmalari: gorizontal */
           .pf-left .space-y-2 {
             display: flex !important;
@@ -744,8 +750,8 @@ export default function PersonFormPage() {
           }
           .pf-left .space-y-2 button {
             flex: 1;
-            padding: 6px 4px !important;
-            font-size: calc(11px * var(--fs, 1)) !important;
+            padding: 9px 4px !important;
+            font-size: calc(13px * var(--fs, 1)) !important;
           }
 
           /* ── Right panel ── */
@@ -760,20 +766,20 @@ export default function PersonFormPage() {
           .pf-right .form-input,
           .pf-right input,
           .pf-right select {
-            padding: 7px 10px !important;
-            font-size: calc(12px * var(--fs, 1)) !important;
+            padding: 9px 11px !important;
+            font-size: calc(14px * var(--fs, 1)) !important;
             border-radius: 8px !important;
           }
 
           /* ── Section labels ── */
           .pf-section-label,
           .pf-right .text-xs.font-bold {
-            font-size: calc(9px * var(--fs, 1)) !important;
+            font-size: calc(11px * var(--fs, 1)) !important;
             margin-bottom: 6px !important;
           }
           .pf-right .form-label,
           .pf-right label.form-label {
-            font-size: calc(9px * var(--fs, 1)) !important;
+            font-size: calc(11.5px * var(--fs, 1)) !important;
             margin-bottom: 3px !important;
           }
 
@@ -783,17 +789,17 @@ export default function PersonFormPage() {
           .pf-grid2 { grid-template-columns: 1fr !important; gap: 8px !important; }
 
           /* ── Ota-onasi, turmush ── */
-          .pf-grid2 .form-input { font-size: calc(11px * var(--fs, 1)) !important; }
+          .pf-grid2 .form-input { font-size: calc(14px * var(--fs, 1)) !important; }
 
           /* ── Hints: 1 ustun ── */
           .pf-hints { grid-template-columns: 1fr !important; gap: 6px !important; padding: 10px !important; }
-          .pf-hints .text-xs { font-size: calc(10px * var(--fs, 1)) !important; }
+          .pf-hints .text-xs { font-size: max(10.5px, calc(10px * var(--fs, 1))) !important; }
 
           /* ── Oila formi ── */
           .pf-famgrid { grid-template-columns: 1fr !important; gap: 6px !important; }
 
           /* ── Duplicate warning ── */
-          .pf-right [style*="borderRadius: 12"] .text-xs { font-size: calc(10px * var(--fs, 1)) !important; }
+          .pf-right [style*="borderRadius: 12"] .text-xs { font-size: max(10.5px, calc(10px * var(--fs, 1))) !important; }
         }
       `}</style>
       {/* ── 16. OCR taklif modali ── */}
@@ -844,7 +850,7 @@ export default function PersonFormPage() {
                     border: `1.5px solid ${isDark ? '#334155' : '#e2e8f0'}`,
                   }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 700, color: '#64748b',
+                      <div style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight: 700, color: '#64748b',
                         textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 3 }}>
                         {label}
                       </div>
@@ -960,7 +966,7 @@ export default function PersonFormPage() {
 
           {/* Rasm yo'q bo'lsa — ikonka tanlash */}
           {!hasPhoto && (
-            <div style={{ width: '100%', marginTop: 10 }}>
+            <div className="pf-ikonkalar" style={{ width: '100%', marginTop: 10 }}>
               <div style={{ fontSize: 'calc(11px * var(--fs,1))', fontWeight: 700, color: '#94a3b8',
                 textAlign: 'center', marginBottom: 6 }}>
                 Rasm o'rniga ikonka
@@ -997,7 +1003,7 @@ export default function PersonFormPage() {
           {/* Upload progress bar */}
           {uploadPct > 0 && uploadPct < 100 && (
             <div style={{ width:'100%', marginTop:4 }}>
-              <div style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:700, color:'#6366f1', marginBottom:3, textAlign:'center' }}>
+              <div style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:700, color:'#6366f1', marginBottom:3, textAlign:'center' }}>
                 📤 Yuklanmoqda... {uploadPct}%
               </div>
               <div style={{ height:6, borderRadius:3, background:'#e2e8f0', overflow:'hidden' }}>
@@ -1130,7 +1136,7 @@ export default function PersonFormPage() {
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   transition: 'all 0.18s', flexShrink: 0,
                 }}>
-                  {form.deceased && <span style={{ color: 'white', fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 900 }}>✓</span>}
+                  {form.deceased && <span style={{ color: 'white', fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight: 900 }}>✓</span>}
                 </span>
                 🌿 Vafot etgan
               </button>

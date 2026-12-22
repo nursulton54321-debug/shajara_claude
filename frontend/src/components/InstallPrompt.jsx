@@ -49,7 +49,7 @@ export default function InstallPrompt() {
   return (
     <div style={{
       position: 'fixed',
-      bottom: 24, left: '50%',
+      bottom: 'var(--pastki, 24px)', left: '50%',
       transform: 'translateX(-50%)',
       zIndex: 99999,
       width: 'min(92vw, 380px)',

@@ -27,6 +27,11 @@ export const FONT_SIZES = [
   { id: 'lg', name: 'Katta',    label: 'A', base: '130%', scale: 1.3  },
 ]
 
+// Telefonda 1.15 koeffitsient sarlavhalarni ikki qatorga bo'lib yuborardi —
+// tanlangan o'lcham saqlanadi, lekin tor ekranda mutanosib kichrayadi
+const telefon = globalThis.window?.matchMedia?.('(max-width: 767px)')
+const ekranga = (scale) => telefon?.matches ? Math.max(0.92, +(scale * 0.87).toFixed(3)) : scale
+
 function applyDesign({ themeId, fontId, fontSizeId }) {
   const theme    = THEMES.find(t => t.id === themeId)    || THEMES[0]
   const font     = FONTS.find(f => f.id === fontId)      || FONTS[0]
@@ -40,7 +45,7 @@ function applyDesign({ themeId, fontId, fontSizeId }) {
   root.style.setProperty('--accent-light',  theme.p + '20')
   root.style.setProperty('--accent-glow',   theme.p + '55')
   root.style.setProperty('--font-family',   font.family)
-  root.style.setProperty('--fs',            String(fontSize.scale))
+  root.style.setProperty('--fs',            String(ekranga(fontSize.scale)))
 
   document.body.style.fontFamily = font.family
 
@@ -72,5 +77,8 @@ const useDesignStore = create(persist(
   }),
   { name: 'design' }
 ))
+
+// Telefon yonboshlatilganda yoki oyna kengayganda qayta hisoblanadi
+telefon?.addEventListener?.('change', () => useDesignStore.getState().init())
 
 export default useDesignStore

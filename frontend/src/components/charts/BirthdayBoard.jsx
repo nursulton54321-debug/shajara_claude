@@ -209,7 +209,7 @@ export default function BirthdayBoard({ people, onOpen }) {
           <EmptyState icon="🎂" title="Hech kim topilmadi"
             text="Filtrlarni kengaytiring — davrni uzaytiring yoki oy tanlovini olib tashlang." />
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(330px,1fr))', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(330px,100%),1fr))', gap: 12 }}>
             {royxat.map(p => {
               const bugungi = p.daysUntil === 0
               const yaqin = p.daysUntil > 0 && p.daysUntil <= 7

@@ -15,7 +15,7 @@ export function StatPanel({ accent, title, count, pct, sub1label, sub1val, sub2l
     }}>
       {/* Row 1: title + count + pct */}
       <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:5 }}>
-        <span style={{ fontSize:'calc(9px * var(--fs, 1))', fontWeight:700, textTransform:'uppercase',
+        <span style={{ fontSize:'max(10.5px, calc(9px * var(--fs, 1)))', fontWeight:700, textTransform:'uppercase',
           letterSpacing:'0.05em', color: isDark?'#94a3b8':'#64748b', whiteSpace:'nowrap' }}>
           {title}
         </span>
@@ -25,18 +25,18 @@ export function StatPanel({ accent, title, count, pct, sub1label, sub1val, sub2l
           WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent',
           letterSpacing:'-0.5px',
         }}>{count}</span>
-        <span style={{ fontSize:'calc(9px * var(--fs, 1))', color: isDark?'#64748b':'#94a3b8' }}>nafar</span>
+        <span style={{ fontSize:'max(10.5px, calc(9px * var(--fs, 1)))', color: isDark?'#64748b':'#94a3b8' }}>nafar</span>
         <span style={{ marginLeft:'auto', fontSize:'calc(18px * var(--fs, 1))', fontWeight:900, color:accent }}>{pct}%</span>
       </div>
       {/* Row 2: erkak / ayol / extra */}
       <div style={{ display:'flex', alignItems:'center', gap:8,
         borderTop:`1px solid ${divider}`, paddingTop:5 }}>
-        <span style={{ fontSize:'calc(9px * var(--fs, 1))', color: isDark?'#64748b':'#94a3b8' }}>{sub1label}</span>
+        <span style={{ fontSize:'max(10.5px, calc(9px * var(--fs, 1)))', color: isDark?'#64748b':'#94a3b8' }}>{sub1label}</span>
         <span style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:900, color:accent }}>{sub1val}</span>
-        <span style={{ fontSize:'calc(9px * var(--fs, 1))', color: isDark?'#64748b':'#94a3b8', marginLeft:4 }}>{sub2label}</span>
+        <span style={{ fontSize:'max(10.5px, calc(9px * var(--fs, 1)))', color: isDark?'#64748b':'#94a3b8', marginLeft:4 }}>{sub2label}</span>
         <span style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:900, color:accent }}>{sub2val}</span>
         {extra && (
-          <span style={{ marginLeft:'auto', fontSize:'calc(9px * var(--fs, 1))', color:accent, fontWeight:700,
+          <span style={{ marginLeft:'auto', fontSize:'max(10.5px, calc(9px * var(--fs, 1)))', color:accent, fontWeight:700,
             background:`${accent}18`, borderRadius:5, padding:'2px 5px', whiteSpace:'nowrap' }}>
             {extra}
           </span>
@@ -68,17 +68,17 @@ export function StatPanel({ accent, title, count, pct, sub1label, sub1val, sub2l
         fontSize: 'calc(26px * var(--fs, 1))', fontWeight: 900, color: accent }}>
         {pct}%
       </div>
-      <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', fontWeight: 600, marginBottom: 10 }}>
+      <div style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: isDark ? '#64748b' : '#94a3b8', fontWeight: 600, marginBottom: 10 }}>
         jami oiladan
       </div>
       <div style={{ borderTop: `1px solid ${divider}`, paddingTop: 10, display: 'flex', justifyContent: 'space-around' }}>
         <div>
-          <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', marginBottom: 3 }}>{sub1label}</div>
+          <div style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: isDark ? '#64748b' : '#94a3b8', marginBottom: 3 }}>{sub1label}</div>
           <div style={{ fontSize: 'calc(20px * var(--fs, 1))', fontWeight: 900, color: accent }}>{sub1val}</div>
         </div>
         <div style={{ width: 1, background: divider }} />
         <div>
-          <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', marginBottom: 3 }}>{sub2label}</div>
+          <div style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: isDark ? '#64748b' : '#94a3b8', marginBottom: 3 }}>{sub2label}</div>
           <div style={{ fontSize: 'calc(20px * var(--fs, 1))', fontWeight: 900, color: accent }}>{sub2val}</div>
         </div>
       </div>

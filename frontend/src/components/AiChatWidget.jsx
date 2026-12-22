@@ -224,6 +224,8 @@ export default function AiChatWidget() {
     // Bir sessiyada bir marta ko'rsatish
     if (sessionStorage.getItem(bubbleDismissedKey)) return
     if (open) return
+    // Telefonda bu oyna sahifaning o'zini to'sib qo'yadi — robot tugmasi yetarli
+    if (window.matchMedia('(max-width: 767px)').matches) return
 
     const name = user?.first_name || user?.username || "Do'stim"
     const fullText = `Assalomu alaykum! 👋\nSizga qanday yordam berishim mumkin?`
@@ -449,6 +451,7 @@ export default function AiChatWidget() {
         <button
           onClick={() => { setOpen(true); setBubbleVisible(false) }}
           title="AI yordamchi"
+          className="ai-robot"
           style={{
             position: 'fixed', bottom: 80, right: 18, zIndex: 9000,
             width: 56, height: 56, borderRadius: '50%', border: 'none',
@@ -600,7 +603,7 @@ export default function AiChatWidget() {
                   ⛔ AI o'chirish
                 </button>
               </div>
-              <div style={{ fontSize: 'calc(10px * var(--fs, 1))', color: muted }}>
+              <div style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: muted }}>
                 AI o'chirilganda barcha sahifalarda ko'rinmaydi.
               </div>
             </div>
@@ -669,7 +672,7 @@ export default function AiChatWidget() {
 
                     {/* Time */}
                     <div style={{
-                      fontSize: 'calc(9px * var(--fs, 1))', marginTop: 4, textAlign: 'right',
+                      fontSize: 'max(10.5px, calc(9px * var(--fs, 1)))', marginTop: 4, textAlign: 'right',
                       color: isUser ? 'rgba(255,255,255,0.65)' : muted,
                     }}>
                       {fmtTime(m.ts)}

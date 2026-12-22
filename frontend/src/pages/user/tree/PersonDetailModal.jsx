@@ -330,7 +330,7 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                 <div style={{ background: isDark ? '#1e293b' : 'white', borderRadius:16, padding:'10px 12px',
                   border: isDark ? '1px solid #334155' : '1px solid rgba(99,102,241,0.12)',
                   boxShadow:'0 2px 12px rgba(99,102,241,0.06)' }}>
-                  <div style={{ fontSize:'calc(9.5px * var(--fs, 1))', fontWeight:800, color:'#6366f1', letterSpacing:'0.08em',
+                  <div style={{ fontSize:'max(10.5px, calc(9.5px * var(--fs, 1)))', fontWeight:800, color:'#6366f1', letterSpacing:'0.08em',
                     marginBottom:8, display:'flex', alignItems:'center', gap:5 }}>
                     <span>👨‍👩‍👦</span> OTA-ONASI
                   </div>
@@ -349,7 +349,7 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                           <PhotoOrIcon src={detail.father_photo} fallback="👨" />
                         </div>
                         <div style={{ textAlign:'center' }}>
-                          <div style={{ fontSize:'calc(8.5px * var(--fs, 1))', fontWeight:700, color:'#6366f1', marginBottom:1 }}>OTASI</div>
+                          <div style={{ fontSize:'max(10.5px, calc(8.5px * var(--fs, 1)))', fontWeight:700, color:'#6366f1', marginBottom:1 }}>OTASI</div>
                           <div style={{ fontSize:'calc(10.5px * var(--fs, 1))', fontWeight:700, color: isDark ? '#f1f5f9' : '#0f172a', lineHeight:1.2,
                             maxWidth:110, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                             {detail.father_name}
@@ -371,7 +371,7 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                           <PhotoOrIcon src={detail.mother_photo} fallback="👩" />
                         </div>
                         <div style={{ textAlign:'center' }}>
-                          <div style={{ fontSize:'calc(8.5px * var(--fs, 1))', fontWeight:700, color:'#ec4899', marginBottom:1 }}>ONASI</div>
+                          <div style={{ fontSize:'max(10.5px, calc(8.5px * var(--fs, 1)))', fontWeight:700, color:'#ec4899', marginBottom:1 }}>ONASI</div>
                           <div style={{ fontSize:'calc(10.5px * var(--fs, 1))', fontWeight:700, color: isDark ? '#f1f5f9' : '#0f172a', lineHeight:1.2,
                             maxWidth:110, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                             {detail.mother_name}
@@ -388,7 +388,7 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                 <div style={{ background: isDark ? '#1e293b' : 'white', borderRadius:16, padding:'10px 12px',
                   border: isDark ? '1px solid #334155' : '1px solid rgba(244,63,94,0.15)',
                   boxShadow:'0 2px 12px rgba(244,63,94,0.05)' }}>
-                  <div style={{ fontSize:'calc(9.5px * var(--fs, 1))', fontWeight:800, color:'#f43f5e',
+                  <div style={{ fontSize:'max(10.5px, calc(9.5px * var(--fs, 1)))', fontWeight:800, color:'#f43f5e',
                     letterSpacing:'0.08em', marginBottom:8, display:'flex', alignItems:'center', gap:5 }}>
                     <span>💍</span>
                     {detail.families.length > 1 ? `OILALARI (${detail.families.length} TA)` : "TURMUSH O'RTOG'I"}
@@ -419,11 +419,11 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                           </div>
                           <div style={{ flex:1, minWidth:0 }}>
                             <div style={{ display:'flex', alignItems:'center', gap:5 }}>
-                              <div style={{ fontSize:'calc(8.5px * var(--fs, 1))', fontWeight:800, color:clr }}>
+                              <div style={{ fontSize:'max(10.5px, calc(8.5px * var(--fs, 1)))', fontWeight:800, color:clr }}>
                                 {detail.families.length > 1 ? `${fi+1}-NIKOH` : 'JUFT'}
                               </div>
                               {fam.is_divorced && (
-                                <span style={{ fontSize:'calc(8px * var(--fs, 1))', background:'#fee2e2', color:'#dc2626',
+                                <span style={{ fontSize:'max(10.5px, calc(8px * var(--fs, 1)))', background:'#fee2e2', color:'#dc2626',
                                   padding:'1px 5px', borderRadius:5, fontWeight:700 }}>Ajralgan</span>
                               )}
                             </div>
@@ -432,7 +432,7 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                               {fam.partner_name}
                             </div>
                             {fam.wedding_date && (
-                              <div style={{ fontSize:'calc(9px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', marginTop:1 }}>
+                              <div style={{ fontSize:'max(10.5px, calc(9px * var(--fs, 1)))', color: isDark ? '#64748b' : '#94a3b8', marginTop:1 }}>
                                 💍 {globalFmtDate(fam.wedding_date)}
                                 {fam.divorce_date && ` — 💔 ${globalFmtDate(fam.divorce_date)}`}
                               </div>
@@ -453,7 +453,7 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                 <div style={{ background: isDark ? '#1e293b' : 'white', borderRadius:16, padding:'10px 12px',
                   border: isDark ? '1px solid #334155' : '1px solid rgba(245,158,11,0.15)',
                   boxShadow:'0 2px 12px rgba(245,158,11,0.05)' }}>
-                  <div style={{ fontSize:'calc(9.5px * var(--fs, 1))', fontWeight:800, color:'#d97706', letterSpacing:'0.08em',
+                  <div style={{ fontSize:'max(10.5px, calc(9.5px * var(--fs, 1)))', fontWeight:800, color:'#d97706', letterSpacing:'0.08em',
                     marginBottom:8, display:'flex', alignItems:'center', gap:5 }}>
                     <span>👶</span> FARZANDLARI ({detail.children.length} TA)
                   </div>
@@ -480,7 +480,7 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                           minWidth:26, height:26, borderRadius:8, flexShrink:0,
                           background: c.gender==='male' ? 'linear-gradient(135deg,#6366f1,#8b5cf6)' : 'linear-gradient(135deg,#ec4899,#db2777)',
                           display:'flex', alignItems:'center', justifyContent:'center',
-                          color:'white', fontSize:'calc(10px * var(--fs, 1))', fontWeight:900,
+                          color:'white', fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:900,
                         }}>
                           {c.child_number || '—'}
                         </div>
@@ -490,7 +490,7 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                             {c.full_name}
                           </div>
                           {c.birth_date && (
-                            <div style={{ fontSize:'calc(9.5px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', marginTop:1 }}>
+                            <div style={{ fontSize:'max(10.5px, calc(9.5px * var(--fs, 1)))', color: isDark ? '#64748b' : '#94a3b8', marginTop:1 }}>
                               {fmtDate(c.birth_date)}{c.death_date ? ` — ${fmtDate(c.death_date)}` : ''}
                             </div>
                           )}
@@ -578,7 +578,7 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                               <div style={{ display:'inline-flex', alignItems:'center', gap:4,
                                 padding:'1px 7px', borderRadius:8,
                                 background:`${ev.color}15`, color:ev.color,
-                                fontSize:'calc(10px * var(--fs, 1))', fontWeight:800 }}>
+                                fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:800 }}>
                                 📅 {year}
                                 {ev.date && ` · ${fmtDate(ev.date)}`}
                               </div>
@@ -586,7 +586,7 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                                 <div style={{ display:'inline-flex', alignItems:'center',
                                   padding:'1px 8px', borderRadius:8,
                                   background:`${ev.color}22`, color:ev.color,
-                                  fontSize:'calc(10px * var(--fs, 1))', fontWeight:900 }}>
+                                  fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:900 }}>
                                   {ev.ageAtEvent} yoshida
                                 </div>
                               )}
@@ -605,14 +605,14 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                           {/* Sub event date */}
                           {ev.sub && ev.date && (
                             <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:1, flexWrap:'wrap' }}>
-                              <span style={{ fontSize:'calc(10px * var(--fs, 1))', color:'#94a3b8' }}>{fmtDate(ev.date)}</span>
+                              <span style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', color:'#94a3b8' }}>{fmtDate(ev.date)}</span>
                               {ev.ageAtEvent != null && ev.ageAtEvent >= 0 && (
-                                <span style={{ fontSize:'calc(9px * var(--fs, 1))', fontWeight:800, color:ev.color, background:`${ev.color}15`, padding:'1px 6px', borderRadius:7 }}>
+                                <span style={{ fontSize:'max(10.5px, calc(9px * var(--fs, 1)))', fontWeight:800, color:ev.color, background:`${ev.color}15`, padding:'1px 6px', borderRadius:7 }}>
                                   {ev.ageAtEvent} yoshida
                                 </span>
                               )}
                               {ev.ageAtEvent == null && !ev.hideYear && year && (
-                                <span style={{ fontSize:'calc(9px * var(--fs, 1))', color:'#94a3b8', fontWeight:700 }}>{year}</span>
+                                <span style={{ fontSize:'max(10.5px, calc(9px * var(--fs, 1)))', color:'#94a3b8', fontWeight:700 }}>{year}</span>
                               )}
                             </div>
                           )}
@@ -729,7 +729,7 @@ function RelRow({ label, name, gender, photo, onClick }) {
         <PhotoOrIcon src={photo} fallback={male ? '👨' : '👩'} />
       </div>
       <div style={{ flex:1, minWidth:0 }}>
-        <div style={{ fontSize:'calc(9.5px * var(--fs, 1))', fontWeight:700, color:accent,
+        <div style={{ fontSize:'max(10.5px, calc(9.5px * var(--fs, 1)))', fontWeight:700, color:accent,
           textTransform:'uppercase', letterSpacing:'0.05em', marginBottom:1 }}>{label}</div>
         <div style={{ fontSize:'calc(12.5px * var(--fs, 1))', fontWeight:700, color: isDark ? '#f1f5f9' : '#0f172a', lineHeight:1.2 }}>{name}</div>
       </div>
@@ -752,7 +752,7 @@ function ModalSection({ icon, title, accent, children }) {
       <div style={{ padding:'8px 12px 6px', display:'flex', alignItems:'center', gap:6,
         borderBottom: isDark ? '1px solid #334155' : '1px solid #f1f5f9' }}>
         <span style={{ fontSize:'calc(13px * var(--fs, 1))' }}>{icon}</span>
-        <span style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:800, color:'#94a3b8',
+        <span style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:800, color:'#94a3b8',
           textTransform:'uppercase', letterSpacing:'0.07em' }}>{title}</span>
       </div>
       <div style={{ padding:'10px 12px' }}>{children}</div>

@@ -42,11 +42,11 @@ const SHELL_CSS = `
 .shell-nav::-webkit-scrollbar-thumb { background: var(--shell-scroll); border-radius:3px }
 
 .shell-mobile-nav { display:none }
-.shell-fab-wrap  { display:none }
+.shell-menyu  { display:none }
 @media (max-width: 767px) {
   .shell-aside { display:none !important }
   .shell-mobile-nav { display:flex !important }
-  .shell-fab-wrap  { display:block !important }
+  .shell-menyu  { display:block !important }
   .shell-main { padding-bottom: 82px !important }
 }
 `
@@ -113,7 +113,9 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
   }), [isDark])
 
   const allItems = navGroups.flatMap(g => g.items)
-  const mobile = (mobileItems || allItems).slice(0, 5)
+  const mobile = (mobileItems || allItems).slice(0, 4)
+  // Menyu ichidagi bo'limlarning belgisi tugmaning o'zida ham ko'rinsin
+  const menyuBelgisi = allItems.some(i => !mobile.some(m => m.to === i.to) && badge?.[i.to] > 0)
 
   const vars = { '--shell-hover': c.hover, '--shell-scroll': c.scroll }
   const fz = n => `calc(${n}px * var(--fs,1))`
@@ -345,7 +347,8 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
 
         {/* ══════════ MOBIL: pastki navigatsiya ══════════ */}
         <nav className="shell-mobile-nav" style={{
-          position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 1000,
+          // Menyu ochiqligida qator parda ustida turadi — tugma uni yopa olsin
+          position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: fabOpen ? 9600 : 1000,
           background: isDark ? 'rgba(15,23,42,.97)' : 'rgba(255,255,255,.97)',
           backdropFilter: 'blur(20px)',
           borderTop: `1px solid ${c.brd}`,
@@ -366,7 +369,7 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
                 }}>
                   <span style={{ fontSize: fz(19), lineHeight: 1 }}>{icon}</span>
                   <span style={{
-                    fontSize: fz(10), fontWeight: 700, whiteSpace: 'nowrap',
+                    fontSize: fz(11), fontWeight: 700, whiteSpace: 'nowrap',
                     overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%',
                   }}>{label.split(' ')[0]}</span>
                   {badge?.[to] > 0 && (
@@ -380,38 +383,63 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
               </NavLink>
             )
           })}
+          <button onClick={() => setFabOpen(v => !v)} aria-label="Menyu" aria-expanded={fabOpen} style={{
+            flex: 1, minWidth: 0, border: 'none', background: 'transparent', padding: 0,
+            cursor: 'pointer', fontFamily: 'inherit',
+          }}>
+            <div style={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+              padding: '8px 2px', borderRadius: 12, margin: '4px 3px', position: 'relative',
+              color: fabOpen ? '#fff' : c.txt2,
+              background: fabOpen ? 'linear-gradient(135deg,#ef4444,#dc2626)' : c.hover,
+            }}>
+              <span style={{ fontSize: fz(19), lineHeight: 1, fontWeight: 800 }}>{fabOpen ? '✕' : '☰'}</span>
+              <span style={{ fontSize: fz(11), fontWeight: 700 }}>{fabOpen ? 'Yopish' : 'Menyu'}</span>
+              {menyuBelgisi && !fabOpen && (
+                <span style={{
+                  position: 'absolute', top: 5, right: '24%', width: 9, height: 9,
+                  borderRadius: '50%', background: '#ef4444',
+                }} />
+              )}
+            </div>
+          </button>
         </nav>
 
         {/* ══════════ MOBIL: qo'shimcha amallar ══════════ */}
-        <div className="shell-fab-wrap">
+        <div className="shell-menyu">
           {fabOpen && (
             <div onClick={() => setFabOpen(false)} style={{
-              position: 'fixed', inset: 0, zIndex: 1099, background: 'rgba(0,0,0,.4)', backdropFilter: 'blur(2px)',
+              position: 'fixed', inset: 0, zIndex: 9400, background: 'rgba(0,0,0,.4)', backdropFilter: 'blur(2px)',
             }} />
           )}
           {fabOpen && (
             <div style={{
-              position: 'fixed', bottom: 142, left: 14, right: 14, zIndex: 1100,
+              position: 'fixed', bottom: 'calc(78px + env(safe-area-inset-bottom))', left: 10, right: 10, zIndex: 9500,
               background: c.side, border: `1px solid ${c.brd}`, borderRadius: 18, padding: 10,
-              boxShadow: '0 20px 50px rgba(0,0,0,.35)', maxHeight: '60vh', overflowY: 'auto',
+              boxShadow: '0 20px 50px rgba(0,0,0,.35)', maxHeight: '75dvh', overflowY: 'auto',
             }}>
               <div style={{
                 fontSize: fz(11), fontWeight: 800, color: c.txtM, textTransform: 'uppercase',
                 letterSpacing: '.08em', padding: '4px 8px 8px',
               }}>Barcha bo'limlar</div>
+              <button onClick={() => { setFabOpen(false); openSearch() }} style={{
+                display: 'flex', alignItems: 'center', gap: 9, width: '100%', padding: '11px 12px', marginBottom: 6,
+                borderRadius: 12, border: `1px solid ${c.brd}`, background: c.sunken, color: c.txt2,
+                fontSize: fz(13), fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+              }}><span style={{ fontSize: fz(16) }}>🔍</span> Qidirish...</button>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(130px,1fr))', gap: 6 }}>
                 {allItems.filter(i => !mobile.some(m => m.to === i.to)).map(it => (
                   <button key={it.to} onClick={() => {
                     setFabOpen(false)
                     if (it.needsAuth && !user) setShowAuth(true); else navigate(it.to)
                   }} style={{
-                    display: 'flex', alignItems: 'center', gap: 9, padding: '11px 12px', borderRadius: 12,
-                    border: `1px solid ${c.brd}`, background: c.sunken, color: c.txt1,
-                    fontSize: fz(13), fontWeight: 700, cursor: 'pointer', textAlign: 'left',
+                    display: 'flex', alignItems: 'center', gap: 7, padding: '12px 8px', borderRadius: 12,
+                    border: `1px solid ${c.brd}`, background: c.sunken, color: c.txt1, minWidth: 0,
+                    fontSize: fz(12.5), fontWeight: 700, cursor: 'pointer', textAlign: 'left',
                     fontFamily: 'inherit',
                   }}>
                     <span style={{ fontSize: fz(17) }}>{it.icon}</span>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.label}</span>
+                    <span style={{ minWidth: 0, overflowWrap: 'anywhere', lineHeight: 1.2 }}>{it.label}</span>
                   </button>
                 ))}
               </div>
@@ -440,16 +468,6 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
               </div>
             </div>
           )}
-          <button onClick={() => setFabOpen(v => !v)} aria-label="Qo'shimcha bo'limlar" style={{
-            position: 'fixed', bottom: 84, left: 14, zIndex: 1101,
-            width: 50, height: 50, borderRadius: '50%', border: 'none', cursor: 'pointer',
-            background: fabOpen ? 'linear-gradient(135deg,#ef4444,#dc2626)' : 'linear-gradient(135deg,#3b82f6,#6366f1)',
-            color: '#fff', fontSize: fz(22), fontWeight: 900,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 6px 24px rgba(99,102,241,.5)',
-            transition: 'background .25s, transform .25s',
-            transform: fabOpen ? 'rotate(45deg)' : 'none',
-          }}>✦</button>
         </div>
       </div>
     </>

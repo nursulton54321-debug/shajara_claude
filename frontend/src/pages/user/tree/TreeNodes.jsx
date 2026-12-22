@@ -116,7 +116,7 @@ function PersonNode({ data }) {
                 )}
                 {/* Gender badge */}
                 <div style={{
-                  marginTop: 5, fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 600,
+                  marginTop: 5, fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight: 600,
                   color: isDark ? '#64748b' : '#94a3b8',
                 }}>
                   {male ? '♂ Erkak' : '♀ Ayol'}
@@ -135,7 +135,7 @@ function PersonNode({ data }) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ fontSize: 'calc(13px * var(--fs, 1))', width: 18, textAlign: 'center', flexShrink: 0 }}>🐣</span>
                   <div>
-                    <div style={{ fontSize: 'calc(9.5px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Tug'ilgan sana</div>
+                    <div style={{ fontSize: 'max(10.5px, calc(9.5px * var(--fs, 1)))', color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Tug'ilgan sana</div>
                     <div style={{ fontSize: 'calc(11.5px * var(--fs, 1))', color: isDark ? '#cbd5e1' : '#334155', fontWeight: 600 }}>{fmtDate(data.birth_date)}</div>
                   </div>
                 </div>
@@ -144,7 +144,7 @@ function PersonNode({ data }) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ fontSize: 'calc(13px * var(--fs, 1))', width: 18, textAlign: 'center', flexShrink: 0 }}>🌿</span>
                   <div>
-                    <div style={{ fontSize: 'calc(9.5px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Vafot etgan</div>
+                    <div style={{ fontSize: 'max(10.5px, calc(9.5px * var(--fs, 1)))', color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Vafot etgan</div>
                     <div style={{ fontSize: 'calc(11.5px * var(--fs, 1))', color: isDark ? '#cbd5e1' : '#334155', fontWeight: 600 }}>
                       {data.death_date ? fmtDate(data.death_date) : 'Sana noma\'lum'}
                     </div>
@@ -155,7 +155,7 @@ function PersonNode({ data }) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ fontSize: 'calc(13px * var(--fs, 1))', width: 18, textAlign: 'center', flexShrink: 0 }}>🎂</span>
                   <div>
-                    <div style={{ fontSize: 'calc(9.5px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Yoshi</div>
+                    <div style={{ fontSize: 'max(10.5px, calc(9.5px * var(--fs, 1)))', color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Yoshi</div>
                     <div style={{ fontSize: 'calc(11.5px * var(--fs, 1))', color: isDark ? '#cbd5e1' : '#334155', fontWeight: 600 }}>{ageNow} yosh</div>
                   </div>
                 </div>
@@ -164,7 +164,7 @@ function PersonNode({ data }) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ fontSize: 'calc(13px * var(--fs, 1))', width: 18, textAlign: 'center', flexShrink: 0 }}>📍</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 'calc(9.5px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Tug'ilgan joy</div>
+                    <div style={{ fontSize: 'max(10.5px, calc(9.5px * var(--fs, 1)))', color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Tug'ilgan joy</div>
                     <div style={{ fontSize: 'calc(11.5px * var(--fs, 1))', color: isDark ? '#cbd5e1' : '#334155', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{data.birth_place}</div>
                   </div>
                 </div>
@@ -173,7 +173,7 @@ function PersonNode({ data }) {
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                   <span style={{ fontSize: 'calc(13px * var(--fs, 1))', width: 18, textAlign: 'center', flexShrink: 0 }}>📝</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 'calc(9.5px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Eslatma</div>
+                    <div style={{ fontSize: 'max(10.5px, calc(9.5px * var(--fs, 1)))', color: isDark ? '#475569' : '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Eslatma</div>
                     <div style={{ fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#94a3b8' : '#64748b', lineHeight: 1.4,
                       overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
                     }}>{data.notes}</div>
@@ -227,7 +227,7 @@ function PersonNode({ data }) {
           position: 'absolute', top: -10, left: -10, zIndex: 30,
           width: 22, height: 22, borderRadius: '50%',
           background: 'linear-gradient(135deg,#f97316,#ea580c)',
-          color: 'white', fontSize: 'calc(9.5px * var(--fs, 1))', fontWeight: 900,
+          color: 'white', fontSize: 'max(10.5px, calc(9.5px * var(--fs, 1)))', fontWeight: 900,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           border: '2px solid white', boxShadow: '0 2px 8px rgba(249,115,22,0.55)',
         }}>{data.child_number}</div>
@@ -312,7 +312,7 @@ function PersonNode({ data }) {
         <div style={{ flex: 1, minWidth: 0, paddingRight: 10, position: 'relative', zIndex: 1 }}>
           {/* Last name */}
           <div style={{
-            fontSize: 'calc(10px * var(--fs, 1))', fontWeight: 700, letterSpacing: '0.03em', textTransform: 'uppercase',
+            fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight: 700, letterSpacing: '0.03em', textTransform: 'uppercase',
             color: showGray ? (isDark ? '#64748b' : '#94a3b8') : accent2,
             lineHeight: 1.1, marginBottom: 2,
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -331,7 +331,7 @@ function PersonNode({ data }) {
           {/* Age / death info */}
           {dead ? (
             <div style={{
-              fontSize: 'calc(10px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', fontWeight: 500,
+              fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: isDark ? '#64748b' : '#94a3b8', fontWeight: 500,
               display: 'flex', alignItems: 'center', gap: 3,
             }}>
               {ageAtDeath != null ? `${ageAtDeath} yil yashadi` : '🌿 Vafot etgan'}
@@ -348,7 +348,7 @@ function PersonNode({ data }) {
           {/* Date row */}
           {data.birth_date && (
             <div style={{
-              fontSize: 'calc(9px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8', marginTop: 3,
+              fontSize: 'max(10.5px, calc(9px * var(--fs, 1)))', color: isDark ? '#475569' : '#94a3b8', marginTop: 3,
               letterSpacing: '0.01em',
             }}>
               {fmtDate(data.birth_date)}

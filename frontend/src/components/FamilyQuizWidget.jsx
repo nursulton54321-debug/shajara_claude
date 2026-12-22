@@ -320,7 +320,7 @@ export default function FamilyQuizWidget({ stats, persons }) {
               animation:'floatY2 3s ease infinite',
             }}>{card.icon}</div>
             <div style={{ flex:1 }}>
-              <div style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:900, color:acc, textTransform:'uppercase',
+              <div style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:900, color:acc, textTransform:'uppercase',
                 letterSpacing:'.08em', marginBottom:5 }}>{card.title}</div>
               <p style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:600, lineHeight:1.55, color:isDark?'#e2e8f0':'#1e293b', margin:0 }}>
                 {card.text}
@@ -374,7 +374,7 @@ export default function FamilyQuizWidget({ stats, persons }) {
                     onMouseEnter={e => { if (!done) e.currentTarget.style.transform='translateX(4px)' }}
                     onMouseLeave={e => { e.currentTarget.style.transform='none' }}>
                     <span style={{
-                      width:22, height:22, borderRadius:6, flexShrink:0, fontSize:'calc(10px * var(--fs, 1))', fontWeight:900,
+                      width:22, height:22, borderRadius:6, flexShrink:0, fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:900,
                       background: opt.correct&&revealed ? '#10b981' : isSel&&!opt.correct ? '#ef4444' : `${acc}20`,
                       color: opt.correct&&revealed ? 'white' : isSel&&!opt.correct ? 'white' : acc,
                       display:'flex', alignItems:'center', justifyContent:'center',

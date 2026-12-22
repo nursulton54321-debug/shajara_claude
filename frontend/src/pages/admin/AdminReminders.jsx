@@ -79,7 +79,7 @@ function ReminderModal({ onClose, onSave, persons, initial, isDark }) {
 
           {/* Person */}
           <div>
-            <label style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:700, color:txt2, textTransform:'uppercase',
+            <label style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:700, color:txt2, textTransform:'uppercase',
               letterSpacing:'0.08em', display:'block', marginBottom:5 }}>👤 Shaxs</label>
             <select value={form.person} onChange={e => set('person', e.target.value)}
               style={{ width:'100%', padding:'9px 12px', borderRadius:10, border:`1.5px solid ${brd}`,
@@ -91,7 +91,7 @@ function ReminderModal({ onClose, onSave, persons, initial, isDark }) {
 
           {/* Type */}
           <div>
-            <label style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:700, color:txt2, textTransform:'uppercase',
+            <label style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:700, color:txt2, textTransform:'uppercase',
               letterSpacing:'0.08em', display:'block', marginBottom:5 }}>🏷️ Eslatma turi</label>
             <select value={form.type} onChange={e => set('type', e.target.value)}
               style={{ width:'100%', padding:'9px 12px', borderRadius:10, border:`1.5px solid ${brd}`,
@@ -102,7 +102,7 @@ function ReminderModal({ onClose, onSave, persons, initial, isDark }) {
 
           {/* Date */}
           <div>
-            <label style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:700, color:txt2, textTransform:'uppercase',
+            <label style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:700, color:txt2, textTransform:'uppercase',
               letterSpacing:'0.08em', display:'block', marginBottom:5 }}>📅 Sana</label>
             <input type="date" value={form.date} onChange={e => set('date', e.target.value)}
               style={{ width:'100%', padding:'9px 12px', borderRadius:10, border:`1.5px solid ${brd}`,
@@ -111,7 +111,7 @@ function ReminderModal({ onClose, onSave, persons, initial, isDark }) {
 
           {/* Note */}
           <div>
-            <label style={{ fontSize:'calc(10px * var(--fs, 1))', fontWeight:700, color:txt2, textTransform:'uppercase',
+            <label style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:700, color:txt2, textTransform:'uppercase',
               letterSpacing:'0.08em', display:'block', marginBottom:5 }}>📝 Izoh (ixtiyoriy)</label>
             <textarea value={form.note} onChange={e => set('note', e.target.value)} rows={2}
               placeholder="Qo'shimcha ma'lumot..."
@@ -202,7 +202,7 @@ function ReminderCard({ r, i, isDark, onEdit, onDelete }) {
         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, marginBottom:10 }}>
           <div style={{ padding:'8px 10px', borderRadius:10,
             background: isDark ? '#0f172a' : '#f8fafc', border:`1px solid ${brd}` }}>
-            <div style={{ fontSize:'calc(9px * var(--fs, 1))', color:txt2, fontWeight:700, textTransform:'uppercase',
+            <div style={{ fontSize:'max(10.5px, calc(9px * var(--fs, 1)))', color:txt2, fontWeight:700, textTransform:'uppercase',
               letterSpacing:'0.05em', marginBottom:3 }}>Turi</div>
             <div style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:800, color: typeOpt?.color || txt1 }}>
               {typeOpt?.icon} {r.type_display}
@@ -210,7 +210,7 @@ function ReminderCard({ r, i, isDark, onEdit, onDelete }) {
           </div>
           <div style={{ padding:'8px 10px', borderRadius:10,
             background: isDark ? '#0f172a' : '#f8fafc', border:`1px solid ${brd}` }}>
-            <div style={{ fontSize:'calc(9px * var(--fs, 1))', color:txt2, fontWeight:700, textTransform:'uppercase',
+            <div style={{ fontSize:'max(10.5px, calc(9px * var(--fs, 1)))', color:txt2, fontWeight:700, textTransform:'uppercase',
               letterSpacing:'0.05em', marginBottom:3 }}>Sana</div>
             <div style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:800, color:txt1 }}>{fmtDate(r.date)}</div>
           </div>
@@ -359,7 +359,7 @@ export default function AdminReminders() {
           .rem-stat-card { padding: 12px !important; border-radius: 14px !important; }
           .rem-stat-icon { width: 30px !important; height: 30px !important; font-size: calc(14px * var(--fs, 1)) !important; border-radius: 9px !important; }
           .rem-stat-val  { font-size: calc(24px * var(--fs, 1)) !important; }
-          .rem-stat-lbl  { font-size: calc(9px * var(--fs, 1)) !important; }
+          .rem-stat-lbl  { font-size: max(10.5px, calc(9px * var(--fs, 1))) !important; }
           .rem-filter-grid { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
           .rem-filter-actions { grid-column: 1 / -1 !important; }
           .rem-table-wrap { display: none !important; }
@@ -421,7 +421,7 @@ export default function AdminReminders() {
                 <div className="rem-stat-val" style={{ fontSize:'calc(28px * var(--fs, 1))', fontWeight:900, color:'white', lineHeight:1 }}>
                   {value ?? '—'}
                 </div>
-                <div className="rem-stat-lbl" style={{ fontSize:'calc(10px * var(--fs, 1))', color:'rgba(255,255,255,0.75)',
+                <div className="rem-stat-lbl" style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', color:'rgba(255,255,255,0.75)',
                   fontWeight:700, marginTop:2 }}>{label}</div>
               </div>
             </div>
@@ -438,7 +438,7 @@ export default function AdminReminders() {
               <span style={{ fontSize:'calc(16px * var(--fs, 1))' }}>🔽</span>
               <span style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:800, color:txt1 }}>Filtrlar</span>
               {(filterType || filterMonth || filterYear) && (
-                <span style={{ padding:'2px 8px', borderRadius:20, fontSize:'calc(10px * var(--fs, 1))', fontWeight:700,
+                <span style={{ padding:'2px 8px', borderRadius:20, fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:700,
                   background:'rgba(99,102,241,0.12)', color:'#6366f1' }}>Faol</span>
               )}
             </div>
@@ -460,7 +460,7 @@ export default function AdminReminders() {
                     options:[['nearest',"Eng yaqin sana"],['date_asc',"Sana (o'sish)"],['date_desc',"Sana (kamayish)"],['name',"Ism bo'yicha"]] },
                 ].map(({ label, value, setter, options }) => (
                   <div key={label}>
-                    <label style={{ fontSize:'calc(10px * var(--fs, 1))', color:txt2, fontWeight:700, display:'block', marginBottom:4 }}>{label}</label>
+                    <label style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', color:txt2, fontWeight:700, display:'block', marginBottom:4 }}>{label}</label>
                     <select value={value} onChange={e => setter(e.target.value)}
                       style={{ width:'100%', padding:'8px 10px', borderRadius:10,
                         border:`1.5px solid ${brd}`, background:inputBg, color:txt1,
@@ -524,7 +524,7 @@ export default function AdminReminders() {
                   <tr style={{ background: isDark ? '#0f172a' : '#f8fafc',
                     borderBottom:`1px solid ${brd}` }}>
                     {['№','Rasm','Shaxs','Eslatma turi','Sana','Izoh','Holati','Amallar'].map(h => (
-                      <th key={h} style={{ padding:'10px 12px', textAlign:'left', fontSize:'calc(10px * var(--fs, 1))',
+                      <th key={h} style={{ padding:'10px 12px', textAlign:'left', fontSize:'max(10.5px, calc(10px * var(--fs, 1)))',
                         fontWeight:800, color:txt2, textTransform:'uppercase', letterSpacing:'0.06em',
                         whiteSpace:'nowrap' }}>{h}</th>
                     ))}
@@ -568,7 +568,7 @@ export default function AdminReminders() {
                         <td style={{ padding:'10px 12px' }}>
                           <div style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, color:txt1 }}>{fmtDate(r.date)}</div>
                           {r.days_until != null && (
-                            <div style={{ marginTop:3, padding:'2px 7px', borderRadius:10, fontSize:'calc(10px * var(--fs, 1))',
+                            <div style={{ marginTop:3, padding:'2px 7px', borderRadius:10, fontSize:'max(10.5px, calc(10px * var(--fs, 1)))',
                               fontWeight:700, display:'inline-block',
                               background:dc.bg, color:dc.color }}>📅 {dc.text}</div>
                           )}

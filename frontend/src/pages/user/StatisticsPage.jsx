@@ -368,7 +368,7 @@ export default function StatisticsPage() {
     <div style={{ minHeight: '100%', background: t.page, paddingBottom: 90 }}>
       <style>{`
         .st-grid-2 { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:18px; }
-        .st-grid-3 { display:grid; grid-template-columns: repeat(auto-fit, minmax(330px,1fr)); gap:16px; }
+        .st-grid-3 { display:grid; grid-template-columns: repeat(auto-fit, minmax(min(330px,100%),1fr)); gap:16px; }
         .st-kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); gap:12px; }
         .st-tabs::-webkit-scrollbar { display:none; }
         @media (max-width: 900px)  { .st-grid-2 { grid-template-columns: 1fr; } }
@@ -376,7 +376,12 @@ export default function StatisticsPage() {
           .st-hero { padding: 18px 14px !important; }
           .st-body { padding: 12px 10px !important; gap: 14px !important; }
           .st-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
-          .st-tab-lbl { font-size: calc(12px * var(--fs, 1)) !important; }
+          .st-hero h1 { font-size: calc(22px * var(--fs, 1)) !important; }
+          .st-tabs-qator { padding: 8px 10px 2px !important; }
+          .st-tabs { gap: 2px !important; padding: 4px !important; overflow: visible !important; }
+          .st-tabs button { flex: 1 1 0 !important; min-width: 0; flex-direction: column; gap: 3px !important;
+            justify-content: flex-start !important; padding: 7px 1px !important; white-space: normal !important; }
+          .st-tab-lbl { font-size: calc(10.5px * var(--fs, 1)) !important; font-weight: 700 !important; line-height: 1.15; }
         }
       `}</style>
 
@@ -410,7 +415,7 @@ export default function StatisticsPage() {
       </div>
 
       {/* ══════ TABS ══════ */}
-      <div style={{ position: 'sticky', top: 0, zIndex: 20, background: t.page, padding: '12px 20px 4px' }}>
+      <div className="st-tabs-qator" style={{ position: 'sticky', top: 0, zIndex: 20, background: t.page, padding: '12px 20px 4px' }}>
         <div className="st-tabs" role="tablist" style={{
           display: 'flex', gap: 6, overflowX: 'auto', scrollbarWidth: 'none',
           background: t.surface, borderRadius: 16, padding: 6, border: `1px solid ${t.border}`,

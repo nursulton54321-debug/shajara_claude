@@ -482,7 +482,7 @@ const CSS = `
   color:rgba(167,139,250,0.7); text-transform:uppercase;
 }
 .pg-star {
-  color:#a78bfa; font-size:calc(10px * var(--fs, 1)); animation:starSpin 4s linear infinite; display:inline-block;
+  color:#a78bfa; font-size:max(10.5px, calc(10px * var(--fs, 1))); animation:starSpin 4s linear infinite; display:inline-block;
 }
 .pg-star:last-child { animation-direction:reverse }
 @keyframes starSpin {
