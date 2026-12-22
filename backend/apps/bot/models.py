@@ -165,6 +165,7 @@ class EslatmaYurishi(models.Model):
     eslatma_soni = models.IntegerField(default=0, verbose_name='Eslatma soni')
     yuborilgan   = models.IntegerField(default=0, verbose_name='Yuborilgan xabar')
     xatolar      = models.IntegerField(default=0, verbose_name='Yuborilmagan')
+    push_yuborilgan = models.IntegerField(default=0, verbose_name='Yuborilgan push')
     vaqt         = models.DateTimeField(auto_now_add=True, verbose_name='Yuborilgan vaqt')
 
     class Meta:

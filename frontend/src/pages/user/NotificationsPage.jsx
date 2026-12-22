@@ -100,7 +100,7 @@ export default function NotificationsPage() {
                     {permission === 'denied'
                       ? '⛔ Brauzer tomonidan bloklangan — sozlamalardan ruxsat bering'
                       : subscribed
-                        ? 'Siz tug\'ilgan kun eslatmalarini olasiz'
+                        ? 'Eslatmalar har kuni ertalab 8:00 da keladi'
                         : 'Yoqish uchun tugmani bosing'}
                   </div>
                 </div>
@@ -171,7 +171,7 @@ export default function NotificationsPage() {
             <div className="space-y-2">
               {[
                 ['🔔', 'Bildirishnomalarni yoqing'],
-                ['🎂', 'Tug\'ilgan kun yaqinlashganda avtomatik xabar keladi'],
+                ['🎂', 'Tug\'ilgan kun va xotira kunlari ertalab soat 8:00 da o\'zi keladi'],
                 ['📱', 'Brauzer yopiq bo\'lsa ham xabar keladi (mobil qurilmalarda)'],
                 ['⚙️', 'Istalgan vaqt o\'chirib qo\'yishingiz mumkin'],
               ].map(([icon, text]) => (

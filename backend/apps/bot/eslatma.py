@@ -1,5 +1,5 @@
 """
-Kunlik eslatma — har kuni ertalab Telegram orqali yuboriladi.
+Kunlik eslatma — har kuni ertalab Telegram va brauzer orqali yuboriladi.
 
 Nega alohida modul kerak bo'ldi: ilgari bu ish scheduler.py ichida
 o'z SQL so'rovi bilan bajarilardi va ikki sabab bilan HECH QACHON
@@ -92,6 +92,28 @@ async def _yubor(bugun) -> tuple[int, int, int]:
     return _soni(items), yuborilgan, xatolar
 
 
+def _push_yubor(bugun) -> int:
+    """
+    O'sha eslatmalarni brauzer bildirishnomasi qilib yuboradi.
+
+    Xatosi tashqariga chiqmaydi: Telegram xabari bu paytda ketib bo'lgan,
+    yurish yiqilgan deb hisoblansa u ikkinchi marta yuborilardi.
+    """
+    try:
+        from asgiref.sync import async_to_sync
+        from apps.bot.kunlik_matn import push_xabarlari
+        from apps.persons.push import hammaga_yubor
+        from apps.persons.services import collect_reminders
+
+        items = async_to_sync(collect_reminders)('today', today=bugun)
+        yuborilgan, xatolar = hammaga_yubor(push_xabarlari(items, bugun))
+        logger.info("[Push] %s — %d yuborildi, %d xato", bugun, yuborilgan, xatolar)
+        return yuborilgan
+    except Exception as e:
+        logger.error("[Push] %s — yiqildi: %s", bugun, e, exc_info=True)
+        return 0
+
+
 def kunlik_eslatma_yubor(bugun=None, majburan=False):
     """
     Kunlik eslatmani yuboradi va yurishni yozib qo'yadi.
@@ -126,9 +148,11 @@ def kunlik_eslatma_yubor(bugun=None, majburan=False):
     yurish.eslatma_soni = soni
     yurish.yuborilgan   = yuborilgan
     yurish.xatolar      = xatolar
-    yurish.save(update_fields=['eslatma_soni', 'yuborilgan', 'xatolar'])
+    yurish.push_yuborilgan = _push_yubor(bugun)
+    yurish.save(update_fields=['eslatma_soni', 'yuborilgan', 'xatolar', 'push_yuborilgan'])
     return {'sana': bugun, 'eslatma_soni': soni,
-            'yuborilgan': yuborilgan, 'xatolar': xatolar}
+            'yuborilgan': yuborilgan, 'xatolar': xatolar,
+            'push': yurish.push_yuborilgan}
 
 
 def bugun_yuborilganmi(bugun=None) -> bool:

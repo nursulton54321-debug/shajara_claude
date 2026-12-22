@@ -441,9 +441,10 @@ export default function PersonFormPage() {
         fd.append('phone',       form.phone || '')
         fd.append('birth_place', form.birth_place || '')
         fd.append('deceased',    form.deceased ? 'true' : 'false')
-        if (form.birth_date)    fd.append('birth_date',    form.birth_date)
-        if (form.death_date)    fd.append('death_date',    form.death_date)
-        if (form.child_number)  fd.append('child_number',  form.child_number)
+        // Bo'sh qiymat ham yuboriladi — aks holda o'chirilgan sana bazada qoladi
+        fd.append('birth_date',   form.birth_date || '')
+        fd.append('death_date',   form.deceased ? (form.death_date || '') : '')
+        fd.append('child_number', form.child_number || '')
         fd.append('father', form.father)
         fd.append('mother', form.mother)
         fd.append('avatar', form.avatar || '')

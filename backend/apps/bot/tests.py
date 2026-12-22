@@ -1125,3 +1125,82 @@ class BotArizaTests(TestCase):
         k = bot.send_message.call_args.kwargs
         self.assertEqual((n, k['parse_mode']), (1, 'HTML'))
         self.assertIn('<b>A_b* &lt;c&gt;</b>', k['text'])
+
+
+@override_settings(TELEGRAM_BOT_TOKEN='', VAPID_PRIVATE_KEY='sinov-kalit')
+class KunlikPushTests(TestCase):
+    """Brauzer bildirishnomasi Telegram eslatmasi bilan birga ketadi."""
+
+    def setUp(self):
+        from apps.persons.models import Person, PushSubscription
+        from apps.users.models import User
+        self.bugun = date(2026, 6, 15)
+        self.tirik = Person.objects.create(first_name='Ali', last_name='Valiyev', gender='male',
+                                           birth_date=date(1990, 6, 15))
+        self.User, self.Sub = User, PushSubscription
+        self._obuna('bir')
+
+    def _obuna(self, nom, **q):
+        u = self.User.objects.create_user(nom, password='x', **q)
+        return self.Sub.objects.create(user=u, endpoint=f'https://push.example/{nom}',
+                                       p256dh='k', auth='a')
+
+    def test_matn_va_manzil(self):
+        import json
+        from apps.bot.eslatma import _push_yubor
+        self._obuna('faolsiz', is_active=False)
+        with patch('pywebpush.webpush') as w:
+            self.assertEqual(_push_yubor(self.bugun), 1)
+        q = w.call_args.kwargs
+        self.assertEqual(json.loads(q['data']), {
+            'title': "🎂 Bugun tug'ilgan kun!",
+            'body': "Valiyev Ali — 36 yoshga to'ldi",
+            'url': f'/persons/{self.tirik.id}'})
+        self.assertGreater(q['ttl'], 0, "oflayn telefonga ham yetishi kerak")
+
+    def test_vafot_etgan_tabriklanmaydi(self):
+        from apps.bot.kunlik_matn import push_xabarlari
+        asos = dict(days_until=0, gender='male', person_name='X', person_id=1,
+                    asl_sana=date(1930, 6, 15), vafot_etgan=True, note='')
+        tug, vafot = push_xabarlari([dict(asos, type='birthday'), dict(asos, type='death')], self.bugun)
+        self.assertIn("to'lar edi", tug['body'])
+        self.assertIn("vafotiga 96 yil bo'ldi", vafot['body'])
+
+    def test_bugun_hech_kim_bolmasa_ketmaydi(self):
+        from apps.bot.eslatma import _push_yubor
+        with patch('pywebpush.webpush') as w:
+            self.assertEqual(_push_yubor(date(2026, 6, 16)), 0)
+        w.assert_not_called()
+
+    def test_bekor_qilingan_obuna_ochadi_qolgani_ketadi(self):
+        from types import SimpleNamespace
+        from pywebpush import WebPushException
+        from apps.bot.eslatma import _push_yubor
+        self._obuna('ketgan'); self._obuna('uzilgan')
+
+        def soxta(subscription_info=None, **q):
+            if 'ketgan' in subscription_info['endpoint']:
+                raise WebPushException('x', response=SimpleNamespace(status_code=410, text=''))
+            if 'uzilgan' in subscription_info['endpoint']:
+                raise ConnectionError('tarmoq')
+        with patch('pywebpush.webpush', side_effect=soxta):
+            self.assertEqual(_push_yubor(self.bugun), 1)
+        self.assertEqual(set(self.Sub.objects.values_list('user__username', flat=True)),
+                         {'bir', 'uzilgan'})
+
+    def test_push_yiqilsa_telegram_yurishi_saqlanadi(self):
+        from apps.bot.eslatma import kunlik_eslatma_yubor
+        from apps.bot.models import EslatmaYurishi
+        with patch('apps.bot.eslatma._yubor', new=AsyncMock(return_value=(1, 2, 0))), \
+             patch('apps.persons.push.hammaga_yubor', side_effect=RuntimeError('x')):
+            self.assertEqual(kunlik_eslatma_yubor(bugun=self.bugun)['push'], 0)
+            self.assertIsNone(kunlik_eslatma_yubor(bugun=self.bugun))
+        self.assertEqual(EslatmaYurishi.objects.get(sana=self.bugun).yuborilgan, 2)
+
+    def test_yurishda_push_soni_yoziladi(self):
+        from apps.bot.eslatma import kunlik_eslatma_yubor
+        from apps.bot.models import EslatmaYurishi
+        with patch('apps.bot.eslatma._yubor', new=AsyncMock(return_value=(1, 0, 0))), \
+             patch('pywebpush.webpush'):
+            kunlik_eslatma_yubor(bugun=self.bugun)
+        self.assertEqual(EslatmaYurishi.objects.get(sana=self.bugun).push_yuborilgan, 1)

@@ -1692,3 +1692,70 @@ class ToqqizdanOnSakkizgachaTests(TestCase):
              (ayol.id, "To'y — Tohirov Karimjon")})
         qolda.refresh_from_db()
         self.assertEqual(qolda.note, "Tohirov Karim haqida qo'lda yozilgan")
+
+
+class SanaOlibTashlansaTests(TestCase):
+    """Sana o'chirilsa eslatmasi ham ketadi — tirik odam "vafot etgan" bo'lib qolmasin."""
+
+    def setUp(self):
+        from rest_framework.test import APIClient
+        from apps.persons.models import Person
+        from apps.users.models import User
+        self.c = APIClient()
+        self.c.force_authenticate(User.objects.create_user('sana_admin', password='x', role='admin'))
+        self.p = Person.objects.create(first_name='Karim', last_name='Tohirov', gender='male')
+        self.url = f'/api/persons/{self.p.id}/'
+
+    def _patch(self, fmt='json', **q):
+        res = self.c.patch(self.url, q, format=fmt)
+        self.assertEqual(res.status_code, 200, res.content)
+
+    def _turlar(self, **q):
+        from apps.persons.models import Reminder
+        return sorted(Reminder.objects.filter(person=self.p, **q).values_list('type', flat=True))
+
+    def test_vafot_sanasi_ochirilsa(self):
+        self._patch(birth_date='1975-01-01', death_date='2020-01-01', deceased=True)
+        self._patch(death_date=None, deceased=False)
+        self.assertEqual(self._turlar(), ['birthday'])
+        self.p.refresh_from_db()
+        self.assertFalse(self.p.is_deceased)
+        self._patch(birth_date=None)
+        self.assertEqual(self._turlar(), [])
+        self._patch(birth_date='1976-02-02')
+        self.assertEqual(self._turlar(is_active=True), ['birthday'])
+
+    def test_qolda_qoyilgan_boshqa_sanaga_tegilmaydi(self):
+        from apps.persons.models import Reminder
+        self._patch(death_date='2020-01-01', deceased=True)
+        Reminder.objects.create(person=self.p, type='death', date=datetime.date(2019, 5, 5),
+                                note="qo'lda yozilgan")
+        self.p.refresh_from_db()
+        self.p.death_date = None
+        self.p.save()
+        self.assertEqual(list(Reminder.objects.values_list('note', flat=True)), ["qo'lda yozilgan"])
+
+    def test_rasm_bilan_saqlanganda_ham_sana_ochadi(self):
+        """Rasmli forma multipart yuboradi: bo'sh satr null bo'lishi kerak."""
+        self._patch(birth_date='1975-01-01', death_date='2020-01-01', deceased=True, child_number=2)
+        self._patch(fmt='multipart', birth_date='', death_date='', deceased='false', child_number='')
+        self.p.refresh_from_db()
+        self.assertEqual((self.p.birth_date, self.p.death_date, self.p.deceased, self.p.child_number),
+                         (None, None, False, None))
+        self.assertEqual(self._turlar(), [])
+
+    def test_eski_qoldiqlar_faolsizlanadi_va_sana_bilan_qaytadi(self):
+        import importlib
+        from django.apps import apps as django_apps
+        from apps.persons.models import Reminder
+        qoldiq = Reminder.objects.create(person=self.p, type='death', date=datetime.date(2020, 1, 1),
+                                         note='Tohirov Karim vafot etgan sana')
+        qolda = Reminder.objects.create(person=self.p, type='birthday', date=datetime.date(1975, 1, 1),
+                                        note="taxminiy sana")
+        importlib.import_module('apps.persons.migrations.0020_eskirgan_eslatmalar') \
+            .eskirganini_ochir(django_apps, None)
+        qoldiq.refresh_from_db(); qolda.refresh_from_db()
+        self.assertEqual((qoldiq.is_active, qolda.is_active), (False, True))
+        self._patch(death_date='2021-01-01', deceased=True)
+        qoldiq.refresh_from_db()
+        self.assertEqual((qoldiq.is_active, str(qoldiq.date)), (True, '2021-01-01'))

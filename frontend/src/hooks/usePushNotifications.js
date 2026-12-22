@@ -53,7 +53,15 @@ export default function usePushNotifications() {
         .then(r => r.data.public_key)
         .catch(() => '')   // oflayn — kalitni tekshirmasdan davom etamiz
         .then(key => currentSubscription(reg, key))
-        .then(sub => setSubscribed(!!sub))
+        .then(sub => {
+          setSubscribed(!!sub)
+          // Server obunani bilmasligi mumkin (baza ko'chirilgan yoki tiklangan):
+          // sahifa "yoqilgan" deb turardi, xabar esa kelmasdi. Qayta yozib qo'yamiz.
+          if (!sub) return
+          const { endpoint, keys } = sub.toJSON()
+          return pushSubscribe({ endpoint, keys })
+            .catch(err => logger.error('Push obunani yangilash xato:', err))
+        })
     }).catch(err => logger.error('SW register xato:', err))
   }, [])
 

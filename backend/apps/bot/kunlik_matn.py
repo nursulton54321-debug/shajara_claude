@@ -159,3 +159,35 @@ def kunlik_matn(items: list[dict], bugun: date = None) -> str | None:
     q.append(CHIZIQ)
     q.append('<i>Shajara — oilamiz xotirasi</i>')
     return '\n'.join(q)
+
+
+def push_xabarlari(items: list[dict], bugun: date) -> list[dict]:
+    """
+    O'sha eslatmalar brauzer bildirishnomasi uchun: har shaxsga bittadan.
+
+    Bildirishnoma HTML emas, oddiy matn — bu yerda qochirish kerak emas.
+    """
+    tabrik, xotira_tugilgan, xotira_vafot, xotira_kuni = ajrat(items)
+    xabarlar = []
+
+    def qosh(it, sarlavha, izoh):
+        ism = it['person_name']
+        xabarlar.append({
+            'title': sarlavha,
+            'body':  f"{ism} — {izoh}" if izoh else ism,
+            'url':   f"/persons/{it['person_id']}",
+        })
+
+    for it in tabrik:
+        yosh = _yosh(it, bugun)
+        qosh(it, "🎂 Bugun tug'ilgan kun!", f"{yosh} yoshga to'ldi" if yosh else '')
+    for it in xotira_tugilgan:
+        yosh = _yosh(it, bugun)
+        qosh(it, "🕯 Xotira — tug'ilgan kuni", f"{yosh} yoshga to'lar edi" if yosh else '')
+    for it in xotira_vafot:
+        asl = it.get('asl_sana')
+        yil = (bugun.year - asl.year) if asl else None
+        qosh(it, '🌿 Xotira — vafot etgan kuni', f"vafotiga {yil} yil bo'ldi" if yil else '')
+    for it in xotira_kuni:
+        qosh(it, '🕊 Xotira kuni', (it.get('note') or '').strip())
+    return xabarlar

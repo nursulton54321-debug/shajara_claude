@@ -104,6 +104,22 @@ class Person(models.Model):
         except Exception:
             pass  # Optimizatsiya muvaffaqiyatsiz bo'lsa — asl rasm qoladi
 
+    def _sana_eslatmasini_moslash(self, eski):
+        """
+        Sana olib tashlansa, undan kelib chiqqan eslatma ham ketadi.
+
+        Aks holda adashib kiritilgan vafot sanasi o'chirilgandan keyin ham
+        bot tirik odamni har yili "vafot etgan" deb eslataverardi. Boshqa
+        sanaga qo'lda qo'yilgan eslatmaga tegilmaydi.
+        """
+        for tur, oldin, hozir in (('birthday', eski.birth_date, self.birth_date),
+                                  ('death', eski.death_date, self.death_date)):
+            if oldin and not hozir:
+                Reminder.objects.filter(person=self, type=tur, date=oldin).delete()
+            elif hozir and not oldin:
+                # Eskirgani uchun faolligi olingan eslatma sana bilan birga qaytadi
+                Reminder.objects.filter(person=self, type=tur, is_active=False).update(is_active=True)
+
     def _izohlarda_ismni_yangila(self, eski_ism):
         """
         Avtomatik eslatma izohlaridagi eski ismni yangisiga almashtiradi.
@@ -134,6 +150,8 @@ class Person(models.Model):
         super().save(*args, **kwargs)
         if eski and eski.full_name != self.full_name:
             self._izohlarda_ismni_yangila(eski.full_name)
+        if eski:
+            self._sana_eslatmasini_moslash(eski)
         # Rasm o'zgargan bo'lsa — optimize qilamiz va qayta saqlaymiz
         if self.photo and (not _old_photo or self.photo.name != _old_photo.name):
             if not self.photo.name.endswith('.webp'):

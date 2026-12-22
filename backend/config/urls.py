@@ -94,6 +94,9 @@ def health_check(request):
         if oxirgi:
             eslatma['oxirgi_sana'] = oxirgi.sana.isoformat()
             eslatma['oxirgi_xabar'] = oxirgi.yuborilgan
+            eslatma['oxirgi_push'] = oxirgi.push_yuborilgan
+        from apps.persons.models import PushSubscription
+        eslatma['push_obuna'] = PushSubscription.objects.count()
         _KESH['eslatma'] = eslatma
         _KESH['vaqt'] = _time.time()
     except _Kesh:
