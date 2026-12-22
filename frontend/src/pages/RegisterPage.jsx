@@ -19,7 +19,7 @@ export default function RegisterPage() {
       navigate('/login')
     } catch (e) {
       // Ochiq ro'yxatdan o'tish yopilgan — server sababini o'zi aytadi,
-      // shuning uchun uni ko'rsatamiz ("taklif havolasi so'rang").
+      // shuning uchun uni ko'rsatamiz ("adminga murojaat qiling").
       const sabab = e?.response?.data?.detail
       toast.error(sabab || "Xato yuz berdi. Username band bo'lishi mumkin.")
     } finally {

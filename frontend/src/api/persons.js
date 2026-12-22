@@ -69,12 +69,6 @@ export const previewBackup = (file, onProgress) => {
 // 5.2 Did You Know
 export const getDidYouKnow = () => api.get('/persons/did-you-know/')
 
-// 4.1 Invites
-export const getInvites    = ()       => api.get('/persons/invites/')
-export const createInvite  = (data)   => api.post('/persons/invites/', data)
-export const deleteInvite  = (id)     => api.delete(`/persons/invites/${id}/`)
-export const getInviteInfo = (token)  => api.get(`/persons/invite/${token}/`)
-
 // 4.2 My Profile
 export const getMyProfile  = ()       => api.get('/persons/my-profile/')
 export const linkMyProfile = (personId) => api.post('/persons/my-profile/', { person_id: personId })

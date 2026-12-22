@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, memo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import AncestryCanvas from './AncestryCanvas'
 import useThemeStore from '../store/themeStore'
 import api from '../api/axios'
@@ -18,6 +18,9 @@ function isValid() {
   const exp = parseInt(sessionStorage.getItem(KEY_EXP) || '0')
   return exp > 0 && Date.now() < exp
 }
+
+// Ulashish havolalari: o'zining maxfiy tokeni bor, PIN so'ralmaydi
+export const isPublicPath = (path) => /^\/(s|p)\/[^/]+/.test(path)
 
 export function clearPinSession() {
   sessionStorage.removeItem(KEY_EXP)
@@ -67,6 +70,7 @@ const PARTICLES = Array.from({ length: 26 }, (_, i) => ({
 export default function PinGate({ children }) {
   const { init } = useThemeStore()
   const navigate  = useNavigate()
+  const publicPage = isPublicPath(useLocation().pathname)
   const [unlocked, setUnlocked] = useState(isValid)
   const [pin, setPin]     = useState(['', '', '', ''])
   const [error, setError] = useState('')
@@ -146,7 +150,7 @@ export default function PinGate({ children }) {
     }
   }, [unlocked, resetToLocked])
 
-  if (unlocked) return children
+  if (unlocked || publicPage) return children
 
   function handleChange(i, val) {
     const v = val.replace(/\D/, '').slice(-1)

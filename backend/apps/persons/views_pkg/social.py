@@ -1,6 +1,10 @@
 from ._base import *
 from django.db import models as django_models
+from ..serializers import _photo_url
 from ..yosh import yosh_hisobla
+
+# Ulashish havolasi eng ko'pi bilan shuncha kun ochiq turadi
+MAX_HAVOLA_KUNI = 30
 
 
 # ── Audit Log ────────────────────────────────────────────────────
@@ -179,10 +183,16 @@ class MyProfileView(APIView):
         if not person_id:
             Person.objects.filter(linked_user=request.user).update(linked_user=None)
             return Response({'detail': "Bog'liqlik uzildi"})
+        # Bog'langan odam botda shu shaxsni tahrirlay va o'chira oladi,
+        # shuning uchun o'zini istalgan shaxsga bog'lash — huquqni oshirish.
+        if not request.user.can_edit:
+            return Response({'error': "Profilni bog'lash uchun adminga murojaat qiling."}, status=403)
         try:
             person = Person.objects.get(pk=person_id)
         except Person.DoesNotExist:
             return Response({'error': 'Shaxs topilmadi'}, status=404)
+        if person.linked_user_id and person.linked_user_id != request.user.pk:
+            return Response({'error': "Bu shaxs boshqa hisobga bog'langan."}, status=409)
         Person.objects.filter(linked_user=request.user).update(linked_user=None)
         person.linked_user = request.user
         person.save(update_fields=['linked_user'])
@@ -192,6 +202,8 @@ class MyProfileView(APIView):
 # ── Public Profile ────────────────────────────────────────────────
 
 class PublicPersonView(APIView):
+    # Brauzerda eskirgan token qolgan bo'lsa ham ochiq sahifa 401 bermasin
+    authentication_classes = []
     permission_classes = [AllowAny]
 
     def get(self, request, slug):
@@ -223,7 +235,12 @@ class ShareLinkListCreateView(APIView):
         return Response(data)
 
     def post(self, request):
-        days = int(request.data.get('days', 7))
+        try:
+            days = int(request.data.get('days', 7))
+        except (TypeError, ValueError):
+            days = 0
+        if not 1 <= days <= MAX_HAVOLA_KUNI:
+            return Response({'error': f"Muddat 1–{MAX_HAVOLA_KUNI} kun bo'lishi kerak."}, status=400)
         note = request.data.get('note', '')
         lnk = ShareLink.objects.create(
             created_by=request.user,
@@ -245,6 +262,7 @@ class ShareLinkListCreateView(APIView):
 
 
 class PublicTreeView(APIView):
+    authentication_classes = []
     permission_classes = [AllowAny]
 
     def get(self, request, token):
@@ -258,18 +276,12 @@ class PublicTreeView(APIView):
 
         ShareLink.objects.filter(pk=lnk.pk).update(view_count=django_models.F('view_count') + 1)
 
-        persons = Person.objects.filter(created_by=lnk.created_by).order_by('birth_date')
+        # Butun shajara: ilgari faqat havola egasi qo'shganlar chiqardi,
+        # botdan yoki boshqa admin qo'shganlar tushib qolardi.
+        persons = Person.objects.prefetch_related(
+            'families_as_husband', 'families_as_wife').order_by('birth_date')
         data = []
         for p in persons:
-            photo_url = None
-            if p.photo:
-                try:
-                    from apps.persons.media_sign import imzola
-                    photo_url = request.build_absolute_uri(
-                        f'{p.photo.url}?sig={imzola(p.photo.name)}'
-                    )
-                except Exception:
-                    pass
             data.append({
                 'id':          p.id,
                 'full_name':   p.full_name,
@@ -278,7 +290,7 @@ class PublicTreeView(APIView):
                 'death_date':  str(p.death_date)  if p.death_date  else None,
                 'birth_place': p.birth_place or '',
                 'child_number': p.child_number,
-                'photo_url':   photo_url,
+                'photo_url':   _photo_url(p, request),
                 'father_id':   p.father_id,
                 'mother_id':   p.mother_id,
                 'families':    [{'partner_id': f.wife_id if p.gender == 'male' else f.husband_id}

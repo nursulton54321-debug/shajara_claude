@@ -1,9 +1,9 @@
-import { Routes, Route, Navigate, useParams } from 'react-router-dom'
+import { Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import axios from 'axios'
 import api from './api/axios'
 import useAuthStore from './store/authStore'
-import PinGate from './components/PinGate'
+import PinGate, { isPublicPath } from './components/PinGate'
 
 import { lazy, Suspense } from 'react'
 
@@ -26,7 +26,6 @@ const RelationshipPage  = lazy(() => import('./pages/user/RelationshipPage'))
 const StatisticsPage    = lazy(() => import('./pages/user/StatisticsPage'))
 const MyProfilePage     = lazy(() => import('./pages/user/MyProfilePage'))
 const NotificationsPage = lazy(() => import('./pages/user/NotificationsPage'))
-const InvitePage        = lazy(() => import('./pages/InvitePage'))
 const PublicPersonPage  = lazy(() => import('./pages/PublicPersonPage'))
 const PublicTreePage    = lazy(() => import('./pages/PublicTreePage'))
 
@@ -35,7 +34,6 @@ const AdminSettings  = lazy(() => import('./pages/admin/AdminSettings'))
 const AdminReminders = lazy(() => import('./pages/admin/AdminReminders'))
 const AdminLink      = lazy(() => import('./pages/admin/AdminLink'))
 const AdminAuditLog  = lazy(() => import('./pages/admin/AdminAuditLog'))
-const AdminInvites   = lazy(() => import('./pages/admin/AdminInvites'))
 
 /** /admin/persons/:id(/edit) → /persons/:id(/edit) */
 function RedirectPerson({ edit = false }) {
@@ -114,6 +112,7 @@ function GuestWelcomeModal() {
 
 export default function App() {
   const { user, logout } = useAuthStore()
+  const publicPage = isPublicPath(useLocation().pathname)
   const [showOnboarding, setShowOnboarding] = useState(
     () => user && !localStorage.getItem('onboarding_done')
   )
@@ -136,11 +135,13 @@ export default function App() {
 
   return (
     <PinGate>
-    {showOnboarding && <Onboarding onDone={() => setShowOnboarding(false)} />}
-    {showGuestModal && <GuestWelcomeModal />}
-    <InstallPrompt />
+    {!publicPage && <>
+      {showOnboarding && <Onboarding onDone={() => setShowOnboarding(false)} />}
+      {showGuestModal && <GuestWelcomeModal />}
+      <InstallPrompt />
+      <AiChatWidget />
+    </>}
     <ThemeToggleFloat />
-    <AiChatWidget />
     <Suspense fallback={<RouteFallback />}>
     <Routes>
       <Route path="/login"    element={<LoginPage />} />
@@ -149,8 +150,6 @@ export default function App() {
       {/* Eski root redirect */}
       <Route path="/home" element={<Navigate to="/" replace />} />
 
-      {/* 4.1 — Invite orqali ro'yxatdan o'tish (public) */}
-      <Route path="/invite/:token" element={<InvitePage />} />
       {/* 4.3 — Public shaxs profili (auth talab qilinmaydi) */}
       <Route path="/p/:slug" element={<PublicPersonPage />} />
       {/* 12 — Public shajara (token orqali, login talab qilinmaydi) */}
@@ -182,7 +181,6 @@ export default function App() {
         <Route path="persons/:id/edit" element={<RedirectPerson edit />} />
         <Route path="link"      element={<PrivateRoute editorOnly><AdminLink /></PrivateRoute>} />
         <Route path="reminders" element={<PrivateRoute editorOnly><AdminReminders /></PrivateRoute>} />
-        <Route path="invites"   element={<PrivateRoute editorOnly><AdminInvites /></PrivateRoute>} />
         <Route path="users"     element={<PrivateRoute adminOnly><AdminUsers /></PrivateRoute>} />
         <Route path="settings"  element={<PrivateRoute adminOnly><AdminSettings /></PrivateRoute>} />
         <Route path="audit"     element={<PrivateRoute adminOnly><AdminAuditLog /></PrivateRoute>} />

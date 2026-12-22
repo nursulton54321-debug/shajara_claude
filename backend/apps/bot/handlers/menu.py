@@ -3,6 +3,7 @@ Asosiy menyu handlerlari — refactored.
 Umumiy utilitalar: handlers/utils.py
 """
 import logging
+from asgiref.sync import sync_to_async
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ContextTypes
 
@@ -25,6 +26,22 @@ from apps.bot.handlers.utils import (
 )
 
 logger = logging.getLogger(__name__)
+
+HUQUQ_YOQ = "🚫 Bu shaxsni o'zgartirish huquqingiz yo'q."
+
+
+def _tahrirlay_oladi(tg_user, p) -> bool:
+    """
+    Admin, shaxsni qo'shgan yoki unga bog'langan odam.
+
+    Tugmani yashirish yetarli emas: callback_data ni maxsus klient bilan
+    istalgan id uchun yuborish mumkin, shuning uchun har bir amal o'zi tekshiradi.
+    """
+    if not tg_user or not tg_user.is_approved:
+        return False
+    return _is_admin(tg_user) or bool(
+        tg_user.user_id and tg_user.user_id in (p.created_by_id, p.linked_user_id)
+    )
 
 # ══════════════════════════════════════════════════════════════════
 #  SHAXSLAR RO'YXATI
@@ -206,12 +223,7 @@ async def person_detail_callback(update: Update, context: ContextTypes.DEFAULT_T
 
     context.user_data['detail_person_id'] = person_id
 
-    can_edit = _is_admin(tg_user) or (
-        tg_user.user_id and (
-            (p.created_by_id and p.created_by_id == tg_user.user_id) or
-            (p.linked_user_id and p.linked_user_id == tg_user.user_id)
-        )
-    )
+    can_edit = _tahrirlay_oladi(tg_user, p)
     text = _person_card(p)
     kb   = _detail_kb(person_id, can_edit)
 
@@ -249,9 +261,13 @@ async def edit_select_callback(update: Update, context: ContextTypes.DEFAULT_TYP
     from apps.persons.models import Person
     try:
         p = await Person.objects.aget(id=person_id)
-        name_line = f"👤 <b>{p.full_name}</b>\n\n"
     except Person.DoesNotExist:
-        name_line = ""
+        await _smart_edit(query, "❌ Shaxs topilmadi.")
+        return
+    if not _tahrirlay_oladi(tg_user, p):
+        await _smart_edit(query, HUQUQ_YOQ)
+        return
+    name_line = f"👤 <b>{p.full_name}</b>\n\n"
 
     kb = _edit_field_kb(person_id)
     await _smart_edit(
@@ -270,6 +286,12 @@ async def edit_field_callback(update: Update, context: ContextTypes.DEFAULT_TYPE
     field     = '_'.join(parts[3:])
     tg_user   = await _get_tg_user(query.from_user.id)
     if not tg_user or not tg_user.is_approved:
+        return
+
+    from apps.persons.models import Person
+    shaxs = await Person.objects.filter(id=person_id).afirst()
+    if not shaxs or not _tahrirlay_oladi(tg_user, shaxs):
+        await _smart_edit(query, HUQUQ_YOQ if shaxs else "❌ Shaxs topilmadi.")
         return
 
     # Field label topish
@@ -318,7 +340,6 @@ async def edit_field_callback(update: Update, context: ContextTypes.DEFAULT_TYPE
         gender_filter = 'male' if field == 'father' else 'female'
         label_uz = "Otasi" if field == 'father' else "Onasi"
         from apps.persons.models import Person as PersonModel
-        from asgiref.sync import sync_to_async
         from apps.persons.services import descendant_ids
         skip = await sync_to_async(descendant_ids)(person_id) | {person_id}
         rows = []
@@ -354,7 +375,6 @@ async def edit_field_callback(update: Update, context: ContextTypes.DEFAULT_TYPE
         # Qarama-qarshi jinsdagi shaxslar ro'yxati
         opp_gender = 'female' if cur_p.gender == 'male' else 'male'
         opp_icon   = '👩' if opp_gender == 'female' else '👨'
-        from asgiref.sync import sync_to_async
         from apps.persons.services import descendant_ids
         skip = await sync_to_async(descendant_ids)(person_id) | {person_id}
         rows = []
@@ -401,8 +421,9 @@ async def edit_field_callback(update: Update, context: ContextTypes.DEFAULT_TYPE
 
 async def edit_val_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """gender/deceased/father/mother uchun tugma tanlanishi."""
+    # Telegram bitta bosishga bitta javob qabul qiladi, shuning uchun
+    # query.answer() boshida emas — xato oynasi ko'rinmay qolardi.
     query = update.callback_query
-    await query.answer()
     # format: edit_val_{person_id}_{field}_{value}
     parts     = query.data.split('_', 4)  # ['edit','val',person_id,field,value]
     person_id = int(parts[2])
@@ -415,11 +436,13 @@ async def edit_val_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Person.DoesNotExist:
         await query.answer("❌ Shaxs topilmadi.", show_alert=True)
         return
+    if not _tahrirlay_oladi(await _get_tg_user(query.from_user.id), p):
+        await query.answer(HUQUQ_YOQ, show_alert=True)
+        return
 
-    from asgiref.sync import sync_to_async
     from apps.persons.services import gender_change_error, is_descendant, sync_family_roles
 
-    if field == 'gender':
+    if field == 'gender' and value in ('male', 'female'):
         err = await sync_to_async(gender_change_error)(p, value)
         if err:
             await query.answer(f"❌ {err}", show_alert=True)
@@ -459,10 +482,17 @@ async def edit_val_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 await query.answer("❌ Shaxs topilmadi yoki jinsi mos emas.", show_alert=True)
                 return
 
-        await Family.objects.filter(Q(husband_id=person_id) | Q(wife_id=person_id)).adelete()
+        await query.answer()
+        # Faqat ekranda "Hozirgi" deb ko'rsatilgan nikoh almashadi: boshqa
+        # nikohlar va (o'sha odam qayta tanlansa) to'y sanasi yo'qolmasin.
+        oilalar = Family.objects.filter(Q(husband_id=person_id) | Q(wife_id=person_id))
+        bor = sp and await oilalar.filter(Q(husband_id=sp.id) | Q(wife_id=sp.id)).aexists()
+        joriy = await oilalar.afirst()
+        if joriy and not bor:
+            await joriy.adelete()
 
-        sp_name = "o'chirildi"
-        if sp:
+        sp_name = sp.full_name if sp else "o'chirildi"
+        if sp and not bor:
             # Family yaratamiz: erkak husband, ayol wife
             if p.gender == 'male':
                 husband, wife = p, sp
@@ -471,7 +501,6 @@ async def edit_val_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await Family.objects.acreate(
                 husband=husband, wife=wife, is_active=True,
             )
-            sp_name = sp.full_name
         # Person modelini saqlash shart emas — Family alohida
         context.user_data.pop('persons_cache', None)
         context.user_data.pop('editing', None)
@@ -488,6 +517,7 @@ async def edit_val_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await query.answer("❌ Noma'lum maydon.", show_alert=True)
         return
 
+    await query.answer()
     await p.asave()
     if field == 'gender' and gender_changed:
         await sync_to_async(sync_family_roles)(p)
@@ -525,6 +555,9 @@ async def edit_field_text_handler(update: Update, context: ContextTypes.DEFAULT_
         p = await Person.objects.aget(id=person_id)
     except Person.DoesNotExist:
         await update.message.reply_text("❌ Shaxs topilmadi.")
+        return
+    if not _tahrirlay_oladi(tg_user, p):
+        await update.message.reply_text(HUQUQ_YOQ)
         return
 
     # Validatsiya va o'zgartirish
@@ -605,6 +638,9 @@ async def edit_photo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE)
     except Person.DoesNotExist:
         await update.message.reply_text("❌ Shaxs topilmadi.")
         return True
+    if not _tahrirlay_oladi(await _get_tg_user(update.effective_user.id), p):
+        await update.message.reply_text(HUQUQ_YOQ)
+        return True
 
     # Rasmni ImageKit ga yuklash (disk ishlatilmaydi)
     from apps.bot.photo_utils import save_person_photo
@@ -629,25 +665,28 @@ async def edit_photo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE)
 async def edit_photo_delete_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Shaxs rasmini o'chirish."""
     query = update.callback_query
-    await query.answer()
     person_id = int(query.data.split('_')[3])
 
     context.user_data.pop('awaiting_photo', None)
     context.user_data.pop('editing', None)
 
     from apps.persons.models import Person
-    import os
     try:
         p = await Person.objects.aget(id=person_id)
     except Person.DoesNotExist:
         await query.answer("❌ Shaxs topilmadi.", show_alert=True)
         return
+    if not _tahrirlay_oladi(await _get_tg_user(query.from_user.id), p):
+        await query.answer(HUQUQ_YOQ, show_alert=True)
+        return
+    await query.answer()
 
-    if p.photo:
-        old_name = p.photo.name
+    if p.photo or p.photo_url:
+        old_name = p.photo.name if p.photo else ''
         storage = p.photo.storage
         p.photo = None
-        await p.asave(update_fields=['photo'])
+        p.photo_url = ''
+        await p.asave(update_fields=['photo', 'photo_url'])
         if old_name:
             try:
                 await sync_to_async(storage.delete)(old_name)
@@ -680,12 +719,7 @@ async def edit_cancel_callback(update: Update, context: ContextTypes.DEFAULT_TYP
         return
 
     tg_user  = await _get_tg_user(query.from_user.id)
-    can_edit = _is_admin(tg_user) or (
-        tg_user and tg_user.user_id and (
-            (p.created_by_id and p.created_by_id == tg_user.user_id) or
-            (p.linked_user_id and p.linked_user_id == tg_user.user_id)
-        )
-    )
+    can_edit = _tahrirlay_oladi(tg_user, p)
     await _smart_edit(query, _person_card(p), reply_markup=_detail_kb(person_id, can_edit))
 
 
@@ -703,6 +737,10 @@ async def delete_person_callback(update: Update, context: ContextTypes.DEFAULT_T
         p = await Person.objects.aget(id=person_id)
     except Person.DoesNotExist:
         await _smart_edit(query, "❌ Shaxs topilmadi.")
+        return
+
+    if not _tahrirlay_oladi(await _get_tg_user(query.from_user.id), p):
+        await _smart_edit(query, HUQUQ_YOQ)
         return
 
     kb = confirm_delete_keyboard(person_id)
@@ -730,12 +768,7 @@ async def confirm_delete_callback(update: Update, context: ContextTypes.DEFAULT_
         await _smart_edit(query, "❌ Shaxs topilmadi.")
         return
 
-    can_delete = _is_admin(tg_user) or (
-        tg_user.user_id and (
-            (p.created_by_id and p.created_by_id == tg_user.user_id) or
-            (p.linked_user_id and p.linked_user_id == tg_user.user_id)
-        )
-    )
+    can_delete = _tahrirlay_oladi(tg_user, p)
     if not can_delete:
         await _smart_edit(query, "🚫 Sizda bu shaxsni o'chirish huquqi yo'q.")
         return

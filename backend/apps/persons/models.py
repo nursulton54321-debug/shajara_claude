@@ -3,9 +3,18 @@ import os
 import uuid
 from django.core.files.base import ContentFile
 from django.db import models
-from django.utils.text import slugify
 from apps.users.models import User
 from .yosh import yosh_hisobla
+
+
+def yangi_slug():
+    """
+    Ommaviy sahifa (/p/<slug>) manzili — tasodifiy, taxmin qilib bo'lmaydi.
+
+    Ilgari slug ism-familiyadan yasalardi: ismni bilgan begona odam
+    sahifani PIN'siz topa olardi.
+    """
+    return uuid.uuid4().hex
 
 
 class Person(models.Model):
@@ -101,13 +110,7 @@ class Person(models.Model):
             self.deceased = True
         # Slug avtomatik generatsiya — bir marta
         if not self.slug:
-            base = slugify(f"{self.last_name}-{self.first_name}", allow_unicode=False) or 'person'
-            slug = base[:80]
-            n = 1
-            while Person.objects.filter(slug=slug).exclude(pk=self.pk).exists():
-                slug = f"{base[:75]}-{n}"
-                n += 1
-            self.slug = slug
+            self.slug = yangi_slug()
 
         # 6.2 — Yangi rasm yuklangan bo'lsa optimizatsiya qilamiz
         _old_photo = None

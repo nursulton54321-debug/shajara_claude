@@ -22,7 +22,7 @@ from apps.persons.audit import log_action
 REGISTRATION_OPEN = env_config('REGISTRATION_OPEN', default=False, cast=bool)
 
 _YOPIQ = {
-    'detail': "Ro'yxatdan o'tish yopiq. Oila a'zosidan taklif havolasi so'rang.",
+    'detail': "Ro'yxatdan o'tish yopiq. Hisob ochish uchun adminga murojaat qiling.",
     'code': 'registration_closed',
 }
 

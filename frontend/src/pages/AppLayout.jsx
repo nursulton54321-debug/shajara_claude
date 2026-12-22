@@ -21,12 +21,11 @@ const PERSONAL = [
   { to: '/notifications', label: 'Bildirishnomalar', icon: '🔔', needsAuth: true },
 ]
 
-// Qo'shish → bog'lash → kuzatish → taklif qilish
+// Qo'shish → bog'lash → kuzatish
 const MANAGE = [
   { to: '/persons/add',     label: "Yangi shaxs",      icon: '➕' },
   { to: '/admin/link',      label: "Ota-ona bog'lash", icon: '🧬' },
   { to: '/admin/reminders', label: 'Eslatmalar',       icon: '⏰' },
-  { to: '/admin/invites',   label: 'Taklifnomalar',    icon: '📨' },
 ]
 
 // Avval kim kirishi, keyin sayt sozlamalari, oxirida nima bo'lgani

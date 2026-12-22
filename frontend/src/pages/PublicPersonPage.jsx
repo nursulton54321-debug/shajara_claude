@@ -4,22 +4,10 @@
  */
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import toast from 'react-hot-toast'
 import { getPublicPerson } from '../api/persons'
 import { fmtDate } from '../utils/date'
 import PhotoOrIcon from '../components/PhotoOrIcon'
-
-const ROLE_ICONS = {
-  'Otasi':          '👨',
-  'Onasi':          '👩',
-  'Farzand':        '👶',
-  "Turmush o'rtog'i": '💍',
-}
-const ROLE_COLORS = {
-  'Otasi':          { bg: '#dbeafe', color: '#1d4ed8' },
-  'Onasi':          { bg: '#fce7f3', color: '#9d174d' },
-  'Farzand':        { bg: '#dcfce7', color: '#166534' },
-  "Turmush o'rtog'i": { bg: '#fef9c3', color: '#854d0e' },
-}
 
 export default function PublicPersonPage() {
   const { slug } = useParams()
@@ -140,62 +128,11 @@ export default function PublicPersonPage() {
               )}
             </div>
           </div>
-
-          {/* Relatives */}
-          {person.relatives?.length > 0 && (
-            <div>
-              <h3 style={{ color: 'rgba(255,255,255,0.6)', fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 700,
-                letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 12 }}>
-                Oila a'zolari
-              </h3>
-              <div className="space-y-2">
-                {person.relatives.map((r, i) => {
-                  const rc = ROLE_COLORS[r.role] || { bg: 'rgba(255,255,255,0.1)', color: '#d1d5db' }
-                  return (
-                    <div key={i}
-                      onClick={() => r.slug && navigate(`/p/${r.slug}`)}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: 12,
-                        padding: '10px 14px', borderRadius: 14,
-                        background: 'rgba(255,255,255,0.06)',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                        cursor: r.slug ? 'pointer' : 'default',
-                        transition: 'background 0.15s',
-                      }}
-                      onMouseEnter={e => { if (r.slug) e.currentTarget.style.background = 'rgba(255,255,255,0.12)' }}
-                      onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.06)'}>
-
-                      {/* Avatar */}
-                      <div style={{ width: 40, height: 40, borderRadius: '50%', overflow: 'hidden',
-                        flexShrink: 0, background: r.gender === 'male' ? '#e0e7ff' : '#fce7f3',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(18px * var(--fs, 1))' }}>
-                        <PhotoOrIcon src={r.photo_url || r.photo} person={r}
-                          fallback={ROLE_ICONS[r.role] || '👤'} />
-                      </div>
-
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 600, color: 'white', fontSize: 'calc(14px * var(--fs, 1))' }}>{r.name}</div>
-                        <span style={{ fontSize: 'calc(11px * var(--fs, 1))', padding: '2px 8px', borderRadius: 999,
-                          background: rc.bg + '33', color: rc.color, fontWeight: 600,
-                          border: `1px solid ${rc.bg}` }}>
-                          {r.role}
-                        </span>
-                      </div>
-
-                      {r.slug && (
-                        <span style={{ color: 'rgba(255,255,255,0.35)', fontSize: 'calc(14px * var(--fs, 1))' }}>›</span>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Share + CTA */}
         <div className="flex gap-3 mt-5 flex-wrap">
-          <button onClick={() => { navigator.clipboard.writeText(window.location.href); toast?.success?.('Nusxa olindi!') }}
+          <button onClick={() => { navigator.clipboard.writeText(window.location.href); toast.success('Nusxa olindi!') }}
             style={{ flex: 1, padding: '11px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.2)',
               background: 'rgba(255,255,255,0.08)', color: 'white', fontWeight: 600,
               cursor: 'pointer', fontSize: 'calc(13px * var(--fs, 1))' }}>

@@ -15,7 +15,6 @@ export default function ThemeToggleFloat() {
   const isUserLayout = !location.pathname.startsWith('/admin')
     && !location.pathname.startsWith('/login')
     && !location.pathname.startsWith('/register')
-    && !location.pathname.startsWith('/invite')
     && !location.pathname.startsWith('/p/')
     && !location.pathname.startsWith('/s/')
 

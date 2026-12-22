@@ -1519,3 +1519,88 @@ class TelegramAdminTiklashTests(TestCase):
         TelegramUser.objects.create(telegram_id=777, status='rejected')
         self._tikla(raw)
         self.assertEqual(TelegramUser.objects.get(telegram_id=777).status, 'rejected')
+
+
+class BirinchiSakkiztaTuzatishTests(TestCase):
+    """Tahlilda topilgan teshiklar qayta ochilib qolmasin."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        from apps.persons.models import Family, Person
+        from apps.users.models import User
+        cache.clear()
+        self.admin = User.objects.create_user('bosh', password='x', role='admin')
+        self.azo = User.objects.create_user('azo', password='x', role='user')
+        self.ota = Person.objects.create(first_name='Ota', last_name='T', gender='male', created_by=self.admin)
+        self.ona = Person.objects.create(first_name='Ona', last_name='T', gender='female')
+        self.bola = Person.objects.create(first_name='Bola', last_name='T', gender='male',
+                                          father=self.ota, mother=self.ona, created_by=self.azo)
+        Family.objects.create(husband=self.ota, wife=self.ona)
+
+    def _c(self, user=None):
+        from rest_framework.test import APIClient
+        c = APIClient()
+        if user:
+            c.force_authenticate(user)
+        return c
+
+    def test_ommaviy_sahifa_taxmin_qilinmaydi_va_qarindoshni_bermaydi(self):
+        self.assertRegex(self.ota.slug, r'^[0-9a-f]{32}$')
+        self.assertEqual(self._c().get('/api/persons/public/t-ota/').status_code, 404)
+        res = self._c().get(f'/api/persons/public/{self.ota.slug}/')
+        self.assertEqual(res.status_code, 200)
+        self.assertNotIn('relatives', res.json())
+
+    def test_eski_zahira_taxminiy_slugni_qaytarmaydi(self):
+        import io as _io
+        from apps.persons.backup import build_backup_zip, restore_backup_zip
+        from apps.persons.models import Person
+        Person.objects.filter(pk=self.ota.pk).update(slug='t-ota')
+        raw, _ = build_backup_zip()
+        restore_backup_zip(_io.BytesIO(raw), mode='replace')
+        self.assertRegex(Person.objects.get(pk=self.ota.pk).slug, r'^[0-9a-f]{32}$')
+        self.assertEqual(Person.objects.get(pk=self.bola.pk).slug, self.bola.slug)
+
+    def test_havola_butun_shajarani_eskirgan_token_bilan_ham_ochadi(self):
+        token = self._c(self.azo).post('/api/persons/share/', {}, format='json').json()['token']
+        c = self._c()
+        c.credentials(HTTP_AUTHORIZATION='Bearer eskirgan')
+        with self.assertNumQueries(5):
+            res = c.get(f'/api/persons/share/{token}/')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()['total'], 3)
+
+    def test_havola_muddati_tekshiriladi(self):
+        for kun in ('abc', 0, 100000):
+            res = self._c(self.azo).post('/api/persons/share/', {'days': kun}, format='json')
+            self.assertEqual(res.status_code, 400, kun)
+
+    def test_eslatmani_faqat_tahrirchi_ozgartiradi(self):
+        from apps.persons.models import Reminder
+        r = Reminder.objects.create(person=self.ota, type='birthday', date='2000-01-01')
+        yol = f'/api/persons/reminders/{r.pk}/'
+        self.assertEqual(self._c(self.azo).get(yol).status_code, 200)
+        self.assertEqual(self._c(self.azo).delete(yol).status_code, 403)
+        self.assertEqual(self._c(self.azo).post('/api/persons/reminders/', {}, format='json').status_code, 403)
+        self.assertEqual(self._c(self.admin).delete(yol).status_code, 204)
+
+    def test_birovning_profili_egallanmaydi(self):
+        yol, tana = '/api/persons/my-profile/', {'person_id': self.ota.pk}
+        self.assertEqual(self._c(self.azo).post(yol, tana, format='json').status_code, 403)
+        self.ota.linked_user = self.azo
+        self.ota.save()
+        self.assertEqual(self._c(self.admin).post(yol, tana, format='json').status_code, 409)
+        self.assertEqual(self._c(self.azo).post(yol, {}, format='json').status_code, 200)
+
+    def test_csv_eksport_va_qayta_import(self):
+        import csv
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        res = self._c(self.admin).get('/api/persons/export/csv/')
+        self.assertEqual(res.status_code, 200)
+        qatorlar = {r['ism']: r for r in csv.DictReader(res.content.decode('utf-8-sig').splitlines())}
+        self.assertEqual(qatorlar['Ota']['juft_id'], str(self.ona.pk))
+        self.assertEqual(qatorlar['Bola']['juft_id'], '')
+        res = self._c(self.admin).post('/api/persons/import/csv/',
+                                       {'file': SimpleUploadedFile('x.csv', res.content)})
+        self.assertEqual(res.json()['errors'], [])
+        self.assertEqual(res.json()['updated'], 3)

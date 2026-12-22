@@ -945,3 +945,91 @@ class WebhookSirliKalitTests(TestCase):
         so_rov.user = AnonymousUser()
         self.assertEqual(v.set_webhook(so_rov).status_code, 403)
         self.assertEqual(v.webhook_info(so_rov).status_code, 403)
+
+
+class BotTahrirHuquqiTests(TestCase):
+    """Tahrirlash tugmalari ishlaydi va faqat huquqi borga ishlaydi."""
+
+    def setUp(self):
+        from apps.bot.models import TelegramUser
+        from apps.persons.models import Person
+        from apps.users.models import User
+        self.odam = {}
+        for tg, nom, rol in ((1, 'bosh', 'admin'), (2, 'egasi', 'user'), (3, 'begona', 'user')):
+            u = User.objects.create_user(nom, password='x', role=rol)
+            TelegramUser.objects.create(telegram_id=tg, full_name=nom, status='approved', user=u)
+            self.odam[nom] = u
+        self.p = Person.objects.create(first_name='Ali', last_name='T', gender='male',
+                                       photo_url='https://x.uz/a.jpg', created_by=self.odam['egasi'])
+        self.ona = Person.objects.create(first_name='Ona', last_name='T', gender='female')
+
+    def _bos(self, handler, data, tg):
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock
+        from asgiref.sync import async_to_sync
+        q = MagicMock()
+        q.data, q.from_user.id = data, tg
+        q.answer = AsyncMock()
+        with patch('apps.bot.handlers.menu._smart_edit', new_callable=AsyncMock) as edit:
+            async_to_sync(handler)(SimpleNamespace(callback_query=q), SimpleNamespace(user_data={}))
+        self.p.refresh_from_db()
+        return q, edit
+
+    def test_tugma_prod_appga_ulangan(self):
+        from unittest.mock import MagicMock
+        from telegram.ext import CallbackQueryHandler
+        import apps.bot.views as v
+        app = MagicMock()
+        v._register_handlers(app)
+        hs = [c.args[0] for c in app.add_handler.call_args_list]
+        self.assertTrue(any(isinstance(h, CallbackQueryHandler) and h.pattern.match('edit_val_5_gender_male')
+                            and h.callback.__name__ == 'edit_val_callback' for h in hs))
+
+    def test_begona_hech_narsani_ozgartirmaydi(self):
+        from apps.bot.handlers import menu as m
+        n = self.p.id
+        q, _ = self._bos(m.edit_val_callback, f'edit_val_{n}_deceased_yes', 3)
+        self.assertTrue(q.answer.call_args.kwargs.get('show_alert'))
+        self._bos(m.edit_photo_delete_callback, f'edit_photo_del_{n}', 3)
+        self.assertFalse(self.p.deceased)
+        self.assertTrue(self.p.photo_url)
+        for h, d in ((m.edit_select_callback, f'edit_select_{n}'),
+                     (m.edit_field_callback, f'edit_field_{n}_phone'),
+                     (m.delete_person_callback, f'delete_{n}')):
+            _, edit = self._bos(h, d, 3)
+            self.assertEqual(edit.call_args.args[1], m.HUQUQ_YOQ, d)
+
+    def test_matnli_tahrirda_ham_huquq_tekshiriladi(self):
+        from types import SimpleNamespace
+        from asgiref.sync import async_to_sync
+        from apps.bot.handlers.menu import edit_field_text_handler
+        for tg, kutilgan in ((3, 'Ali'), (2, 'Vali')):
+            msg = SimpleNamespace(text='Vali', reply_text=AsyncMock())
+            ctx = SimpleNamespace(user_data={'awaiting_edit_text': True, 'editing': {
+                'person_id': self.p.id, 'field': 'first_name', 'label': 'Ism'}})
+            upd = SimpleNamespace(message=msg, effective_user=SimpleNamespace(id=tg))
+            async_to_sync(edit_field_text_handler)(upd, ctx)
+            self.p.refresh_from_db()
+            self.assertEqual(self.p.first_name, kutilgan)
+
+    def test_egasi_va_admin_ozgartiradi(self):
+        from apps.bot.handlers import menu as m
+        n = self.p.id
+        self._bos(m.edit_val_callback, f'edit_val_{n}_deceased_yes', 2)
+        self.assertTrue(self.p.deceased)
+        self._bos(m.edit_val_callback, f'edit_val_{n}_mother_{self.ona.id}', 1)
+        self.assertEqual(self.p.mother_id, self.ona.id)
+        self._bos(m.edit_photo_delete_callback, f'edit_photo_del_{n}', 2)
+        self.assertEqual(self.p.photo_url, '')
+
+    def test_juft_almashganda_boshqa_nikoh_va_sana_saqlanadi(self):
+        from apps.bot.handlers import menu as m
+        from apps.persons.models import Family, Person
+        a, b, c = (Person.objects.create(first_name=x, last_name='T', gender='female') for x in 'ABC')
+        Family.objects.create(husband=self.p, wife=a, wedding_date=date(2000, 1, 1))
+        Family.objects.create(husband=self.p, wife=b, wedding_date=date(2010, 1, 1))
+        juftlar = lambda: set(Family.objects.values_list('wife_id', 'wedding_date__year'))
+        self._bos(m.edit_val_callback, f'edit_val_{self.p.id}_spouse_{a.id}', 1)
+        self.assertEqual(juftlar(), {(a.id, 2000), (b.id, 2010)})
+        self._bos(m.edit_val_callback, f'edit_val_{self.p.id}_spouse_{c.id}', 1)
+        self.assertEqual(juftlar(), {(c.id, None), (b.id, 2010)})

@@ -12,6 +12,7 @@ import io
 import json
 import logging
 import os
+import re
 import threading
 import zipfile
 from datetime import timedelta
@@ -608,6 +609,11 @@ def _restore_v3(zf, names, mode, keep_user_ids, say=None):
                 if not _sanitize_fks(model, row, resolve):
                     skipped += 1
                     continue
+                if label == 'persons.Person' and not re.fullmatch(
+                        r'[0-9a-f]{32}', row['fields'].get('slug') or ''):
+                    # Eski zahirada slug ismdan yasalgan — uni qaytarmaymiz
+                    from apps.persons.models import yangi_slug
+                    row['fields']['slug'] = yangi_slug()
                 exists = row.get('pk') in here
                 if exists and mode == 'merge' and not always_overwrite:
                     if label == 'bot.TelegramUser' and _revive_pending_telegram_user(row):

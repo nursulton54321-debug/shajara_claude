@@ -3,7 +3,7 @@ from ._base import *
 
 class ReminderListCreateView(generics.ListCreateAPIView):
     serializer_class = ReminderSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsEditorOrAuthenticatedReadOnly]
 
     def get_queryset(self):
         qs = Reminder.objects.select_related('person').all()
@@ -65,7 +65,7 @@ class ReminderListCreateView(generics.ListCreateAPIView):
 class ReminderDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Reminder.objects.all()
     serializer_class = ReminderSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsEditorOrAuthenticatedReadOnly]
 
 
 class ReminderStatsView(APIView):

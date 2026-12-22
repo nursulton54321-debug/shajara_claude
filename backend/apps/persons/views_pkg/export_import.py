@@ -12,6 +12,10 @@ class PersonExportCSVView(APIView):
 
     def get(self, request):
         persons = Person.objects.all().order_by('id')
+        juftlar = {}
+        for er, ayol in Family.objects.filter(is_active=True).values_list('husband_id', 'wife_id'):
+            juftlar.setdefault(er, ayol)
+            juftlar.setdefault(ayol, er)
         response = HttpResponse(content_type='text/csv; charset=utf-8')
         response['Content-Disposition'] = 'attachment; filename="shajara.csv"'
         response.write('﻿')  # UTF-8 BOM for Excel
@@ -27,7 +31,7 @@ class PersonExportCSVView(APIView):
                 p.id, p.last_name or '', p.first_name or '', p.middle_name or '',
                 p.gender or '', p.birth_date or '', p.death_date or '',
                 p.phone or '', p.child_number or '',
-                p.father_id or '', p.mother_id or '', p.spouse_id or '',
+                p.father_id or '', p.mother_id or '', juftlar.get(p.id, ''),
             ])
         log_action(request, 'export', model_name='CSV', changes={'rows': persons.count()})
         return response
@@ -57,7 +61,7 @@ class PersonImportCSVView(APIView):
                         'last_name':   row.get('familiya', '').strip(),
                         'middle_name': row.get('otasining_ismi', '').strip(),
                         'gender':      gender,
-                        'phone':       row.get('telefon', '').strip() or None,
+                        'phone':       row.get('telefon', '').strip(),
                     }
                     birth = row.get('tugulgan_sana', '').strip()
                     death = row.get('vafot_sana', '').strip()
