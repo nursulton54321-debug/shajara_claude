@@ -411,6 +411,74 @@ def _sanitize_fks(model, row, resolve):
     return True
 
 
+def sync_sequences():
+    """
+    PostgreSQL ID hisoblagichlarini jadvaldagi eng katta ID ga moslaydi.
+
+    Tiklash yozuvlarni tayyor ID bilan yozadi, bunda hisoblagich siljimaydi:
+    keyingi oddiy qo'shish band ID ni olib, "duplicate key" bilan yiqiladi.
+    SQLite da hisoblagich yo'q — u yerda hech narsa qilinmaydi.
+    """
+    from django.core.management.color import no_style
+    from django.db import connection
+
+    models = [apps.get_model(label) for label in BACKUP_MODELS]
+    statements = connection.ops.sequence_reset_sql(no_style(), models)
+    if statements:
+        with connection.cursor() as cursor:
+            for sql in statements:
+                cursor.execute(sql)
+    return len(statements)
+
+
+def _match_telegram_users(rows):
+    """
+    Nusxadagi TelegramUser ID → shu bazadagi ID.
+
+    Odamni telegram_id aniqlaydi, qator ID si emas. Yangi bazada kimdir
+    tiklashdan oldin /start bossa, uning yozuvi zahiradagi ID ni band qiladi
+    va ID bo'yicha solishtirish adminning yozuvini tashlab yuborardi.
+    """
+    from apps.bot.models import TelegramUser
+
+    by_tg = dict(TelegramUser.objects.values_list('telegram_id', 'pk'))
+    band = set(by_tg.values())
+    keyingi = max(band | {r['pk'] for r in rows}, default=0) + 1
+    xarita = {}
+    for row in rows:
+        pk = by_tg.get(row['fields'].get('telegram_id'))
+        if pk is None:
+            pk = row['pk']
+            if pk in band:
+                pk, keyingi = keyingi, keyingi + 1
+        xarita[row['pk']] = pk
+    return xarita
+
+
+def _revive_pending_telegram_user(row):
+    """
+    Merge: "kutilmoqda" holatidagi yozuvga zahiradagi tasdiqni qaytaradi.
+
+    Tasdiqlangan yoki rad etilgan yozuvga tegilmaydi — u shu bazada
+    ongli ravishda qabul qilingan qaror.
+    """
+    from apps.bot.models import TelegramUser
+
+    fields = row['fields']
+    if fields.get('status') != TelegramUser.STATUS_APPROVED:
+        return False
+    user_id = fields.get('user')
+    if user_id and TelegramUser.objects.filter(user_id=user_id).exclude(pk=row['pk']).exists():
+        return False
+    return bool(TelegramUser.objects.filter(
+        pk=row['pk'], status=TelegramUser.STATUS_PENDING,
+    ).update(
+        status=TelegramUser.STATUS_APPROVED, user_id=user_id,
+        full_name=fields.get('full_name') or '', approved_at=fields.get('approved_at'),
+        awaiting_name=False, awaiting_invite_token='',
+    ))
+
+
 def _restore_v3(zf, names, mode, keep_user_ids, say=None):
     """To'liq dump (ID lar saqlangan) — eng ishonchli tiklash."""
     from django.contrib.auth import get_user_model
@@ -423,6 +491,14 @@ def _restore_v3(zf, names, mode, keep_user_ids, say=None):
     by_model = {}
     for row in rows:
         by_model.setdefault(row['model'], []).append(row)
+
+    # Oldingi tiklashdan orqada qolgan hisoblagich yangi hisoblarni yiqitmasin
+    sync_sequences()
+
+    tg_rows = by_model.get('bot.telegramuser', [])
+    tg_map = _match_telegram_users(tg_rows)
+    for row in tg_rows:
+        row['pk'] = tg_map[row['pk']]
 
     before = {}
     for label in BACKUP_MODELS:
@@ -455,6 +531,9 @@ def _restore_v3(zf, names, mode, keep_user_ids, say=None):
         """(moslandi?, yangi_id) — noma'lum modelga tegmaymiz."""
         if target_label == 'users.User':
             new = user_map.get(value)
+            return (new is not None), new
+        if target_label == 'bot.TelegramUser':
+            new = tg_map.get(value)
             return (new is not None), new
         if target_label in valid_pks:
             return (value in valid_pks[target_label]), value
@@ -531,7 +610,10 @@ def _restore_v3(zf, names, mode, keep_user_ids, say=None):
                     continue
                 exists = row.get('pk') in here
                 if exists and mode == 'merge' and not always_overwrite:
-                    skipped += 1
+                    if label == 'bot.TelegramUser' and _revive_pending_telegram_user(row):
+                        updated += 1
+                    else:
+                        skipped += 1
                     continue
                 try:
                     deserialized = next(serializers.deserialize('json', json.dumps([row])))
@@ -573,6 +655,8 @@ def _restore_v3(zf, names, mode, keep_user_ids, say=None):
                 except Exception as e:
                     logger.warning("Tiklashda yangilanmadi %s#%s: %s", label, pk, e)
                     skipped += 1
+
+    sync_sequences()
 
     after = {label: apps.get_model(label).objects.count() for label in BACKUP_MODELS}
     return {

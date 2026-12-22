@@ -1465,3 +1465,57 @@ class ApiLoginsizOchiqEmasTests(TestCase):
             res = APIClient().post('/api/persons/cron/push-birthdays/', {},
                                    format='json')
         self.assertEqual(res.status_code, 503)
+
+
+class TelegramAdminTiklashTests(TestCase):
+    """Bo'sh bazada /start bosilgan bo'lsa ham bot admini tiklanadi."""
+
+    def _zahira(self):
+        from apps.bot.models import BotInvite, TelegramUser
+        from apps.persons.backup import build_backup_zip
+        from apps.users.models import User
+        from django.utils import timezone
+        u = User.objects.create_user('tg_admin', password='x', role='admin')
+        t = TelegramUser.objects.create(telegram_id=777, full_name='Admin', user=u,
+                                        status='approved', approved_at=timezone.now())
+        BotInvite.objects.create(token='abc', created_by=t, expires_at=timezone.now())
+        raw, _ = build_backup_zip()
+        pk = t.pk
+        TelegramUser.objects.all().delete()
+        User.objects.all().delete()
+        return raw, pk
+
+    def _tikla(self, raw, mode='merge'):
+        import io as _io
+        from apps.persons.backup import restore_backup_zip
+        restore_backup_zip(_io.BytesIO(raw), mode=mode)
+
+    def test_kutilayotgan_yozuv_tasdiqlanadi(self):
+        from apps.bot.models import BotInvite, TelegramUser
+        from apps.persons.backup import _admin_chat_ids
+        from apps.users.models import User
+        for mode in ('merge', 'replace'):
+            with self.subTest(mode=mode):
+                TelegramUser.objects.all().delete()
+                User.objects.all().delete()
+                raw, pk = self._zahira()
+                yangi = TelegramUser.objects.create(pk=pk + 5, telegram_id=777, awaiting_name=True)
+                self._tikla(raw, mode)
+                self.assertEqual(_admin_chat_ids(), [777])
+                self.assertEqual(BotInvite.objects.get(token='abc').created_by_id, yangi.pk)
+
+    def test_band_id_adminni_tashlab_yubormaydi(self):
+        from apps.bot.models import TelegramUser
+        from apps.persons.backup import _admin_chat_ids
+        raw, pk = self._zahira()
+        TelegramUser.objects.create(pk=pk, telegram_id=111, full_name='Begona')
+        self._tikla(raw)
+        self.assertEqual(_admin_chat_ids(), [777])
+        self.assertEqual(TelegramUser.objects.get(telegram_id=111).status, 'pending')
+
+    def test_rad_etilgan_yozuv_tiklash_bilan_tasdiqlanmaydi(self):
+        from apps.bot.models import TelegramUser
+        raw, _ = self._zahira()
+        TelegramUser.objects.create(telegram_id=777, status='rejected')
+        self._tikla(raw)
+        self.assertEqual(TelegramUser.objects.get(telegram_id=777).status, 'rejected')

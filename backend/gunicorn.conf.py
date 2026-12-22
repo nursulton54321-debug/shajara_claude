@@ -53,6 +53,10 @@ def on_starting(server):
         )
         sys.exit(1)
 
+    # Zahiradan tiklangan bazada ID hisoblagichlari orqada qolgan bo'lishi
+    # mumkin — unda yangi yozuv qo'shish "duplicate key" bilan yiqiladi.
+    _run("sync_sequences", "sync_sequences")
+
     # BOOTSTRAP_ADMIN_USERNAME qo'yilgan bo'lsa — o'sha hisob admin qilinadi.
     # Env o'zgaruvchisi yo'q bo'lsa hech narsa qilmaydi.
     # Bu yerdagi xato deployni to'xtatmaydi: admin tayinlash sxema
