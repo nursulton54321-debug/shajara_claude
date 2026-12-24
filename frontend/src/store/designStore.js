@@ -29,8 +29,8 @@ export const FONT_SIZES = [
 
 // Telefonda 1.15 koeffitsient sarlavhalarni ikki qatorga bo'lib yuborardi —
 // tanlangan o'lcham saqlanadi, lekin tor ekranda mutanosib kichrayadi
-const telefon = globalThis.window?.matchMedia?.('(max-width: 767px)')
-const ekranga = (scale) => telefon?.matches ? Math.max(0.92, +(scale * 0.87).toFixed(3)) : scale
+export const telefon = globalThis.window?.matchMedia?.('(max-width: 767px)')
+export const ekranga = (scale) => telefon?.matches ? Math.max(0.92, +(scale * 0.87).toFixed(3)) : scale
 
 function applyDesign({ themeId, fontId, fontSizeId }) {
   const theme    = THEMES.find(t => t.id === themeId)    || THEMES[0]

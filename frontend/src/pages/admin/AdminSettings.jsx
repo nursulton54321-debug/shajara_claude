@@ -168,7 +168,7 @@ export default function AdminSettings() {
           <Input label="Joriy parol" type="password" value={pwd.old}
             onChange={e => setPwd({...pwd, old: e.target.value})} placeholder="••••••••" />
           <div style={{ height:1, background:border }} />
-          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
+          <div className="as-ustun" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
             <Input label="Yangi parol" type="password" value={pwd.new1}
               onChange={e => setPwd({...pwd, new1: e.target.value})} placeholder="••••••••" />
             <Input label="Yangi parol (takror)" type="password" value={pwd.new2}
@@ -502,9 +502,9 @@ export default function AdminSettings() {
         </div>
 
         {/* Content */}
-        <div style={{ flex:1, overflow:'auto', padding:'28px 32px' }}>
+        <div className="as-kontent" style={{ flex:1, overflow:'auto', padding:'28px 32px' }}>
           {/* Header */}
-          <div style={{ marginBottom:24, display:'flex', alignItems:'center', gap:12 }}>
+          <div className="as-sarlavha" style={{ marginBottom:24, display:'flex', alignItems:'center', gap:12 }}>
             <div style={{ width:44, height:44, borderRadius:14, background:curTheme.grad,
               display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(20px * var(--fs, 1))',
               boxShadow:`0 4px 14px ${curTheme.p}44` }}>
@@ -525,7 +525,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Card */}
-          <div style={{ background:bg, borderRadius:24, border:`1px solid ${border}`,
+          <div className="as-karta" style={{ background:bg, borderRadius:24, border:`1px solid ${border}`,
             padding:'28px', boxShadow: isDark
               ? '0 8px 32px rgba(0,0,0,0.35)'
               : '0 8px 32px rgba(0,0,0,0.07)',

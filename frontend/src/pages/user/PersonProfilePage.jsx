@@ -671,7 +671,7 @@ export default function PersonProfilePage() {
             </h1>
 
             {/* Dates & age */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 'calc(14px * var(--fs, 1))', opacity: 0.92 }}>
+            <div className="pp-sanalar" style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 'calc(14px * var(--fs, 1))', opacity: 0.92 }}>
               {person.birth_date && (
                 <span>📅 {fmtDate(person.birth_date)}
                   {dead && person.death_date ? ` — ${fmtDate(person.death_date)}` : ''}
@@ -694,7 +694,7 @@ export default function PersonProfilePage() {
       </div>
 
       {/* ── Content ── */}
-      <div style={{ margin: '-24px 0 0', padding: '0 24px 48px', position: 'relative', width: '100%' }}>
+      <div className="pp-ich" style={{ margin: '-24px 0 0', padding: '0 24px 48px', position: 'relative', width: '100%' }}>
         <div className="profile-grid">
 
           {/* ── Left column ── */}
@@ -780,7 +780,7 @@ export default function PersonProfilePage() {
                     padding: '7px 10px', borderRadius: 10, background: isDark ? '#0f172a' : '#f8fafc' }}>
                     <span style={{ fontSize: 'calc(15px * var(--fs, 1))', flexShrink: 0 }}>{icon}</span>
                     <span style={{ fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', minWidth: 64 }}>{label}</span>
-                    <span style={{ fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#f1f5f9' : '#374151', marginLeft: 'auto' }}>{value}</span>
+                    <span style={{ fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#f1f5f9' : '#374151', marginLeft: 'auto', textAlign: 'right' }}>{value}</span>
                   </div>
                 ))}
               </div>
@@ -860,11 +860,11 @@ export default function PersonProfilePage() {
               padding: '16px', boxShadow: '0 2px 16px rgba(0,0,0,0.07)',
               border: isDark ? '1px solid #334155' : '1px solid #f1f5f9',
             }}>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div className="pp-raqamlar" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {[
                   { icon: '👶', label: "Farzand", value: person.children?.length || 0, color: '#f59e0b' },
                   { icon: '👨‍👩‍👦', label: 'Oila', value: (person.families||[]).length, color: '#ec4899' },
-                  { icon: '🧬', label: 'Avlod', value: person.child_number ? `${person.child_number}-chi` : '—', color: '#6366f1' },
+                  { icon: '🔢', label: 'Tartibi', value: person.child_number ? `${person.child_number}-farzand` : '—', color: '#6366f1' },
                 ].map(s => (
                   <div key={s.label} style={{
                     flex: 1, minWidth: 70, textAlign: 'center', padding: '10px 8px', borderRadius: 12,

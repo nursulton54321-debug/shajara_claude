@@ -899,7 +899,7 @@ export default function RelationshipPage() {
 
                   {/* Path — scrollable row */}
                   <div className="rel-path-scroll">
-                    <div style={{ display: 'flex', alignItems: 'center', minWidth: 'max-content', gap: 0 }}>
+                    <div className="rel-yol" style={{ display: 'flex', alignItems: 'center', minWidth: 'max-content', gap: 0 }}>
                       {result.path.map((node, i) => {
                         const p = map[node.id]
                         if (!p) return null
@@ -940,10 +940,10 @@ export default function RelationshipPage() {
                           : ''
 
                         return (
-                          <div key={`${node.id}-${i}`} style={{ display: 'flex', alignItems: 'center' }}>
+                          <div key={`${node.id}-${i}`} className="rel-qadam" style={{ display: 'flex', alignItems: 'center' }}>
                             {/* Connector arrow (except before first node) */}
                             {i > 0 && (
-                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center',
+                              <div className="rel-ulagich" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center',
                                 gap: 3, margin: '0 4px', flexShrink: 0 }}>
                                 <div style={{
                                   fontSize: 'max(10.5px, calc(9px * var(--fs, 1)))', fontWeight: 700, color: dirColor,
@@ -952,7 +952,7 @@ export default function RelationshipPage() {
                                 }}>
                                   {dirLabel}
                                 </div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 0 }}>
+                                <div className="rel-strelka" style={{ display: 'flex', alignItems: 'center', gap: 0 }}>
                                   <div style={{ width: 20, height: 2, background: dirColor, opacity: 0.5 }} />
                                   <div style={{
                                     width: 0, height: 0,
@@ -966,6 +966,7 @@ export default function RelationshipPage() {
 
                             {/* Person card */}
                             <div
+                              className="rel-odam"
                               onClick={() => navigate(`/persons/${p.id}`)}
                               style={{
                                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5,
@@ -984,7 +985,7 @@ export default function RelationshipPage() {
                             >
                               {/* LCA Crown badge */}
                               {isLCA && (
-                                <div style={{
+                                <div className="rel-toj" style={{
                                   position: 'absolute', top: -12, left: '50%', transform: 'translateX(-50%)',
                                   fontSize: 'calc(16px * var(--fs, 1))', filter: 'drop-shadow(0 2px 4px rgba(245,158,11,0.5))',
                                 }}>👑</div>
@@ -1013,7 +1014,7 @@ export default function RelationshipPage() {
                                 color: isDark ? '#f1f5f9' : '#1e293b',
                                 textAlign: 'center', lineHeight: 1.25,
                                 maxWidth: 80, wordBreak: 'break-word',
-                              }}>
+                              }} className="rel-ism">
                                 {p.full_name?.split(' ').slice(0, 2).join(' ')}
                               </div>
 
@@ -1071,7 +1072,7 @@ export default function RelationshipPage() {
               background: isDark ? '#1e293b' : 'white',
             }}>
               {/* Header row */}
-              <div style={{
+              <div className="rel-ai" style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 padding: '14px 20px',
                 background: aiText
@@ -1231,8 +1232,8 @@ export default function RelationshipPage() {
                     fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 900, flexShrink: 0 }}>
                     {step}
                   </div>
-                  <div style={{ paddingTop: 4 }}>
-                    <span style={{ fontSize: 'calc(15px * var(--fs, 1))', marginRight: 6 }}>{icon}</span>
+                  <div style={{ paddingTop: 4, display: 'flex' }}>
+                    <span style={{ fontSize: 'calc(15px * var(--fs, 1))', marginRight: 6, flexShrink: 0 }}>{icon}</span>
                     <span style={{ fontSize: 'calc(13px * var(--fs, 1))', color: isDark ? '#cbd5e1' : '#374151' }}>{text}</span>
                   </div>
                 </div>
@@ -1257,7 +1258,7 @@ export default function RelationshipPage() {
               ].map(({ uz, emoji, desc }) => (
                 <div key={uz} style={{ display: 'flex', alignItems: 'center', gap: 10,
                   padding: '6px 0', borderBottom: isDark ? '1px solid #1e293b' : '1px solid #f8fafc' }}>
-                  <span style={{ fontSize: 'calc(14px * var(--fs, 1))' }}>{emoji}</span>
+                  <span style={{ fontSize: 'calc(14px * var(--fs, 1))', width: '2.8em', flexShrink: 0, textAlign: 'center' }}>{emoji}</span>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontSize: 'calc(12px * var(--fs, 1))', fontWeight: 700, color: isDark ? '#cbd5e1' : '#374151' }}>{uz}</div>
                     <div style={{ fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#475569' : '#94a3b8' }}>{desc}</div>

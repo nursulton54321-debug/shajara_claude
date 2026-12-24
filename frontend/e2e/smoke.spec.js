@@ -404,7 +404,7 @@ for (const eni of [320, 360, 412]) {
       await expect(page.locator('.shell-main')).toBeVisible({ timeout: 15000 })
       await expect(page).toHaveURL(new RegExp(`${yol}$`))
       await page.waitForLoadState('networkidle').catch(() => {})
-      const ortiqcha = await page.evaluate(() => {
+      const olchash = () => page.evaluate(() => {
         const m = document.querySelector('.shell-main')
         const surilma = [m, ...m.querySelectorAll('*')].filter(e =>
           e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 &&
@@ -412,6 +412,18 @@ for (const eni of [320, 360, 412]) {
           !/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName))
         return surilma.map(e => `${e.className || e.tagName}: ${e.scrollWidth}/${e.clientWidth}`)
       })
+      const ortiqcha = await olchash()
+      // Statistikaning har bir bo'limi va ochilgan filtrlari ham sig'sin
+      if (yol === '/statistics') {
+        const bolimlar = page.locator('.st-tabs button')
+        await expect(bolimlar).toHaveCount(6)
+        for (let i = 1; i < 6; i++) {
+          await bolimlar.nth(i).click()
+          if (i === 5) await page.getByRole('button', { name: /Filtrlar/ }).click()
+          ortiqcha.push(...await olchash())
+        }
+        await expect(page.getByRole('button', { name: 'Keksalar' })).toBeVisible()
+      }
       if (ortiqcha.length) toshgan.push(`${yol} → ${ortiqcha.join(', ')}`)
     }
     expect(toshgan).toEqual([])

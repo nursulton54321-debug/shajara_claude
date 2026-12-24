@@ -2,7 +2,7 @@
 // Ranglar validator bilan tekshirilgan: erkak/ayol juftligi CVD ΔE 14.7 (yorug' va tungi rejim).
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import useThemeStore from '../../store/themeStore'
-import useDesignStore, { FONT_SIZES } from '../../store/designStore'
+import useDesignStore, { FONT_SIZES, telefon, ekranga } from '../../store/designStore'
 import AnimCount from '../AnimCount'
 
 export const fs = (n) => `calc(${n}px * var(--fs, 1))`
@@ -25,7 +25,9 @@ export function useChartTheme() {
   return {
     isDark,
     scale,
-    tick: Math.round(13 * scale),
+    // Tor ekranda o'q yozuvlari bir-biriga tegib ketmasin
+    telefon: !!telefon?.matches,
+    tick: telefon?.matches ? Math.round(11 * ekranga(scale)) : Math.round(13 * scale),
     text: isDark ? '#f1f5f9' : '#0f172a',
     muted: isDark ? '#94a3b8' : '#64748b',
     faint: isDark ? '#64748b' : '#94a3b8',
@@ -41,15 +43,15 @@ export function useChartTheme() {
 export function Panel({ title, subtitle, icon, right, children, style, bodyStyle }) {
   const t = useChartTheme()
   return (
-    <section style={{
+    <section className="panel" style={{
       background: t.surface, borderRadius: 20, border: `1px solid ${t.border}`,
       boxShadow: t.isDark ? '0 2px 16px rgba(0,0,0,0.25)' : '0 2px 16px rgba(15,23,42,0.05)',
       display: 'flex', flexDirection: 'column', minWidth: 0, ...style,
     }}>
       {(title || right) && (
-        <header style={{ padding: '18px 20px 6px', display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+        <header className="panel-bosh" style={{ padding: '18px 20px 6px', display: 'flex', alignItems: 'flex-start', gap: 12 }}>
           {icon && (
-            <div style={{
+            <div className="panel-ikon" style={{
               width: 40, height: 40, borderRadius: 12, flexShrink: 0, display: 'flex',
               alignItems: 'center', justifyContent: 'center', fontSize: fs(20),
               background: t.isDark ? '#0f172a' : '#f1f5f9',
@@ -62,7 +64,7 @@ export function Panel({ title, subtitle, icon, right, children, style, bodyStyle
           {right}
         </header>
       )}
-      <div style={{ padding: '12px 20px 20px', flex: 1, minWidth: 0, ...bodyStyle }}>{children}</div>
+      <div className="panel-ich" style={{ padding: '12px 20px 20px', flex: 1, minWidth: 0, ...bodyStyle }}>{children}</div>
     </section>
   )
 }
@@ -79,7 +81,7 @@ export function KpiTile({ icon, label, value, suffix, hint, color = C.accent, on
   const t = useChartTheme()
   const isNum = typeof value === 'number'
   return (
-    <div onClick={onClick} style={{
+    <div onClick={onClick} className="kpi" style={{
       background: t.surface, borderRadius: 16, padding: '12px 14px 12px 16px',
       border: `1px solid ${t.border}`, position: 'relative', overflow: 'hidden',
       cursor: onClick ? 'pointer' : 'default', minWidth: 0,
@@ -93,7 +95,7 @@ export function KpiTile({ icon, label, value, suffix, hint, color = C.accent, on
         flexWrap: plitka torayganda raqam nomning ustiga chiqmasin —
         o'z qatoriga tushsin (katta shrift tanlanganda ham).
       */}
-      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '2px 9px' }}>
+      <div className="kpi-ust" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '2px 9px' }}>
         <span style={{
           width: 30, height: 30, borderRadius: 9, flexShrink: 0,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -113,7 +115,7 @@ export function KpiTile({ icon, label, value, suffix, hint, color = C.accent, on
 
       {/* Izoh — qisqartirilmaydi, kerak bo'lsa ikki qatorga o'tadi */}
       {hint && (
-        <div style={{
+        <div className="kpi-izoh" style={{
           fontSize: fs(12.5), color: t.muted, lineHeight: 1.35,
           paddingTop: 6, borderTop: `1px solid ${t.border}`,
         }}>{hint}</div>
@@ -164,11 +166,13 @@ export function LegendRow({ items, center = true }) {
 }
 
 /** Donut — markazda jami, yonida legend + foizlar */
-export function Donut({ data, centerLabel = 'jami', height = 210 }) {
+export function Donut({ data, centerLabel = 'jami', height: balandlik = 210 }) {
   const t = useChartTheme()
+  // Telefonda halqa kichrayib, izohi yonida turadi
+  const height = t.telefon ? 124 : balandlik
   const total = data.reduce((s, d) => s + d.value, 0)
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, justifyContent: 'center' }}>
+    <div className="donut" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, justifyContent: 'center' }}>
       <div style={{ position: 'relative', width: height, height, flexShrink: 0 }}>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -181,11 +185,11 @@ export function Donut({ data, centerLabel = 'jami', height = 210 }) {
           </PieChart>
         </ResponsiveContainer>
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-          <div style={{ fontSize: fs(30), fontWeight: 900, color: t.text, lineHeight: 1 }}><AnimCount to={total} /></div>
+          <div style={{ fontSize: fs(t.telefon ? 24 : 30), fontWeight: 900, color: t.text, lineHeight: 1 }}><AnimCount to={total} /></div>
           <div style={{ fontSize: fs(12.5), color: t.muted, marginTop: 4 }}>{centerLabel}</div>
         </div>
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 150, flex: '1 1 150px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: t.telefon ? 0 : 150, flex: t.telefon ? '1 1 0' : '1 1 150px' }}>
         {data.map(d => {
           const pct = total ? Math.round(d.value / total * 100) : 0
           return (
@@ -194,7 +198,7 @@ export function Donut({ data, centerLabel = 'jami', height = 210 }) {
                 <span style={{ width: 12, height: 12, borderRadius: 4, background: d.color, flexShrink: 0 }} />
                 <span style={{ flex: 1 }}>{d.name}</span>
                 <span>{d.value}</span>
-                <span style={{ color: t.muted, fontWeight: 600, minWidth: 40, textAlign: 'right' }}>{pct}%</span>
+                <span style={{ color: t.muted, fontWeight: 600, minWidth: t.telefon ? 32 : 40, textAlign: 'right' }}>{pct}%</span>
               </div>
               <div style={{ height: 6, borderRadius: 3, background: t.isDark ? '#273449' : '#eef2f7', marginTop: 5, overflow: 'hidden' }}>
                 <div style={{ width: `${pct}%`, height: '100%', background: d.color, borderRadius: 3, transition: 'width .6s' }} />
@@ -219,12 +223,14 @@ export function SegLabel(props) {
   // Yosh piramidasida erkaklar manfiy qiymat bilan chiziladi — belgisiz ko'rsatamiz
   const shown = Math.abs(value || 0)
   if (!shown) return null
+  // Manfiy ustunda (piramidaning erkaklar tomoni) width ham manfiy keladi —
+  // markaz ishorasi bilan hisoblanadi, aks holda raqam ustundan tashqarida qoladi
   const w = Math.abs(width || 0)
   const h = Math.abs(height || 0)
   const size = Math.min(13, Math.max(10, Math.min(w, h) * 0.55))
   if (w < 16 || h < 14) return null
   return (
-    <text x={x + w / 2} y={y + h / 2} fill="#ffffff" fontSize={size} fontWeight={800}
+    <text x={x + (width || 0) / 2} y={y + (height || 0) / 2} fill="#ffffff" fontSize={size} fontWeight={800}
       textAnchor="middle" dominantBaseline="central"
       style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,0.35)', strokeWidth: 2.5 }}>
       {shown}

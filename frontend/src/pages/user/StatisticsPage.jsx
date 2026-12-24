@@ -168,6 +168,8 @@ export default function StatisticsPage() {
       p.gender === 'male' ? pyramid[i].male-- : pyramid[i].female++
     })
     const pyramidData = [...pyramid].reverse()
+    // Ikki tomon bir xil masshtabda bo'lsin
+    const pyramidMax = Math.max(1, ...pyramid.flatMap(g => [Math.abs(g.male), Math.abs(g.female)]))
 
     // Umr davomiyligi (vafot etganlar, ikkala sana ma'lum)
     const lifespans = dead.map(p => ({ p, a: p.birth_date && p.death_date ? calcAge(p.birth_date, p.death_date) : null })).filter(x => x.a != null && x.a >= 0)
@@ -259,7 +261,7 @@ export default function StatisticsPage() {
       total, males: males.length, females: females.length, alive: alive.length, dead: dead.length,
       maleAlive: males.filter(p => !isDead(p)).length, femaleAlive: females.filter(p => !isDead(p)).length,
       genStats, families, kidCounts, biggestFamily, avgKids: kidCounts.length ? (kidCounts.reduce((a, b) => a + b, 0) / kidCounts.length).toFixed(1) : null,
-      pyramidData, lifeBuckets, lifespans, longestLived, lifeM, lifeF, avgLife: avg(lifespans.map(x => x.a)),
+      pyramidData, pyramidMax, lifeBuckets, lifespans, longestLived, lifeM, lifeF, avgLife: avg(lifespans.map(x => x.a)),
       avgAge: avg(aliveAges), aliveAgesCount: aliveAges.length, oldest, youngest,
       decades, growth, months, topMonth, weddingData,
       places, mapPersons, placeData, upcoming, genMap,
@@ -445,6 +447,7 @@ export default function StatisticsPage() {
             {/* ═════════════ UMUMIY ═════════════ */}
             {activeTab === 'overview' && (
               <>
+                <div className="faqat-telefon bolim-nomi">Asosiy ko'rsatkichlar</div>
                 <div className="st-kpis">
                   <KpiTile icon="👥" label="Jami shaxslar" value={S.total} hint={`${S.withBirthCount} tasida tug'ilgan sana bor`} color={C.accent} />
                   <KpiTile icon="🌳" label="Avlodlar" value={S.genStats.length} hint={S.genStats.length ? `Eng kattasi: ${[...S.genStats].sort((a, b) => b.total - a.total)[0].name}` : null} color="#7c3aed" />
@@ -454,6 +457,7 @@ export default function StatisticsPage() {
                   <KpiTile icon="⏳" label="O'rtacha umr" value={S.avgLife} suffix="yil" hint={S.lifespans.length ? `${S.lifespans.length} ta marhum bo'yicha` : "Vafot sanalari yo'q"} color={C.dead} />
                 </div>
 
+                <div className="faqat-telefon bolim-nomi">Oila tarkibi</div>
                 <div className="st-grid-2">
                   <Panel title="Jins nisbati" subtitle="Erkak va ayol a'zolar ulushi" icon="👫">
                     <Donut centerLabel="shaxs" data={[
@@ -470,11 +474,11 @@ export default function StatisticsPage() {
                 </div>
 
                 <Panel title="Avlodlar tarkibi" subtitle="Har bir avlodda nechta erkak va ayol bor" icon="🌳">
-                  <ResponsiveContainer width="100%" height={Math.max(220, S.genStats.length * 52)}>
+                  <ResponsiveContainer width="100%" height={t.telefon ? S.genStats.length * 38 + 30 : Math.max(220, S.genStats.length * 52)}>
                     <BarChart data={S.genStats} layout="vertical" margin={{ top: 4, right: 40, left: 4, bottom: 0 }} barCategoryGap="22%">
                       <CartesianGrid strokeDasharray="3 3" stroke={t.grid} horizontal={false} />
                       <XAxis type="number" allowDecimals={false} {...axis} />
-                      <YAxis type="category" dataKey="name" width={84} {...axis} tick={{ ...axis.tick, fontWeight: 700, fill: t.text }} />
+                      <YAxis type="category" dataKey="name" width={t.telefon ? 58 : 84} {...axis} tick={{ ...axis.tick, fontWeight: 700, fill: t.text }} />
                       <Tooltip cursor={cursor} content={<ChartTip />} />
                       <Bar dataKey="male" name="Erkak" stackId="g" fill={C.male} stroke={t.surface} strokeWidth={2}>
                         <LabelList dataKey="male" content={<SegLabel />} />
@@ -488,6 +492,7 @@ export default function StatisticsPage() {
                   <LegendRow items={[{ label: 'Erkak', color: C.male, value: S.males }, { label: 'Ayol', color: C.female, value: S.females }]} />
                 </Panel>
 
+                <div className="faqat-telefon bolim-nomi">Faktlar</div>
                 <Panel title="Qiziqarli faktlar" subtitle="Ma'lumotlardan avtomatik topilgan" icon="💡">
                   {/*
                     Kartaning tuzilishi hamma faktda bir xil: yuqorida fakt nomi,
@@ -529,12 +534,13 @@ export default function StatisticsPage() {
             {/* ═════════════ AVLODLAR ═════════════ */}
             {activeTab === 'generations' && (
               <>
+                <div className="faqat-telefon bolim-nomi">Umumiy ko'rinish</div>
                 <Panel title="Avlodlar bo'yicha a'zolar" subtitle="Ustun — avloddagi shaxslar soni, erkak va ayolga ajratilgan" icon="🌳">
                   <ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={S.genStats} margin={{ top: 26, right: 8, left: -8, bottom: 0 }} barCategoryGap="28%">
+                    <BarChart data={S.genStats} margin={{ top: 26, right: t.telefon ? 0 : 8, left: t.telefon ? 0 : -8, bottom: 0 }} barCategoryGap="28%">
                       {grid}
                       <XAxis dataKey="name" {...axis} tick={{ ...axis.tick, fontWeight: 700 }} />
-                      <YAxis allowDecimals={false} {...axis} />
+                      <YAxis allowDecimals={false} hide={t.telefon} {...axis} />
                       <Tooltip cursor={cursor} content={<ChartTip />} />
                       <Bar dataKey="male" name="Erkak" stackId="g" fill={C.male} stroke={t.surface} strokeWidth={2}>
                         <LabelList dataKey="male" content={<SegLabel />} />
@@ -548,6 +554,7 @@ export default function StatisticsPage() {
                   <LegendRow items={[{ label: 'Erkak', color: C.male }, { label: 'Ayol', color: C.female }]} />
                 </Panel>
 
+                <div className="faqat-telefon bolim-nomi">Har bir avlod alohida</div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(250px,1fr))', gap: 14 }}>
                   {S.genStats.map(g => (
                     <div key={g.gen} style={{ background: t.surface, borderRadius: 18, padding: 18, border: `1px solid ${t.border}` }}>
@@ -586,6 +593,7 @@ export default function StatisticsPage() {
             {/* ═════════════ YOSH VA UMR ═════════════ */}
             {activeTab === 'age' && (
               <>
+                <div className="faqat-telefon bolim-nomi">O'rtacha ko'rsatkichlar</div>
                 <div className="st-kpis">
                   <KpiTile icon="🎂" label="O'rtacha yosh" value={S.avgAge} suffix="yosh" hint="Tirik a'zolar" color={C.amber} />
                   <KpiTile icon="⏳" label="O'rtacha umr" value={S.avgLife} suffix="yil" hint="Vafot etganlar" color={C.dead} />
@@ -593,17 +601,19 @@ export default function StatisticsPage() {
                   <KpiTile icon="👩" label="Ayollar umri" value={S.lifeF} suffix="yil" hint="O'rtacha" color={C.female} />
                 </div>
 
+                <div className="faqat-telefon bolim-nomi">Yosh taqsimoti</div>
                 <div className="st-grid-2">
                   <Panel title="Yosh piramidasi" subtitle="Tirik a'zolar: chapda erkaklar, o'ngda ayollar" icon="📊">
                     {S.aliveAgesCount === 0 ? <EmptyState icon="📅" title="Tug'ilgan sanalar yo'q" /> : (
                       <>
-                        <ResponsiveContainer width="100%" height={340}>
+                        <ResponsiveContainer width="100%" height={t.telefon ? 260 : 340}>
                           <BarChart data={S.pyramidData} layout="vertical" stackOffset="sign" margin={{ top: 0, right: 16, left: 0, bottom: 0 }} barCategoryGap="14%">
                             <CartesianGrid strokeDasharray="3 3" stroke={t.grid} horizontal={false} />
-                            <XAxis type="number" allowDecimals={false} tickFormatter={v => Math.abs(v)} {...axis} />
-                            <YAxis type="category" dataKey="group" width={58} {...axis} />
+                            <XAxis type="number" allowDecimals={false} tickFormatter={v => Math.abs(v)} {...axis}
+                              domain={[-S.pyramidMax, S.pyramidMax]} ticks={[-S.pyramidMax, 0, S.pyramidMax]} />
+                            <YAxis type="category" dataKey="group" width={t.telefon ? 44 : 58} {...axis} />
                             <Tooltip cursor={cursor} content={<ChartTip labelFormatter={l => `${l} yosh`} />} />
-                            <Bar dataKey="male" name="Erkak" stackId="p" fill={C.male} radius={[6, 0, 0, 6]}>
+                            <Bar dataKey="male" name="Erkak" stackId="p" fill={C.male} radius={[0, 6, 6, 0]}>
                               <LabelList dataKey="male" content={<SegLabel />} />
                             </Bar>
                             <Bar dataKey="female" name="Ayol" stackId="p" fill={C.female} radius={[0, 6, 6, 0]}>
@@ -618,11 +628,11 @@ export default function StatisticsPage() {
 
                   <Panel title="Umr davomiyligi" subtitle="Vafot etganlar necha yoshda olamdan o'tgan" icon="🕊️">
                     {S.lifespans.length === 0 ? <EmptyState icon="🕊️" title="Ma'lumot yo'q" text="Vafot etganlarning tug'ilgan va vafot sanalari kiritilsa, taqsimot shu yerda ko'rinadi." /> : (
-                      <ResponsiveContainer width="100%" height={340}>
-                        <BarChart data={S.lifeBuckets} margin={{ top: 26, right: 8, left: -12, bottom: 0 }} barCategoryGap="22%">
+                      <ResponsiveContainer width="100%" height={t.telefon ? 180 : 340}>
+                        <BarChart data={S.lifeBuckets} margin={{ top: 26, right: t.telefon ? 0 : 8, left: t.telefon ? 0 : -12, bottom: 0 }} barCategoryGap="22%">
                           {grid}
                           <XAxis dataKey="name" {...axis} interval={0} />
-                          <YAxis allowDecimals={false} {...axis} />
+                          <YAxis allowDecimals={false} hide={t.telefon} domain={t.telefon ? [0, 'dataMax'] : undefined} {...axis} />
                           <Tooltip cursor={cursor} content={<ChartTip labelFormatter={l => `${l} yosh`} />} />
                           <Bar dataKey="count" name="Marhumlar" fill="#64748b" radius={[6, 6, 0, 0]}>
                             <LabelList dataKey="count" position="top" formatter={v => v || ''} style={{ fontSize: t.tick, fontWeight: 800, fill: t.text }} />
@@ -633,6 +643,7 @@ export default function StatisticsPage() {
                   </Panel>
                 </div>
 
+                <div className="faqat-telefon bolim-nomi">Rekordchilar</div>
                 <div className="st-grid-3">
                   {[
                     { e: '👴', l: 'Eng keksa tirik a\'zo', p: S.oldest, c: C.amber },
@@ -677,9 +688,10 @@ export default function StatisticsPage() {
                   <Panel><EmptyState icon="📅" title="Tug'ilgan sanalar kiritilmagan" text="Shaxslarga tug'ilgan sana qo'shilsa, oilaning o'sish tarixi shu yerda chiziladi." /></Panel>
                 ) : (
                   <>
+                    <div className="faqat-telefon bolim-nomi">O'sish</div>
                     <Panel title="Oilaning o'sishi" subtitle="Har o'n yillik oxirida shajarada qayd etilgan va o'sha paytda hayot bo'lgan a'zolar" icon="📈">
-                      <ResponsiveContainer width="100%" height={330}>
-                        <AreaChart data={S.growth} margin={{ top: 26, right: 16, left: -8, bottom: 14 }}>
+                      <ResponsiveContainer width="100%" height={t.telefon ? 250 : 330}>
+                        <AreaChart data={S.growth} margin={{ top: 26, right: 16, left: t.telefon ? -30 : -8, bottom: 14 }}>
                           <defs>
                             <linearGradient id="gCum" x1="0" y1="0" x2="0" y2="1">
                               <stop offset="0%" stopColor={C.accent} stopOpacity={0.35} />
@@ -706,7 +718,7 @@ export default function StatisticsPage() {
                               style={{ fontSize: t.tick - 1, fontWeight: 800, fill: C.accent }} />
                           </Area>
                           <Area type="monotone" dataKey="living" name="Hayot bo'lgan" stroke={C.alive} strokeWidth={2.5} fill="url(#gLiv)" dot={{ r: 4, fill: C.alive, stroke: t.surface, strokeWidth: 2 }}>
-                            <LabelList dataKey="living" position="bottom" offset={10}
+                            <LabelList dataKey={d => d.living === d.cumulative ? '' : d.living} position="bottom" offset={10}
                               style={{ fontSize: t.tick - 1, fontWeight: 800, fill: C.alive }} />
                           </Area>
                         </AreaChart>
@@ -714,21 +726,22 @@ export default function StatisticsPage() {
                       <LegendRow items={[{ label: "Jami tug'ilgan", color: C.accent }, { label: "O'sha paytda hayot bo'lgan", color: C.alive }]} />
                     </Panel>
 
+                    <div className="faqat-telefon bolim-nomi">Tug'ilishlar</div>
                     <div className="st-grid-2">
                       <Panel title="O'n yilliklar bo'yicha tug'ilish" subtitle="Qaysi davrlarda nechta farzand dunyoga kelgan" icon="👶">
                         <ResponsiveContainer width="100%" height={300}>
-                          <BarChart data={S.decades} margin={{ top: 24, right: 6, left: -14, bottom: 0 }} barCategoryGap="20%">
+                          <BarChart data={S.decades} margin={{ top: 24, right: t.telefon ? 0 : 6, left: t.telefon ? 0 : -14, bottom: 0 }} barCategoryGap="20%">
                             {grid}
-                            <XAxis dataKey="name" {...axis} interval="preserveStartEnd"
-                              tickFormatter={v => `${v}-lar`} />
-                            <YAxis allowDecimals={false} {...axis} />
+                            <XAxis dataKey="name" {...axis} interval="preserveStartEnd" minTickGap={t.telefon ? 1 : 5}
+                              tickFormatter={v => t.telefon ? v : `${v}-lar`} />
+                            <YAxis allowDecimals={false} hide={t.telefon} {...axis} />
                             <Tooltip cursor={cursor} content={<ChartTip labelFormatter={(l, p) => p?.[0]?.payload?.label || l} />} />
                             <Bar dataKey="male" name="O'g'il" stackId="d" fill={C.male} stroke={t.surface} strokeWidth={2}>
                               <LabelList dataKey="male" content={<SegLabel />} />
                             </Bar>
                             <Bar dataKey="female" name="Qiz" stackId="d" fill={C.female} stroke={t.surface} strokeWidth={2} radius={[5, 5, 0, 0]}>
                               <LabelList dataKey="female" content={<SegLabel />} />
-                              <LabelList dataKey="total" position="top" style={{ fontSize: t.tick, fontWeight: 800, fill: t.text }} />
+                              <LabelList dataKey="total" position="top" formatter={v => v || ''} style={{ fontSize: t.tick, fontWeight: 800, fill: t.text }} />
                             </Bar>
                           </BarChart>
                         </ResponsiveContainer>
@@ -736,6 +749,18 @@ export default function StatisticsPage() {
                       </Panel>
 
                       <Panel title="Tug'ilgan oylar" subtitle="Yil davomida tug'ilgan kunlar taqsimoti" icon="🗓️">
+                        {t.telefon ? (
+                          <ResponsiveContainer width="100%" height={170}>
+                            <BarChart data={S.months} margin={{ top: 22, right: 0, left: 0, bottom: 0 }} barCategoryGap="18%">
+                              <XAxis dataKey="name" {...axis} interval={0} tick={{ ...axis.tick, fontSize: 10.5 }} />
+                              <YAxis hide allowDecimals={false} />
+                              <Tooltip cursor={cursor} content={<ChartTip labelFormatter={(l, p) => p?.[0]?.payload?.full || l} />} />
+                              <Bar dataKey="count" name="Tug'ilganlar" fill={C.amber} radius={[5, 5, 0, 0]}>
+                                <LabelList dataKey="count" position="top" formatter={v => v || ''} style={{ fontSize: t.tick, fontWeight: 800, fill: t.text }} />
+                              </Bar>
+                            </BarChart>
+                          </ResponsiveContainer>
+                        ) : (
                         <ResponsiveContainer width="100%" height={300}>
                           <RadarChart data={S.months} outerRadius="74%">
                             <PolarGrid stroke={t.border} />
@@ -746,6 +771,7 @@ export default function StatisticsPage() {
                               dot={{ r: 4, fill: C.amber, stroke: t.surface, strokeWidth: 2 }} />
                           </RadarChart>
                         </ResponsiveContainer>
+                        )}
                         {S.topMonth?.count > 0 && (
                           <div style={{ textAlign: 'center', fontSize: fs(14), color: t.muted }}>
                             Eng ko'p: <b style={{ color: t.text }}>{S.topMonth.full}</b> — {S.topMonth.count} ta a'zo
@@ -754,13 +780,14 @@ export default function StatisticsPage() {
                       </Panel>
                     </div>
 
+                    {S.weddingData.length > 0 && <div className="faqat-telefon bolim-nomi">Nikohlar</div>}
                     {S.weddingData.length > 0 && (
                       <Panel title="To'ylar tarixi" subtitle="O'n yilliklar bo'yicha qayd etilgan nikohlar" icon="💍">
-                        <ResponsiveContainer width="100%" height={240}>
-                          <BarChart data={S.weddingData} margin={{ top: 24, right: 6, left: -14, bottom: 0 }} barCategoryGap="30%">
+                        <ResponsiveContainer width="100%" height={t.telefon ? 150 : 240}>
+                          <BarChart data={S.weddingData} margin={{ top: 24, right: t.telefon ? 0 : 6, left: t.telefon ? 0 : -14, bottom: 0 }} barCategoryGap="30%">
                             {grid}
-                            <XAxis dataKey="name" {...axis} tickFormatter={v => `${v}-lar`} />
-                            <YAxis allowDecimals={false} {...axis} />
+                            <XAxis dataKey="name" {...axis} minTickGap={t.telefon ? 1 : 5} tickFormatter={v => t.telefon ? v : `${v}-lar`} />
+                            <YAxis allowDecimals={false} hide={t.telefon} domain={t.telefon ? [0, 'dataMax'] : undefined} {...axis} />
                             <Tooltip cursor={cursor} content={<ChartTip labelFormatter={(l, p) => p?.[0]?.payload?.label || l} />} />
                             <Bar dataKey="count" name="To'ylar" fill={C.female} radius={[6, 6, 0, 0]}>
                               <LabelList dataKey="count" position="top" formatter={v => v || ''} style={{ fontSize: t.tick, fontWeight: 800, fill: t.text }} />
@@ -792,10 +819,10 @@ export default function StatisticsPage() {
                       : <EmptyState icon="📍" title="Joylar xaritada aniqlanmadi" text="Viloyat yoki shahar nomini aniqroq yozing." />}
                   </Panel>
                   <Panel title="Joylar reytingi" subtitle={`${S.places.length} ta joy · eng ko'p 10 tasi`} icon="📍">
-                    <ResponsiveContainer width="100%" height={Math.max(220, S.placeData.length * 46)}>
+                    <ResponsiveContainer width="100%" height={t.telefon ? S.placeData.length * 36 + 8 : Math.max(220, S.placeData.length * 46)}>
                       <BarChart data={S.placeData} layout="vertical" margin={{ top: 0, right: 36, left: 4, bottom: 0 }} barCategoryGap="24%">
                         <XAxis type="number" hide allowDecimals={false} />
-                        <YAxis type="category" dataKey="name" width={130} {...axis} tick={{ ...axis.tick, fill: t.text, fontWeight: 600 }} />
+                        <YAxis type="category" dataKey="name" width={t.telefon ? 98 : 130} {...axis} tick={{ ...axis.tick, fill: t.text, fontWeight: 600 }} />
                         <Tooltip cursor={cursor} content={<ChartTip />} />
                         <Bar dataKey="count" name="A'zolar" fill={C.sky} radius={[0, 6, 6, 0]}>
                           <LabelList dataKey="count" position="right" style={{ fontSize: t.tick, fontWeight: 800, fill: t.text }} />

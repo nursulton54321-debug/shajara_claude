@@ -167,7 +167,8 @@ export default function DashboardPage() {
         @media (max-width: 640px) {
           .db-hero { padding: 20px 14px !important; }
           .db-body { padding: 12px 10px; gap: 14px; }
-          .db-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+          .db-main, .db-row { grid-template-columns: minmax(0,1fr); gap: 14px; }
+          .db-kpis { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
           .db-hero h1 { font-size: calc(22px * var(--fs, 1)) !important; }
           .db-actions { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
           .db-act { padding: 12px !important; gap: 9px !important; min-width: 0; }
@@ -209,6 +210,7 @@ export default function DashboardPage() {
 
       <div className="db-body">
         {/* ── KPI ── */}
+        <div className="faqat-telefon bolim-nomi">Asosiy ko'rsatkichlar</div>
         <div className="db-kpis">
           <KpiTile icon="👥" label="Jami shaxslar" value={D.total} hint={`👨 ${D.males} · 👩 ${D.females}`} color={C.accent} onClick={() => navigate('/persons')} />
           <KpiTile icon="💚" label="Tirik" value={D.alive} hint={`🕯️ ${D.dead} nafar vafot etgan`} color={C.alive} />
@@ -218,6 +220,7 @@ export default function DashboardPage() {
         </div>
 
         {/* ── Tezkor amallar ── */}
+        <div className="faqat-telefon bolim-nomi">Tezkor amallar</div>
         <div className="db-actions">
           {actions.map(a => (
             <button key={a.to} className="db-act" onClick={() => navigate(a.to)} style={{
@@ -243,6 +246,7 @@ export default function DashboardPage() {
           <>
             {/* ── Tug'ilgan kunlar + jins ── */}
             <div className="db-main">
+              <div className="faqat-telefon bolim-nomi">Tug'ilgan kunlar</div>
               <Panel title="Yaqinlashayotgan tug'ilgan kunlar" subtitle="Keyingi 30 kun" icon="🎂"
                 right={D.upcoming.length > 0 && <span style={{ fontSize: fs(13), fontWeight: 800, padding: '5px 12px', borderRadius: 20, background: t.isDark ? '#3b2a07' : '#fef3c7', color: '#b45309' }}>{D.upcoming.length} ta</span>}
                 bodyStyle={{ padding: '8px 12px 14px' }}>
@@ -258,8 +262,8 @@ export default function DashboardPage() {
                         }}>
                           <Avatar p={p} />
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: fs(15.5), fontWeight: 800, color: t.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.full_name}</div>
-                            <div style={{ fontSize: fs(13.5), color: t.muted }}>{fmtDate(p.birth_date)} · {turns} yosh {today ? "to'ldi" : "to'ladi"}</div>
+                            <div style={{ fontSize: fs(t.telefon ? 14 : 15.5), fontWeight: 800, color: t.text, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: t.telefon ? 'normal' : 'nowrap' }}>{p.full_name}</div>
+                            <div style={{ fontSize: fs(13.5), color: t.muted }}>{fmtDate(p.birth_date)} · {turns} yosh{t.telefon ? '' : today ? " to'ldi" : " to'ladi"}</div>
                           </div>
                           <span style={{
                             padding: '6px 12px', borderRadius: 12, fontSize: fs(13.5), fontWeight: 800, whiteSpace: 'nowrap',
@@ -279,6 +283,7 @@ export default function DashboardPage() {
                 )}
               </Panel>
 
+              <div className="faqat-telefon bolim-nomi">Oila tarkibi</div>
               <Panel title="Oila tarkibi" subtitle="Erkak va ayollar ulushi" icon="👫">
                 <Donut height={190} centerLabel="shaxs" data={[
                   { name: 'Erkaklar', value: D.males, color: C.male },
@@ -291,11 +296,11 @@ export default function DashboardPage() {
             <div className="db-row">
               <Panel title="Avlodlar" subtitle="Har bir avloddagi a'zolar soni" icon="🌳"
                 right={<button onClick={() => navigate('/statistics')} style={{ border: 'none', background: 'transparent', color: C.accent, fontWeight: 800, fontSize: fs(13.5), cursor: 'pointer' }}>Batafsil →</button>}>
-                <ResponsiveContainer width="100%" height={Math.max(200, D.genData.length * 48)}>
+                <ResponsiveContainer width="100%" height={t.telefon ? D.genData.length * 36 + 28 : Math.max(200, D.genData.length * 48)}>
                   <BarChart data={D.genData} layout="vertical" margin={{ top: 0, right: 36, left: 0, bottom: 0 }} barCategoryGap="24%">
                     <CartesianGrid strokeDasharray="3 3" stroke={t.grid} horizontal={false} />
                     <XAxis type="number" allowDecimals={false} {...axis} />
-                    <YAxis type="category" dataKey="name" width={80} {...axis} tick={{ ...axis.tick, fill: t.text, fontWeight: 700 }} />
+                    <YAxis type="category" dataKey="name" width={t.telefon ? 58 : 80} {...axis} tick={{ ...axis.tick, fill: t.text, fontWeight: 700 }} />
                     <Tooltip cursor={{ fill: t.isDark ? 'rgba(255,255,255,0.05)' : 'rgba(99,102,241,0.06)' }} content={<ChartTip />} />
                     <Bar dataKey="male" name="Erkak" stackId="g" fill={C.male} stroke={t.surface} strokeWidth={2} />
                     <Bar dataKey="female" name="Ayol" stackId="g" fill={C.female} stroke={t.surface} strokeWidth={2} radius={[0, 6, 6, 0]}>
@@ -305,6 +310,7 @@ export default function DashboardPage() {
                 </ResponsiveContainer>
               </Panel>
 
+              <div className="faqat-telefon bolim-nomi">Ma'lumotlar holati</div>
               <Panel title="Ma'lumotlar to'liqligi" subtitle="Qaysi ma'lumotlarni to'ldirish kerakligini ko'rsatadi" icon="✅"
                 right={<span style={{ fontSize: fs(22), fontWeight: 900, color: D.overall >= 75 ? C.alive : D.overall >= 40 ? C.amber : '#ef4444' }}>{D.overall}%</span>}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -323,8 +329,8 @@ export default function DashboardPage() {
                       </div>
                     )
                   })}
-                  <div style={{ fontSize: fs(13), color: t.muted, lineHeight: 1.5 }}>
-                    🟢 75%+ yaxshi · 🟡 40–74% o'rtacha · 🔴 40% dan kam — to'ldirish tavsiya etiladi
+                  <div style={{ fontSize: fs(t.telefon ? 11.5 : 13), color: t.muted, lineHeight: 1.5, display: 'flex', flexWrap: 'wrap', gap: '2px 10px' }}>
+                    <span>🟢 75%+ yaxshi</span><span>🟡 40–74% o'rtacha</span><span>🔴 40% dan kam — to'ldiring</span>
                   </div>
                 </div>
               </Panel>
@@ -343,7 +349,7 @@ export default function DashboardPage() {
                     }}>
                       <Avatar p={p} size={44} />
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: fs(15), fontWeight: 800, color: t.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.full_name}</div>
+                        <div style={{ fontSize: fs(t.telefon ? 14 : 15), fontWeight: 800, color: t.text, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: t.telefon ? 'normal' : 'nowrap' }}>{p.full_name}</div>
                         <div style={{ fontSize: fs(13), color: t.muted }}>
                           {p.birth_date ? `${p.birth_date.slice(0, 4)}-yil` : "Sana yo'q"}
                           {yoshi && ` · ${yoshi}`}{isDead(p) && ' · 🕯️'}
