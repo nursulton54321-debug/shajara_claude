@@ -83,12 +83,6 @@ def health_check(request):
     try:
         if not yangila:
             raise _Kesh()
-        from apps.bot import scheduler as sch
-        ishlayapti = bool(sch._scheduler and sch._scheduler.running)
-        eslatma['jadval'] = 'ishlayapti' if ishlayapti else 'yo\'q'
-        if ishlayapti:
-            ish = sch._scheduler.get_job('kunlik_eslatma')
-            eslatma['keyingi'] = ish.next_run_time.isoformat() if ish and ish.next_run_time else None
         from apps.bot.models import EslatmaYurishi
         oxirgi = EslatmaYurishi.objects.first()
         if oxirgi:
@@ -97,14 +91,25 @@ def health_check(request):
             eslatma['oxirgi_push'] = oxirgi.push_yuborilgan
         from apps.persons.models import PushSubscription
         eslatma['push_obuna'] = PushSubscription.objects.count()
+        eslatma.pop('baza', None)
         _KESH['eslatma'] = eslatma
         _KESH['vaqt'] = _time.time()
     except _Kesh:
         pass
     except Exception as e:
-        eslatma['jadval'] = f'xato: {str(e)[:60]}'
+        eslatma['baza'] = f'xato: {str(e)[:60]}'
         _KESH['eslatma'] = eslatma
         _KESH['vaqt'] = _time.time()
+
+    # Jadval holati keshlanmaydi (u xotirada). Shu chaqiruvning o'zi
+    # to'xtab qolgan jadvalni turtadi va ketmagan eslatmani yuboradi.
+    try:
+        from apps.bot.scheduler import nazorat
+        holat, keyingi = nazorat()
+        eslatma['jadval'] = holat
+        eslatma['keyingi'] = keyingi.isoformat() if keyingi else None
+    except Exception as e:
+        eslatma['jadval'] = f'xato: {str(e)[:60]}'
 
     # Sozlama ogohlantirishlari: muhit o'zgaruvchisi tushib qolsa sayt
     # ishlayveradi, lekin buni bilmay qolmaslik kerak.

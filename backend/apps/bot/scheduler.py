@@ -23,9 +23,16 @@ Nima o'zgardi va nega:
     vaqt uchun qayta ishlamaydi. Shuning uchun ko'tarilishda
     tekshiramiz: bugun 08:00 o'tgan va yozuv yo'q bo'lsa — darhol
     yuboriladi.
+
+  - Jadvalning o'ziga ham ishonib qolmaymiz. Prodda jarayon tirik,
+    scheduler "ishlayapti" deb turgan holda keyingi yurish vaqti
+    o'tib ketgani kuzatilgan. Shuning uchun monitoring so'rovi
+    (`/api/health/`) har safar `nazorat()` ni chaqiradi.
 """
 import logging
 import threading
+import time
+from datetime import timedelta
 
 from django.conf import settings
 
@@ -35,6 +42,16 @@ logger = logging.getLogger(__name__)
 
 _scheduler = None
 _lock = threading.Lock()
+
+# Yurish vaqti shuncha o'tib ketsa, jadval to'xtagan hisoblanadi
+KECHIKISH = timedelta(minutes=10)
+# Yuborish yiqilsa, qayta urinish oralig'i (soniya)
+QAYTA_URINISH = 900
+
+# Bugungi yurish bazada borligi aniqlangan sana va oxirgi urinish vaqti:
+# monitoring tez-tez chaqiradi, har safar bazaga borilmasin.
+_nazorat = {'sana': None, 'urinish': None}
+_nazorat_lock = threading.Lock()
 
 
 def _ishla():
@@ -59,6 +76,7 @@ def _otgan_kunni_qoplash():
             if (hozir.hour, hozir.minute) < (SOAT, DAQIQA):
                 return                      # vaqti hali kelmagan
             if bugun_yuborilganmi():
+                _nazorat['sana'] = hozir.date()
                 return
             logger.info("[Scheduler] %s uchun eslatma yuborilmagan — hozir yuboriladi",
                         hozir.date())
@@ -67,6 +85,43 @@ def _otgan_kunni_qoplash():
             logger.error("[Scheduler] qoplash xatosi: %s", e, exc_info=True)
 
     threading.Thread(target=ish, daemon=True, name='eslatma-qoplash').start()
+
+
+def nazorat():
+    """
+    Monitoring so'rovidan chaqiriladi: jadval to'xtagan bo'lsa turtadi,
+    bugungi eslatma ketmagan bo'lsa yuboradi.
+
+    Takror yuborilmaydi: `EslatmaYurishi.sana` unique.
+
+    @returns (holat, keyingi_yurish_vaqti)
+    """
+    from django.utils import timezone
+
+    sch = _scheduler
+    if sch is None:
+        return "yo'q", None
+
+    hozir = timezone.localtime()
+    ish = sch.get_job('kunlik_eslatma')
+    keyingi = ish.next_run_time if ish else None
+    holat = 'ishlayapti'
+    if not sch.running or keyingi is None or keyingi < hozir - KECHIKISH:
+        holat = "to'xtagan"
+        logger.error("[Scheduler] jadval to'xtagan: keyingi yurish %s", keyingi)
+        if sch.running:
+            sch.wakeup()
+
+    if (hozir.hour, hozir.minute) >= (SOAT, DAQIQA):
+        with _nazorat_lock:
+            oxirgi = _nazorat['urinish']
+            kerak = (_nazorat['sana'] != hozir.date()
+                     and (oxirgi is None or time.monotonic() - oxirgi > QAYTA_URINISH))
+            if kerak:
+                _nazorat['urinish'] = time.monotonic()
+        if kerak:
+            _otgan_kunni_qoplash()
+    return holat, keyingi
 
 
 def start_scheduler(bot=None, qoplash=True):

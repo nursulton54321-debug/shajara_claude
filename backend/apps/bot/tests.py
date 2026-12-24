@@ -895,6 +895,89 @@ class EslatmaVaqtiTests(TestCase):
             sch._scheduler = None
 
 
+class JadvalNazoratiTests(TestCase):
+    """Jadval to'xtab qolsa ham monitoring so'rovi eslatmani yetkazsin."""
+
+    def setUp(self):
+        import apps.bot.scheduler as sch
+        self.sch = sch
+        sch._scheduler = None
+        self.s = sch.start_scheduler(qoplash=False)
+        self._tozala()
+        self.addCleanup(self._tugat)
+
+    def _tozala(self):
+        self.sch._nazorat.update(sana=None, urinish=None)
+
+    def _tugat(self):
+        self.s.shutdown(wait=False)
+        self.sch._scheduler = None
+        self._tozala()
+
+    def _soat(self, soat, kun=16):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        return patch('django.utils.timezone.localtime', return_value=datetime(
+            2026, 6, kun, soat, 0, tzinfo=ZoneInfo('Asia/Tashkent')))
+
+    def test_sakkizdan_keyin_bir_marta_tekshiriladi(self):
+        with patch.object(self.sch, '_otgan_kunni_qoplash') as q:
+            with self._soat(7):
+                self.sch.nazorat()
+            q.assert_not_called()
+            with self._soat(9):
+                self.sch.nazorat()
+                self.sch.nazorat()
+            q.assert_called_once()
+
+    def test_yiqilsa_keyinroq_qayta_urinadi(self):
+        with patch.object(self.sch, '_otgan_kunni_qoplash') as q, self._soat(9):
+            self.sch.nazorat()
+            self.sch._nazorat['urinish'] -= self.sch.QAYTA_URINISH + 1
+            self.sch.nazorat()
+        self.assertEqual(q.call_count, 2)
+
+    def test_yuborilgan_kunda_bazaga_borilmaydi_ertasiga_boriladi(self):
+        with patch.object(self.sch, '_otgan_kunni_qoplash') as q:
+            self.sch._nazorat['sana'] = date(2026, 6, 16)
+            with self._soat(9):
+                self.sch.nazorat()
+            q.assert_not_called()
+            with self._soat(9, kun=17):
+                self.sch.nazorat()
+            q.assert_called_once()
+
+    def test_qoplash_yuboradi_va_yuborilganini_eslab_qoladi(self):
+        class Darhol:
+            def __init__(self, target, **k): self.start = target
+        with patch.object(self.sch.threading, 'Thread', Darhol), self._soat(9), \
+             patch.object(self.sch, '_ishla') as ishla, \
+             patch.object(self.sch, 'bugun_yuborilganmi', side_effect=[False, True]):
+            self.sch._otgan_kunni_qoplash()
+            ishla.assert_called_once()
+            self.sch._otgan_kunni_qoplash()
+            ishla.assert_called_once()
+        self.assertEqual(self.sch._nazorat['sana'], date(2026, 6, 16))
+
+    def test_otib_ketgan_jadval_korinadi_va_turtiladi(self):
+        from datetime import timedelta
+        from types import SimpleNamespace
+        from django.utils import timezone
+        eski = SimpleNamespace(next_run_time=timezone.now() - timedelta(days=1))
+        with patch.object(self.s, 'get_job', return_value=eski), \
+             patch.object(self.s, 'wakeup') as w, \
+             patch.object(self.sch, '_otgan_kunni_qoplash'):
+            javob = self.client.get('/api/health/').json()
+        self.assertEqual(javob['eslatma']['jadval'], "to'xtagan")
+        w.assert_called_once()
+
+    def test_soglom_jadval(self):
+        with patch.object(self.sch, '_otgan_kunni_qoplash'):
+            javob = self.client.get('/api/health/').json()
+        self.assertEqual(javob['eslatma']['jadval'], 'ishlayapti')
+        self.assertTrue(javob['eslatma']['keyingi'])
+
+
 class WebhookSirliKalitTests(TestCase):
     """
     Webhook faqat Telegramdan kelgan so'rovni qabul qilsin.
