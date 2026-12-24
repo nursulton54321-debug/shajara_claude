@@ -904,6 +904,11 @@ class JadvalNazoratiTests(TestCase):
         sch._scheduler = None
         self.s = sch.start_scheduler(qoplash=False)
         self._tozala()
+        # Health so'rovi PostgreSQL'da haqiqiy fon zahirasini boshlaydi: uning
+        # yozuvi test tranzaksiyasidan tashqarida qolib, boshqa testni yiqitadi
+        zahira = patch('apps.persons.backup.maybe_auto_backup')
+        zahira.start()
+        self.addCleanup(zahira.stop)
         self.addCleanup(self._tugat)
 
     def _tozala(self):
