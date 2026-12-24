@@ -436,3 +436,13 @@ for (const eni of [320, 360, 412]) {
     await expect(page.getByText("Barcha bo'limlar")).toBeHidden()
   })
 }
+
+test("Sayt boshqa sahifa ichida (iframe) ko'rinmaydi", async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#root')).not.toBeEmpty()
+  await page.evaluate(() => {
+    document.body.innerHTML = '<iframe id="tuzoq" src="/" width="600" height="600"></iframe>'
+  })
+  const ichki = page.frameLocator('#tuzoq').locator('html')
+  await expect(ichki).toHaveCSS('display', 'none')
+})

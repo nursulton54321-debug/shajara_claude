@@ -23,6 +23,7 @@ menyusi va kunlik xabar — hammasi shu mantiqdan oziqlanadi.
 """
 import asyncio
 import logging
+from datetime import timedelta
 
 from django.conf import settings
 from django.utils import timezone
@@ -31,6 +32,9 @@ logger = logging.getLogger(__name__)
 
 # Soat necha da yuboriladi (Asia/Tashkent — settings.TIME_ZONE)
 SOAT, DAQIQA = 8, 0
+
+# Yurish shuncha vaqtda tugamasa, server o'rtada o'chgan deb hisoblanadi
+YARIM_QOLGAN = timedelta(minutes=10)
 
 
 def _soni(items) -> int:
@@ -122,6 +126,10 @@ def kunlik_eslatma_yubor(bugun=None, majburan=False):
     unique, shuning uchun server bir necha marta qayta ishga
     tushsa ham xabar takrorlanmaydi.
 
+    Istisno: server yuborish o'rtasida o'chgan bo'lsa (`tugagan=False`),
+    yurish boshidan bajariladi. Kimgadir ikkinchi nusxa borishi mumkin,
+    lekin bu eslatmaning umuman yo'qolishidan yaxshi.
+
     @param majburan  yozuvga qaramay yuborish (qo'lda sinash uchun)
     @returns yurish haqida dict, yoki None (bugun allaqachon yuborilgan)
     """
@@ -131,6 +139,14 @@ def kunlik_eslatma_yubor(bugun=None, majburan=False):
 
     if not majburan:
         yurish, yangi = EslatmaYurishi.objects.get_or_create(sana=bugun)
+        if not yangi:
+            # Shartli UPDATE: bir vaqtda ikki jarayon urinsa, bittasi oladi
+            hozir = timezone.now()
+            yangi = EslatmaYurishi.objects.filter(
+                pk=yurish.pk, tugagan=False, vaqt__lt=hozir - YARIM_QOLGAN,
+            ).update(vaqt=hozir) == 1
+            if yangi:
+                logger.warning("[Eslatma] %s — yarmida uzilgan, qayta yuboriladi", bugun)
         if not yangi:
             logger.info("[Eslatma] %s — allaqachon yuborilgan, o'tkazib yuborildi", bugun)
             return None
@@ -149,7 +165,8 @@ def kunlik_eslatma_yubor(bugun=None, majburan=False):
     yurish.yuborilgan   = yuborilgan
     yurish.xatolar      = xatolar
     yurish.push_yuborilgan = _push_yubor(bugun)
-    yurish.save(update_fields=['eslatma_soni', 'yuborilgan', 'xatolar', 'push_yuborilgan'])
+    yurish.tugagan = True
+    yurish.save(update_fields=['eslatma_soni', 'yuborilgan', 'xatolar', 'push_yuborilgan', 'tugagan'])
     return {'sana': bugun, 'eslatma_soni': soni,
             'yuborilgan': yuborilgan, 'xatolar': xatolar,
             'push': yurish.push_yuborilgan}
@@ -158,4 +175,4 @@ def kunlik_eslatma_yubor(bugun=None, majburan=False):
 def bugun_yuborilganmi(bugun=None) -> bool:
     from apps.bot.models import EslatmaYurishi
     bugun = bugun or timezone.localdate()
-    return EslatmaYurishi.objects.filter(sana=bugun).exists()
+    return EslatmaYurishi.objects.filter(sana=bugun, tugagan=True).exists()

@@ -167,6 +167,9 @@ class EslatmaYurishi(models.Model):
     xatolar      = models.IntegerField(default=0, verbose_name='Yuborilmagan')
     push_yuborilgan = models.IntegerField(default=0, verbose_name='Yuborilgan push')
     vaqt         = models.DateTimeField(auto_now_add=True, verbose_name='Yuborilgan vaqt')
+    # Yozuv yuborishdan OLDIN yaratiladi (takrorni to'sish uchun). Server shu
+    # orada o'chsa, tugagan=False qoladi va yurish qayta bajariladi.
+    tugagan      = models.BooleanField(default=False, verbose_name='Oxirigacha bajarilgan')
 
     class Meta:
         ordering = ['-sana']

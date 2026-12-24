@@ -89,6 +89,7 @@ def health_check(request):
             eslatma['oxirgi_sana'] = oxirgi.sana.isoformat()
             eslatma['oxirgi_xabar'] = oxirgi.yuborilgan
             eslatma['oxirgi_push'] = oxirgi.push_yuborilgan
+            eslatma['oxirgi_tugagan'] = oxirgi.tugagan
         from apps.persons.models import PushSubscription
         eslatma['push_obuna'] = PushSubscription.objects.count()
         eslatma.pop('baza', None)

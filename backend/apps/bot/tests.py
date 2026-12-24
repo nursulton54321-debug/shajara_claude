@@ -117,7 +117,10 @@ class EslatmaYurishiTests(TestCase):
 
         bugun = timezone.localdate()
         self.assertFalse(bugun_yuborilganmi(bugun))
-        EslatmaYurishi.objects.create(sana=bugun)
+        yurish = EslatmaYurishi.objects.create(sana=bugun)
+        self.assertFalse(bugun_yuborilganmi(bugun), 'yarmida qolgan yurish yuborilgan emas')
+        yurish.tugagan = True
+        yurish.save()
         self.assertTrue(bugun_yuborilganmi(bugun))
         self.assertFalse(bugun_yuborilganmi(bugun + timedelta(days=1)))
 
@@ -1291,6 +1294,26 @@ class KunlikPushTests(TestCase):
             self.assertEqual(_push_yubor(self.bugun), 1)
         self.assertEqual(set(self.Sub.objects.values_list('user__username', flat=True)),
                          {'bir', 'uzilgan'})
+
+    def test_yarmida_uzilgan_yurish_qayta_yuboriladi(self):
+        from apps.bot.eslatma import kunlik_eslatma_yubor
+        from apps.bot.models import EslatmaYurishi
+        yurish = EslatmaYurishi.objects.create(sana=self.bugun)
+        with patch('apps.bot.eslatma._yubor', new=AsyncMock(return_value=(1, 2, 0))) as y, \
+             patch('pywebpush.webpush'):
+            # Hozirgina boshlangan — boshqa jarayon yuborayotgan bo'lishi mumkin
+            self.assertIsNone(kunlik_eslatma_yubor(bugun=self.bugun))
+            y.assert_not_called()
+            EslatmaYurishi.objects.filter(pk=yurish.pk).update(
+                vaqt=timezone.now() - timedelta(minutes=11))
+            self.assertEqual(kunlik_eslatma_yubor(bugun=self.bugun)['yuborilgan'], 2)
+            # Tugagan yurish eskirsa ham takrorlanmaydi
+            EslatmaYurishi.objects.filter(pk=yurish.pk).update(
+                vaqt=timezone.now() - timedelta(minutes=11))
+            self.assertIsNone(kunlik_eslatma_yubor(bugun=self.bugun))
+            y.assert_called_once()
+        yurish.refresh_from_db()
+        self.assertTrue(yurish.tugagan)
 
     def test_push_yiqilsa_telegram_yurishi_saqlanadi(self):
         from apps.bot.eslatma import kunlik_eslatma_yubor
