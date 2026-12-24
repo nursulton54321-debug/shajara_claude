@@ -4,7 +4,7 @@ Ishga tushirish: python manage.py test apps.persons.tests
 """
 import io
 import datetime
-from django.test import TestCase, TransactionTestCase
+from django.test import TestCase, TransactionTestCase, override_settings
 from unittest.mock import patch, MagicMock
 
 
@@ -1759,3 +1759,105 @@ class SanaOlibTashlansaTests(TestCase):
         self._patch(death_date='2021-01-01', deceased=True)
         qoldiq.refresh_from_db()
         self.assertEqual((qoldiq.is_active, str(qoldiq.date)), (True, '2021-01-01'))
+
+
+@override_settings(IMAGEKIT_PRIVATE_KEY='maxfiy', IMAGEKIT_PUBLIC_KEY='ochiq',
+                   IMAGEKIT_URL_ENDPOINT='https://ik.example/x')
+class ImageKitYuklashTests(TestCase):
+    """
+    Rasm haqiqiy HTTP orqali (requests + urllib3) mahalliy serverga ketadi.
+
+    `requests.post` ni butunlay almashtirsak, kutubxona yangilanganda
+    multipart yoki autentifikatsiya buzilganini test sezmasdi.
+    """
+
+    def setUp(self):
+        import io, threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        import requests
+        from PIL import Image
+        from apps.persons.models import Person
+
+        self.kelgan = kelgan = []
+
+        class Qabul(BaseHTTPRequestHandler):
+            def do_POST(self):
+                tana = self.rfile.read(int(self.headers['Content-Length']))
+                kelgan.append((dict(self.headers), tana))
+                javob = b'{"url": "https://ik.example/x/yangi.jpg"}'
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(javob)))
+                self.end_headers()
+                self.wfile.write(javob)
+
+            def log_message(self, *a):
+                pass
+
+        server = HTTPServer(('127.0.0.1', 0), Qabul)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+
+        asl = requests.post
+        manzil = f'http://127.0.0.1:{server.server_port}/'
+
+        def mahalliy(url, **q):
+            self.assertEqual(url, 'https://upload.imagekit.io/api/v1/files/upload')
+            return asl(manzil, **q)
+        p = patch('requests.post', side_effect=mahalliy)
+        p.start()
+        self.addCleanup(p.stop)
+
+        buf = io.BytesIO()
+        Image.new('RGB', (1600, 1200), 'red').save(buf, 'PNG')
+        self.rasm = buf.getvalue()
+        self.person = Person.objects.create(first_name='Rasm', last_name='Sinov', gender='male')
+
+    def _tekshir(self):
+        import base64, io
+        from PIL import Image
+        self.assertEqual(len(self.kelgan), 1)
+        sarlavha, tana = self.kelgan[0]
+        self.assertEqual(sarlavha['Authorization'],
+                         'Basic ' + base64.b64encode(b'maxfiy:').decode())
+        self.assertIn('multipart/form-data', sarlavha['Content-Type'])
+        self.assertIn(b'/shajara/photos/', tana)
+        self.assertIn(f'person_{self.person.pk}.jpg'.encode(), tana)
+        with Image.open(io.BytesIO(tana[tana.index(b'\xff\xd8\xff'):])) as img:
+            img.load()
+            self.assertEqual((img.format, img.size), ('JPEG', (800, 600)))
+        self.person.refresh_from_db()
+        self.assertEqual(self.person.photo_url, 'https://ik.example/x/yangi.jpg')
+
+    def test_saytdan_yuklash(self):
+        import io
+        from unittest.mock import MagicMock
+        from apps.persons.models import Person
+        from apps.persons.views_pkg.persons import _imagekit_upload_now
+        soxta = MagicMock(pk=self.person.pk)
+        soxta.photo.open.return_value = io.BytesIO(self.rasm)
+        haqiqiy = Person.objects.filter
+
+        def filtr(*a, **q):
+            natija = haqiqiy(*a, **q)
+            natija.first = lambda: soxta
+            return natija
+        with patch('django.db.close_old_connections'), \
+             patch.object(Person.objects, 'filter', side_effect=filtr):
+            _imagekit_upload_now(self.person.pk)
+        self._tekshir()
+
+    def test_botdan_yuklash(self):
+        from unittest.mock import AsyncMock
+        from asgiref.sync import async_to_sync
+        from apps.persons.models import Person
+        from apps.bot.photo_utils import upload_tg_photo_to_imagekit
+
+        async def yukla(buf):
+            buf.write(self.rasm)
+        bot = AsyncMock()
+        bot.get_file.return_value.download_to_memory = yukla
+        url = async_to_sync(upload_tg_photo_to_imagekit)(bot, 'fayl', self.person.pk)
+        Person.objects.filter(pk=self.person.pk).update(photo_url=url)
+        self._tekshir()
