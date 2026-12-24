@@ -1,3 +1,4 @@
+import { yangilanishniKuzat } from './utils/yangilanish'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -11,6 +12,7 @@ import useDesignStore from './store/designStore'
 useDesignStore.getState().init()
 
 // ── 6.3 PWA: Service Worker ro'yxatga olish ──────────────────
+yangilanishniKuzat()
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {})

@@ -5,6 +5,7 @@ import AncestryCanvas from './AncestryCanvas'
 import useThemeStore from '../store/themeStore'
 import api from '../api/axios'
 import { FAMILY_TITLE } from '../utils/family'
+import { yangiVersiyagaOt } from '../utils/yangilanish'
 import { portretlarniYangila } from '../utils/pinPortretlar'
 
 const KEY_EXP  = 'pin_expires_at'
@@ -162,6 +163,13 @@ export default function PinGate({ children }) {
     const id = setTimeout(() => { portretlarniYangila().catch(() => {}) }, 12_000)
     return () => clearTimeout(id)
   }, [unlocked, publicPage])
+
+  // Yangi versiya faqat PIN hali yozilmagan paytda qo'yiladi
+  const bosh = pin.every(v => !v) && holat !== 'tekshir' && holat !== 'togri'
+  useEffect(() => {
+    if (unlocked || publicPage || !bosh) return
+    return yangiVersiyagaOt()
+  }, [unlocked, publicPage, bosh])
 
   if (unlocked || publicPage) return children
 

@@ -540,6 +540,42 @@ test("PIN o'zi tekshiriladi va natijasi aytiladi", async ({ page }) => {
   expect(yuborilgan).toEqual(['1234', '5678', '5678'])
 })
 
+test("Yangi versiya PIN sahifasida o'zi qo'yiladi, ish paytida xalaqit bermaydi", async ({ page }) => {
+  const swTayyor = () => page.waitForFunction(() => !!navigator.serviceWorker.controller)
+  const yangilandi = () => page.evaluate(() => {
+    window.__eski = true
+    navigator.serviceWorker.dispatchEvent(new Event('controllerchange'))
+  })
+  await page.goto('/')
+  await swTayyor()
+  await page.reload()
+  await swTayyor()
+
+  // Raqam yozilayotganda qayta yuklanmaydi, o'chirilgach yuklanadi
+  await page.getByLabel('1-raqam').click()
+  await page.keyboard.type('1')
+  await yangilandi()
+  await page.waitForTimeout(700)
+  expect(await page.evaluate(() => window.__eski)).toBe(true)
+  await page.keyboard.press('Backspace')
+  await page.keyboard.press('Backspace')
+  await page.waitForFunction(() => !window.__eski)
+
+  // Sayt ochiq: forma yo'qolmasin
+  const s = await kirish()
+  await page.evaluate(s => {
+    localStorage.setItem('refresh', s.refresh)
+    localStorage.setItem('auth', JSON.stringify({ state: { user: s.user, token: s.access }, version: 0 }))
+    localStorage.setItem('onboarding_done', '1')
+    sessionStorage.setItem('pin_expires_at', String(Date.now() + 36e5))
+  }, s)
+  await page.goto('/persons/add')
+  await swTayyor()
+  await yangilandi()
+  await page.waitForTimeout(700)
+  expect(await page.evaluate(() => window.__eski)).toBe(true)
+})
+
 test("Sayt boshqa sahifa ichida (iframe) ko'rinmaydi", async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('#root')).not.toBeEmpty()
