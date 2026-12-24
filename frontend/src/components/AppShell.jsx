@@ -11,6 +11,7 @@ import { useBreakpoints } from '../hooks/useMediaQuery'
 import GlobalSearch, { useGlobalSearchTrigger } from './GlobalSearch'
 import AuthModal from './AuthModal'
 import { clearPinSession } from './PinGate'
+import { portretlarniTozala } from '../utils/pinPortretlar'
 import { FAMILY_TITLE } from '../utils/family'
 
 const BOT_URL = 'https://t.me/mening_shajarambot'
@@ -325,7 +326,7 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
 
               {user && (
                 <FootBtn id="logout" icon="🚪" label="Akkauntdan chiqish"
-                  onClick={() => { logout(); navigate('/') }} />
+                  onClick={() => { logout(); portretlarniTozala(); navigate('/') }} />
               )}
 
               <FootBtn id="bot" icon="✈️" label="Telegram bot" color="#229ED9" href={BOT_URL} />
@@ -450,7 +451,7 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
                   fontFamily: 'inherit',
                 }}>{isDark ? "☀️ Yorug'" : '🌙 Tungi'}</button>
                 {user
-                  ? <button onClick={() => { setFabOpen(false); logout(); navigate('/') }} style={{
+                  ? <button onClick={() => { setFabOpen(false); logout(); portretlarniTozala(); navigate('/') }} style={{
                     flex: '1 1 120px', padding: '11px', borderRadius: 12, border: 'none',
                     background: '#64748b', color: '#fff', fontSize: fz(13), fontWeight: 700,
                     cursor: 'pointer', fontFamily: 'inherit',

@@ -21,8 +21,11 @@ const SHOVQIN = [
 ]
 const shovqinmi = (s) => SHOVQIN.some(n => s.includes(n))
 
-/** Kirish — UI formasi emas, API orqali. */
-async function kirish() {
+/** Kirish — UI formasi emas, API orqali. Bir marta: login urinishlari cheklangan. */
+let kirilgan
+const kirish = () => (kirilgan ??= yangiKirish())
+
+async function yangiKirish() {
   if (!PASS) throw new Error('E2E_PASS berilmagan')
   const ctx = await apiRequest.newContext()
   const res = await ctx.post(`${API}/api/auth/login/`, {
@@ -436,6 +439,106 @@ for (const eni of [320, 360, 412]) {
     await expect(page.getByText("Barcha bo'limlar")).toBeHidden()
   })
 }
+
+// ── PIN foni: portretlar faqat avval kirilgan qurilmada ─────────
+// PIN sahifasi parolsiz ochiladi — begona odam rasm ko'rmasligi shart.
+test("PIN fonida portret faqat kirilgan qurilmada, chiqilsa o'chadi", async ({ page }) => {
+  const xatolar = []
+  page.on('pageerror', e => xatolar.push(String(e)))
+  const mediaSorovlari = []
+  page.on('request', r => { if (/photo|media/.test(r.url())) mediaSorovlari.push(r.url()) })
+  const fon = page.locator('canvas[data-portret]')
+
+  // Begona qurilma
+  await page.goto('/')
+  await expect(fon).toHaveAttribute('data-portret', '0')
+  expect(mediaSorovlari).toEqual([])
+
+  // Avval kirilgan qurilma
+  await page.evaluate(() => {
+    const c = document.createElement('canvas')
+    c.width = c.height = 48
+    const x = c.getContext('2d')
+    x.fillStyle = '#c96'
+    x.fillRect(0, 0, 48, 48)
+    const rasm = c.toDataURL('image/jpeg')
+    localStorage.setItem('pin_portretlar', JSON.stringify({ vaqt: Date.now(),
+      rasmlar: [{ jins: 'male', rasm }, { jins: 'female', rasm }, { jins: 'male', rasm: 'data:image/jpeg;base64,buzuq' }] }))
+  })
+  await page.reload()
+  await expect(fon).toHaveAttribute('data-portret', '2')
+  await page.waitForTimeout(1500)
+
+  // Akkauntdan chiqish nusxalarni o'chiradi
+  const s = await kirish()
+  await page.evaluate(s => {
+    localStorage.setItem('refresh', s.refresh)
+    localStorage.setItem('auth', JSON.stringify({ state: { user: s.user, token: s.access }, version: 0 }))
+    localStorage.setItem('onboarding_done', '1')
+    sessionStorage.setItem('pin_expires_at', String(Date.now() + 36e5))
+  }, s)
+  await page.goto('/dashboard')
+  await page.getByText('Akkauntdan chiqish').first().click()
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('pin_portretlar'))).toBeNull()
+  expect(xatolar).toEqual([])
+})
+
+test("PIN bilan kirilgach portretlar kichik nusxada saqlanadi", async ({ browser, baseURL }) => {
+  // Service worker orqali ketgan so'rovni page.route ushlay olmaydi
+  const ctx = await browser.newContext({ baseURL, serviceWorkers: 'block' })
+  const page = await ctx.newPage()
+  const s = await kirish()
+  await page.addInitScript(s => {
+    localStorage.setItem('refresh', s.refresh)
+    localStorage.setItem('auth', JSON.stringify({ state: { user: s.user, token: s.access }, version: 0 }))
+    localStorage.setItem('onboarding_done', '1')
+    sessionStorage.setItem('pin_expires_at', String(Date.now() + 36e5))
+  }, s)
+  await page.route(/\/api\/persons\/\?.*page_size=5000/, r => r.fulfill({ json: [
+    { id: 1, gender: 'male', photo_url: 'https://rasm.test/a.png' },
+    { id: 2, gender: 'female', photo_url: 'https://rasm.test/b.png' },
+    { id: 3, gender: 'male', photo_url: '' },
+  ] }))
+  await page.route('https://rasm.test/**', r => r.fulfill({
+    contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body: kattaPng(300) }))
+  await page.goto('/dashboard')
+  const oqi = () => page.evaluate(() => JSON.parse(localStorage.getItem('pin_portretlar'))?.rasmlar)
+  await expect.poll(async () => (await oqi())?.map(r => r.jins), { timeout: 25000 }).toEqual(['male', 'female'])
+  for (const r of await oqi()) expect(r.rasm.length).toBeLessThan(8000)
+  await ctx.close()
+})
+
+test("PIN o'zi tekshiriladi va natijasi aytiladi", async ({ page }) => {
+  let javob = 400
+  const yuborilgan = []
+  await page.route('**/api/auth/verify-pin/', async r => {
+    yuborilgan.push(r.request().postDataJSON().pin)
+    await r.fulfill({ status: javob, json: javob === 200 ? { ok: true } : { ok: false } })
+  })
+  await page.goto('/')
+  const holat = page.getByRole('status')
+  const qiymat = () => page.locator('.pg-doira input').evaluateAll(e => e.map(x => x.value).join(''))
+
+  await page.getByLabel('1-raqam').click()
+  await page.keyboard.type('123')
+  expect(yuborilgan).toEqual([])
+  await page.keyboard.type('4')
+  await expect(holat).toContainText("noto'g'ri")
+  await expect.poll(qiymat).toBe('')
+  await expect(page.getByLabel('1-raqam')).toBeFocused()
+
+  // Server xatosi "PIN noto'g'ri" deb aytilmasin
+  javob = 503
+  await page.keyboard.type('5678')
+  await expect(holat).toContainText('Server javob bermadi')
+  expect(await qiymat()).toBe('5678')
+
+  javob = 200
+  await page.getByRole('button', { name: 'Qayta tekshirish' }).click()
+  await expect(holat).toContainText("PIN to'g'ri")
+  await expect(page).toHaveURL(/\/tree/)
+  expect(yuborilgan).toEqual(['1234', '5678', '5678'])
+})
 
 test("Sayt boshqa sahifa ichida (iframe) ko'rinmaydi", async ({ page }) => {
   await page.goto('/')

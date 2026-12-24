@@ -5,6 +5,7 @@ import AncestryCanvas from './AncestryCanvas'
 import useThemeStore from '../store/themeStore'
 import api from '../api/axios'
 import { FAMILY_TITLE } from '../utils/family'
+import { portretlarniYangila } from '../utils/pinPortretlar'
 
 const KEY_EXP  = 'pin_expires_at'
 const PIN_TTL  = 5 * 60 * 1000
@@ -75,8 +76,10 @@ export default function PinGate({ children }) {
   const publicPage = isPublicPath(useLocation().pathname)
   const [unlocked, setUnlocked] = useState(isValid)
   const [pin, setPin]     = useState(['', '', '', ''])
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+  // bosh → tekshir → togri | xato | uzildi (server javob bermadi, PIN haqida gap yo'q)
+  const [holat, setHolat] = useState('bosh')
+  const [xabar, setXabar] = useState('')
+  const [fokus, setFokus] = useState(-1)
   const [shake, setShake]     = useState(false)
   const [success, setSuccess] = useState(false)
   const inputs   = useRef([])
@@ -89,7 +92,8 @@ export default function PinGate({ children }) {
     sessionStorage.removeItem(KEY_EXP)
     setUnlocked(false)
     setPin(['', '', '', ''])
-    setError('')
+    setHolat('bosh')
+    setXabar('')
     setSuccess(false)   // ← BUG FIX: success state ni ham tozalash
     setShake(false)
   }, [])
@@ -152,28 +156,47 @@ export default function PinGate({ children }) {
     }
   }, [unlocked, resetToLocked])
 
+  // Fon portretlari: sahifa yuklanib bo'lgach, bo'sh vaqtda tayyorlanadi
+  useEffect(() => {
+    if (!unlocked || publicPage) return
+    const id = setTimeout(() => { portretlarniYangila().catch(() => {}) }, 12_000)
+    return () => clearTimeout(id)
+  }, [unlocked, publicPage])
+
   if (unlocked || publicPage) return children
 
+  const band = holat === 'tekshir' || holat === 'togri'
+
+  function yoz(next) {
+    setPin(next)
+    setHolat('bosh')
+    setXabar('')
+    // To'rtinchi raqam yozilishi bilan o'zi tekshiriladi
+    if (next.every(Boolean)) submit(next.join(''))
+  }
   function handleChange(i, val) {
-    const v = val.replace(/\D/, '').slice(-1)
+    if (band) return
+    const v = val.replace(/\D/g, '').slice(-1)
     const next = [...pin]; next[i] = v
-    setPin(next); setError('')
     if (v && i < 3) inputs.current[i + 1]?.focus()
+    yoz(next)
   }
   function handleKeyDown(i, e) {
     if (e.key === 'Backspace' && !pin[i] && i > 0) inputs.current[i - 1]?.focus()
-    if (e.key === 'Enter') submit()
+    if (e.key === 'Enter' && !band && pin.every(Boolean)) submit(pin.join(''))
   }
   function handlePaste(e) {
-    const t = e.clipboardData.getData('text').replace(/\D/g,'').slice(0,4)
-    if (t.length === 4) { setPin(t.split('')); inputs.current[3]?.focus() }
     e.preventDefault()
+    const t = e.clipboardData.getData('text').replace(/\D/g,'').slice(0,4)
+    if (band || t.length !== 4) return
+    inputs.current[3]?.focus()
+    yoz(t.split(''))
   }
 
-  async function submit() {
-    const code = pin.join('')
-    if (code.length < 4) return
-    setLoading(true); setError('')
+  async function submit(code) {
+    setHolat('tekshir'); setXabar('Tekshirilmoqda…')
+    // Bepul server uxlab qolgan bo'lsa birinchi javob bir daqiqagacha cho'ziladi
+    const kutish = setTimeout(() => setXabar("Server uyg'onyapti, biroz kuting…"), 6000)
     try {
       const res = await api.post('/auth/verify-pin/', { pin: code },
         { headers: { Authorization: undefined } })
@@ -188,16 +211,25 @@ export default function PinGate({ children }) {
           sessionStorage.setItem('refresh', res.data.refresh)
         }
       }
-      setSuccess(true)
-      setTimeout(() => { setUnlocked(true); navigate('/tree') }, 950)
-    } catch {
-      setError("PIN noto'g'ri. Qayta urinib ko'ring.")
-      setShake(true); setPin(['','','',''])
-      setTimeout(() => { setShake(false); inputs.current[0]?.focus() }, 520)
-    } finally { setLoading(false) }
+      setHolat('togri'); setXabar("PIN to'g'ri")
+      setTimeout(() => setSuccess(true), 750)
+      setTimeout(() => { setUnlocked(true); navigate('/tree') }, 1700)
+    } catch (e) {
+      const kod = e.response?.status
+      if (kod === 400) {
+        setHolat('xato'); setXabar("PIN noto'g'ri. Qayta kiriting.")
+        setShake(true)
+        setTimeout(() => {
+          setShake(false); setPin(['', '', '', '']); inputs.current[0]?.focus()
+        }, 650)
+      } else {
+        // Tarmoq yoki server xatosi: PIN xato deb aytib bo'lmaydi
+        setHolat('uzildi')
+        setXabar(kod === 429 ? "Juda ko'p urinish. Biroz kutib, qayta bosing."
+          : "Server javob bermadi. Internetni tekshirib, qayta bosing.")
+      }
+    } finally { clearTimeout(kutish) }
   }
-
-  const filled = pin.join('').length === 4
 
   return (
     <div style={{ position:'fixed', inset:0, zIndex:999999, overflow:'hidden' }}>
@@ -215,7 +247,7 @@ export default function PinGate({ children }) {
       <div className="pg-aurora pg-aurora2" />
 
       {/* O'sib boruvchi shajara */}
-      <AncestryCanvas />
+      <AncestryCanvas holat={success || holat === 'togri' ? 'ochildi' : shake ? 'xato' : 'kutish'} />
 
       {/* Floating particles */}
       {PARTICLES.map(p => (
@@ -258,25 +290,39 @@ export default function PinGate({ children }) {
                 </div>
               </div>
 
-              <div style={{ display:'flex', gap:12, justifyContent:'center', marginBottom:20 }}>
+              <div className={`pg-qator pg-${holat}`} role="group" aria-label="PIN-kod">
                 {pin.map((v, i) => (
-                  <input key={i} ref={el => inputs.current[i] = el}
-                    type="password" inputMode="numeric" maxLength={1} value={v}
-                    autoFocus={i === 0}
-                    onChange={e => handleChange(i, e.target.value)}
-                    onKeyDown={e => handleKeyDown(i, e)}
-                    onPaste={i === 0 ? handlePaste : undefined}
-                    className={`pg-pin${v ? ' pg-pin-filled' : ''}${error ? ' pg-pin-error' : ''}`}
-                  />
+                  <label key={i} style={{ '--i': i }}
+                    className={`pg-doira${v ? ' pg-tola' : ''}${fokus === i && !band ? ' pg-fokus' : ''}`}>
+                    <input ref={el => inputs.current[i] = el}
+                      type="password" inputMode="numeric" autoComplete="off" value={v}
+                      aria-label={`${i + 1}-raqam`} autoFocus={i === 0}
+                      // disabled emas: telefonda klaviatura yopilib qolmasin
+                      readOnly={band}
+                      onFocus={() => setFokus(i)}
+                      onBlur={() => setFokus(f => f === i ? -1 : f)}
+                      onChange={e => handleChange(i, e.target.value)}
+                      onKeyDown={e => handleKeyDown(i, e)}
+                      onPaste={handlePaste}
+                    />
+                    <span className="pg-orbita" aria-hidden="true" />
+                    <span className="pg-kursor" aria-hidden="true" />
+                    <span className="pg-nuqta" aria-hidden="true" />
+                  </label>
                 ))}
               </div>
 
-              {error && <div className="pg-error">{error}</div>}
-
-              <button onClick={submit} disabled={loading || !filled}
-                className={`pg-btn${filled && !loading ? ' pg-btn-active' : ''}`}>
-                {loading ? '⏳ Tekshirilmoqda...' : '🔓 Shajarani ochish'}
-              </button>
+              <div className={`pg-xabar pg-xabar-${holat}`} role="status" aria-live="polite">
+                {holat === 'tekshir' && <span className="pg-aylana" aria-hidden="true" />}
+                {holat === 'togri' && <span aria-hidden="true">✓</span>}
+                {(holat === 'xato' || holat === 'uzildi') && <span aria-hidden="true">{holat === 'xato' ? '✕' : '⚠'}</span>}
+                <span>{xabar || "4 ta raqam yozilgach o'zi ochiladi"}</span>
+              </div>
+              {holat === 'uzildi' && (
+                <button type="button" className="pg-qayta" onClick={() => submit(pin.join(''))}>
+                  Qayta tekshirish
+                </button>
+              )}
 
               <div style={{ marginTop:16, textAlign:'center', fontSize:'calc(11px * var(--fs, 1))', color:'rgba(100,116,139,0.8)' }}>
                 5 daqiqa faoliyatsizlikdan keyin qayta so'raladi
@@ -497,58 +543,85 @@ const CSS = `
 }
 @keyframes divGlow { from{opacity:0.4;width:50%} to{opacity:1;width:80%} }
 
-/* ── PIN inputs ── */
-.pg-pin {
-  width:58px; height:66px; text-align:center; font-size:calc(28px * var(--fs, 1)); font-weight:900;
-  border-radius:16px; outline:none; border:2px solid rgba(99,102,241,0.2);
-  background:rgba(15,10,40,0.8); color:#f1f5f9;
-  transition:border-color 0.15s,box-shadow 0.15s,transform 0.15s;
-  box-shadow:inset 0 1px 3px rgba(0,0,0,0.3);
+/* ── PIN doiralari ── */
+.pg-qator { --rang: 139,92,246; display:flex; gap:16px; justify-content:center; margin:4px 0 20px; }
+.pg-togri { --rang: 16,185,129; }
+.pg-xato  { --rang: 239,68,68; }
+.pg-uzildi { --rang: 245,158,11; }
+.pg-doira {
+  position:relative; width:62px; height:62px; border-radius:50%; cursor:pointer; flex-shrink:0;
+  display:grid; place-items:center;
+  background:radial-gradient(circle at 34% 26%, rgba(255,255,255,0.16), rgba(20,13,52,0.72) 58%);
+  border:1.5px solid rgba(196,181,253,0.24);
+  box-shadow:inset 0 3px 10px rgba(0,0,0,0.45), inset 0 -1px 0 rgba(255,255,255,0.1);
+  transition:transform .28s cubic-bezier(.34,1.6,.64,1), border-color .25s, box-shadow .25s;
 }
-.pg-pin:focus {
-  border-color:rgba(139,92,246,0.7);
-  box-shadow:0 0 0 3px rgba(99,102,241,0.2),inset 0 1px 3px rgba(0,0,0,0.3);
-  transform:scale(1.06);
+.pg-doira:hover { border-color:rgba(196,181,253,0.5); }
+.pg-doira input {
+  position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:50%; padding:0;
+  background:transparent; color:transparent; caret-color:transparent; outline:none; opacity:0;
+  cursor:pointer; font-size:16px;   /* 16px dan kichik bo'lsa iOS sahifani kattalashtiradi */
 }
-.pg-pin-filled {
-  border-color:rgba(139,92,246,0.85) !important;
-  box-shadow:0 0 0 4px rgba(99,102,241,0.22),0 0 12px rgba(139,92,246,0.4),inset 0 1px 3px rgba(0,0,0,0.3) !important;
+.pg-fokus {
+  transform:translateY(-3px) scale(1.07);
+  border-color:rgba(var(--rang),0.35);
+  box-shadow:0 0 26px rgba(var(--rang),0.5), inset 0 3px 10px rgba(0,0,0,0.4);
 }
-.pg-pin-error { border-color:rgba(239,68,68,0.7) !important }
+.pg-tola, .pg-togri .pg-doira, .pg-xato .pg-doira {
+  border-color:rgba(var(--rang),0.85);
+  box-shadow:0 0 20px rgba(var(--rang),0.42), inset 0 0 14px rgba(var(--rang),0.28);
+}
 
-.pg-error {
-  margin-bottom:14px; padding:9px 14px; border-radius:12px;
-  background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3);
-  color:#f87171; font-size:calc(13px * var(--fs, 1)); font-weight:600; text-align:center;
+/* Kursor: miltillovchi chiziq o'rniga nafas oluvchi nur va uni aylanuvchi iz */
+.pg-kursor, .pg-nuqta, .pg-orbita { position:absolute; pointer-events:none; border-radius:50%; }
+.pg-kursor { width:9px; height:9px; opacity:0; background:#e0e7ff; }
+.pg-fokus:not(.pg-tola) .pg-kursor { animation:pgKursor 1.25s ease-in-out infinite; }
+@keyframes pgKursor {
+  0%,100% { opacity:.3; transform:scale(.6); box-shadow:0 0 0 0 rgba(165,180,252,.55) }
+  50%     { opacity:1;  transform:scale(1);  box-shadow:0 0 14px 5px rgba(165,180,252,.5) }
 }
+.pg-orbita {
+  inset:-5px; opacity:0; transition:opacity .25s;
+  background:conic-gradient(from 0deg, transparent 0 52%, rgba(129,140,248,.9) 82%, #f0abfc 100%);
+  -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+          mask:radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+}
+.pg-fokus .pg-orbita { opacity:1; animation:pgAylan 1.7s linear infinite; }
+.pg-tekshir .pg-orbita { opacity:1; animation:pgAylan .8s linear infinite; animation-delay:calc(var(--i) * -.12s); }
+@keyframes pgAylan { to { transform:rotate(360deg) } }
 
-/* ── Button ── */
-.pg-btn {
-  width:100%; padding:14px; border-radius:16px; border:none; cursor:default;
-  background:rgba(30,20,60,0.8); color:rgba(100,116,139,0.6);
-  font-size:calc(15px * var(--fs, 1)); font-weight:800; transition:all 0.2s; letter-spacing:0.02em;
-  position:relative; overflow:hidden;
+.pg-nuqta {
+  width:20px; height:20px; transform:scale(0); transition:transform .3s cubic-bezier(.34,1.9,.64,1);
+  background:radial-gradient(circle at 35% 30%, #fff, rgba(var(--rang),1) 62%);
+  box-shadow:0 0 18px rgba(var(--rang),0.9);
 }
-.pg-btn-active {
-  cursor:pointer;
-  background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 50%,#6366f1 100%);
-  background-size:200% 100%; color:white;
-  box-shadow:0 6px 28px rgba(99,102,241,0.55);
-  animation:btnGradShift 3s linear infinite;
+.pg-tola .pg-nuqta { transform:scale(1); }
+.pg-tekshir .pg-nuqta { animation:pgTolqin .9s ease-in-out infinite; animation-delay:calc(var(--i) * .11s); }
+@keyframes pgTolqin { 0%,100% { transform:scale(.75) } 45% { transform:scale(1.2) } }
+.pg-togri .pg-doira { animation:pgSakra .5s cubic-bezier(.34,1.6,.64,1) both; animation-delay:calc(var(--i) * .08s); }
+@keyframes pgSakra { 40% { transform:translateY(-9px) scale(1.1) } }
+
+.pg-xabar {
+  min-height:42px; display:flex; align-items:center; justify-content:center; gap:9px; text-align:center;
+  padding:9px 14px; border-radius:21px; border:1px solid transparent;
+  font-size:calc(13px * var(--fs, 1)); font-weight:700; color:rgba(196,181,253,0.8);
+  transition:background .25s, border-color .25s, color .25s;
 }
-.pg-btn-active:hover { transform:translateY(-2px); box-shadow:0 10px 36px rgba(99,102,241,0.7); }
-.pg-btn-active:active { transform:translateY(0) }
-@keyframes btnGradShift {
-  0%,100%{background-position:0% center} 50%{background-position:100% center}
+.pg-xabar-togri  { color:#6ee7b7; background:rgba(16,185,129,.14); border-color:rgba(16,185,129,.4); }
+.pg-xabar-xato   { color:#fca5a5; background:rgba(239,68,68,.13);  border-color:rgba(239,68,68,.4); }
+.pg-xabar-uzildi { color:#fcd34d; background:rgba(245,158,11,.12); border-color:rgba(245,158,11,.38); }
+.pg-aylana {
+  width:15px; height:15px; border-radius:50%; flex-shrink:0;
+  border:2px solid rgba(196,181,253,.25); border-top-color:#c4b5fd; animation:pgAylan .7s linear infinite;
 }
-.pg-btn-active::after {
-  content:''; position:absolute; inset:0;
-  background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,0.12) 50%,transparent 70%);
-  background-size:200% 100%; animation:btnShimmer 2.5s linear infinite;
+.pg-qayta {
+  width:100%; margin-top:10px; padding:12px; border:0; border-radius:22px; cursor:pointer; color:#fff;
+  background:linear-gradient(135deg,#4f46e5,#7c3aed); font-weight:800; font-size:calc(14px * var(--fs, 1));
 }
-@keyframes btnShimmer {
-  0%  {background-position:200% center}
-  100%{background-position:-200% center}
+@media (max-width: 380px) { .pg-doira { width:54px; height:54px } .pg-qator { gap:12px } }
+@media (prefers-reduced-motion: reduce) {
+  .pg-doira, .pg-doira * { animation:none !important; transition:none !important }
+  .pg-fokus:not(.pg-tola) .pg-kursor { opacity:1 }
 }
 
 .pg-success-icon {
