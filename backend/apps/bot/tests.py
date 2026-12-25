@@ -1503,11 +1503,20 @@ class PdfTests(TestCase):
         upd = SimpleNamespace(effective_user=SimpleNamespace(id=5), effective_chat=SimpleNamespace(id=5),
                               effective_message=xabar, message=xabar)
 
+        # Birinchi hujjat ikkinchi bosishdan oldin tugab qolmasin
+        davom = threading.Event()
+        javoblar = iter([('k', b'%PDF', info, 2), ('k', None, None, 2)])
+
+        def tayyorla(_turi):
+            davom.wait(10)
+            return next(javoblar)
+
         async def yur():
             h._navbat = None
             await h.handle_a4(upd, None)
             xabar.reply_document.assert_not_awaited()     # ishlovchi kutib turmaydi
             await h.handle_a4(upd, None)                  # ikkinchi bosish yangi ish ochmaydi
+            davom.set()
             await asyncio.gather(*h._ishlar)
             self.assertEqual(xabar.reply_document.await_count, 1)
             await h.handle_a4(upd, None)
@@ -1515,7 +1524,7 @@ class PdfTests(TestCase):
 
         h._tayyor.clear()
         try:
-            with patch.object(h, '_tayyorla', side_effect=[('k', b'%PDF', info, 2), ('k', None, None, 2)]):
+            with patch.object(h, '_tayyorla', tayyorla):
                 async_to_sync(yur)()
             self.assertEqual(xabar.reply_document.await_args.kwargs['document'], 'F')
             self.assertFalse(h._band)
