@@ -335,6 +335,35 @@ def tahrirni_saqla(person, user):
         _sync_person_reminders(person, user)
 
 
+def farzand_raqami_egasi(raqam, father_id, mother_id, exclude_id=None):
+    """
+    Shu raqam bir ota-onaning boshqa farzandiga yozilgan bo'lsa
+    (shaxs, birinchi bo'sh raqam), aks holda None.
+
+    Ikkinchi ota-onasi boshqa ekani ma'lum bo'lsa (ikki nikoh) aka-uka
+    hisoblanmaydi. Saytdagi `utils/childNumber.js` bilan bir xil qoida.
+    """
+    from django.db.models import Q
+    from .models import Person
+    if not raqam or not (father_id or mother_id):
+        return None
+    bir = Q()
+    if father_id:
+        bir |= Q(father_id=father_id)
+    if mother_id:
+        bir |= Q(mother_id=mother_id)
+    aka_uka = [
+        p for p in Person.objects.filter(bir).exclude(pk=exclude_id).order_by('id')
+        if not (father_id and p.father_id and p.father_id != father_id)
+        and not (mother_id and p.mother_id and p.mother_id != mother_id)
+    ]
+    egasi = next((p for p in aka_uka if p.child_number == raqam), None)
+    if not egasi:
+        return None
+    band = {p.child_number for p in aka_uka}
+    return egasi, next(n for n in range(1, len(band) + 2) if n not in band)
+
+
 def bot_shaxsini_yarat(d, user):
     """
     Botdan kelgan arizani shaxsga aylantiradi.

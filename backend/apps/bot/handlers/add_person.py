@@ -210,6 +210,24 @@ def _build_caption(d: dict) -> str:
 
     return "\n".join(lines)
 
+
+async def _raqam_ogohi(raqam, father_id, mother_id, exclude_id=None) -> str:
+    """Farzand raqami band bo'lsa ogohlantirish matni, aks holda bo'sh."""
+    from asgiref.sync import sync_to_async
+    from apps.persons.services import farzand_raqami_egasi
+    band = await sync_to_async(farzand_raqami_egasi)(raqam, father_id, mother_id, exclude_id)
+    if not band:
+        return ''
+    egasi, bosh = band
+    return (f"\n\n⚠️ <b>{raqam}-farzand allaqachon bor:</b> {esc(egasi.full_name)}\n"
+            f"Bo'sh raqam: <b>{bosh}</b>")
+
+
+async def _toliq_caption(d: dict) -> str:
+    return _build_caption(d) + await _raqam_ogohi(
+        d.get('child_number'), d.get('father_id'), d.get('mother_id'))
+
+
 CONFIRM_KB = InlineKeyboardMarkup([[
     InlineKeyboardButton("📤 Adminga yuborish", callback_data="addp_submit"),
     InlineKeyboardButton("◀️ Orqaga",           callback_data="addp_back"),
@@ -219,7 +237,7 @@ CONFIRM_KB = InlineKeyboardMarkup([[
 # shuning uchun katta matnli xabar yuboramiz)
 async def _show_preview(context, chat_id, send_photo_fn, send_text_fn):
     d             = _d(context)
-    caption       = _build_caption(d)
+    caption       = await _toliq_caption(d)
     header        = "🔍 <b>Tekshirib ko'ring:</b>\n\n"
     footer        = "\n\n<i>Hammasi to'g'rimi? Adminga yuborasizmi?</i>"
     full_caption  = header + caption + footer
@@ -774,7 +792,7 @@ async def confirm_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     # ── Adminga yuborish ────────────────────────────────────────
     d       = _d(context)
-    caption = _build_caption(d)
+    caption = await _toliq_caption(d)
 
     # callback_data uchun 64-bayt chegarasi: "addp_approve_" (13b) + req_key ≤ 51b
     import hashlib as _hs

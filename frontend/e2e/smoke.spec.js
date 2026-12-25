@@ -356,6 +356,49 @@ test('Saqlash ikki marta bosilsa ham shaxs bir marta yoziladi', async ({ page })
   expect(yozildi).toBe(1)
 })
 
+// Ogohlantirish ilgari ham bor edi, lekin ro'yxatda yo'q `father`
+// maydoniga qaragani uchun hech qachon chiqmagan.
+test('Farzand raqami takrorlansa ogohlantiradi va bo\'sh raqamni taklif qiladi', async ({ page }) => {
+  const s = await kirish()
+  await page.addInitScript(([s]) => {
+    localStorage.setItem('refresh', s.refresh)
+    localStorage.setItem('auth', JSON.stringify({ state: { user: s.user, token: s.access }, version: 0 }))
+    sessionStorage.setItem('pin_expires_at', String(Date.now() + 36e5))
+    localStorage.setItem('onboarding_done', '1')
+  }, [s])
+  const ctx = await apiRequest.newContext()
+  const royxat = await (await ctx.get(`${API}/api/persons/?page_size=5000`, {
+    headers: { Authorization: `Bearer ${s.access}` },
+  })).json()
+  await ctx.dispose()
+  const bola = royxat.find(p => p.father_id && p.child_number === 1)
+  const ota = royxat.find(p => p.id === bola.father_id)
+  let yozildi = 0
+  await page.route(/\/api\/persons\/(\?.*)?$/, r => {
+    if (r.request().method() !== 'POST') return r.continue()
+    yozildi += 1
+    return r.fulfill({ status: 201, json: { id: 1 } })
+  })
+
+  await page.goto('/persons/add', { waitUntil: 'domcontentloaded' })
+  await page.getByPlaceholder('Dilmonov').fill('Yagonayev')
+  await page.getByPlaceholder('Nursulton').fill('Betakror')
+  await page.getByText(/Erkak/).first().click()
+  await page.locator('select').filter({ has: page.locator(`option[value="${ota.id}"]`) }).first().selectOption(String(ota.id))
+  await page.getByPlaceholder('1', { exact: true }).fill('1')
+  await expect(page.getByText(`1-farzand bor: ${bola.full_name}`)).toBeVisible()
+
+  await page.getByRole('button', { name: /Saqlash/ }).first().click()
+  await expect(page.getByText('Farzand raqami takrorlanyapti')).toBeVisible({ timeout: 15000 })
+  expect(yozildi).toBe(0)
+  await page.getByRole('button', { name: /Bekor|Yo'q/ }).last().click()
+
+  await page.getByRole('button', { name: /Bo'sh raqamni qo'yish/ }).click()
+  await expect(page.getByText(/1-farzand bor:/)).toBeHidden()
+  await page.getByRole('button', { name: /Saqlash/ }).first().click()
+  await expect.poll(() => yozildi, { timeout: 15000 }).toBe(1)
+})
+
 // ── Oynalarda klaviatura ─────────────────────────────────────────
 //
 // Oynalar oddiy div bilan chizilgan: Escape ishlamasdi, Tab fokusni

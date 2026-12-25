@@ -626,8 +626,13 @@ async def edit_field_text_handler(update: Update, context: ContextTypes.DEFAULT_
     await sync_to_async(tahrirni_saqla)(p, tg_user.user)
     context.user_data.pop('persons_cache', None)
 
+    ogoh = ''
+    if field == 'child_number':
+        from .add_person import _raqam_ogohi
+        ogoh = await _raqam_ogohi(p.child_number, p.father_id, p.mother_id, p.pk)
+
     await update.message.reply_text(
-        f"✅ <b>{label}</b> muvaffaqiyatli yangilandi!",
+        f"✅ <b>{label}</b> muvaffaqiyatli yangilandi!{ogoh}",
         parse_mode='HTML',
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton("👤 Shaxsga qaytish", callback_data=f"person_{person_id}"),

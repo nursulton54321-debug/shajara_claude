@@ -13,6 +13,7 @@ import LifeEventsEditor from '../../components/LifeEventsEditor'
 import { kichraytir } from '../../utils/resizeImage'
 import { shaxslarniOl, keshniTashla } from '../../api/personsCache'
 import { oxshashlarniTop } from '../../utils/duplicates'
+import { farzandRaqamiEgasi } from '../../utils/childNumber'
 import { useModalA11y } from '../../hooks/useModalA11y'
 
 // ── O'zbek viloyatlari va shaharlari ─────────────────────────────
@@ -153,7 +154,6 @@ export default function PersonFormPage() {
   const [deleteModal, setDeleteModal]   = useState(false)
   // Duplicate detection
   const [dupWarning, setDupWarning]       = useState([])   // o'xshash ismlar
-  const [childNumWarning, setChildNumWarning] = useState(false) // bir xil child_number
   // 16. OCR
   const [ocrLoading, setOcrLoading]   = useState(false)
   const [ocrProgress, setOcrProgress] = useState(0)   // tesseract progress 0-100
@@ -189,20 +189,11 @@ export default function PersonFormPage() {
     setDupWarning(similar)
   }, [form.last_name, form.first_name, form.middle_name, persons, isEdit])
 
-  // child_number takrorlanishini tekshirish (bir xil ota/ona ostida)
-  useEffect(() => {
-    if (isEdit || !form.child_number || (!form.father && !form.mother)) {
-      setChildNumWarning(false); return
-    }
-    const num = parseInt(form.child_number)
-    const dup = persons.some(p => {
-      if (p.child_number !== num) return false
-      const sameFather = form.father && p.father === parseInt(form.father)
-      const sameMother = form.mother && p.mother === parseInt(form.mother)
-      return sameFather || sameMother
-    })
-    setChildNumWarning(dup)
-  }, [form.child_number, form.father, form.mother, persons, isEdit])
+  // Bir ota-onaning boshqa farzandida shu raqam bormi
+  const raqamBand = farzandRaqamiEgasi(form, persons, id)
+  // Tahrirlashda raqam va ota-ona o'zgarmagan bo'lsa, saqlashda qayta so'ralmaydi
+  const asliRef = useRef('')
+  const raqamKaliti = f => [f.child_number, f.father, f.mother].join('|')
 
   const loadFamilies = () => {
     if (isEdit && id) {
@@ -215,6 +206,7 @@ export default function PersonFormPage() {
     if (isEdit) {
       getPerson(id).then(r => {
         const d = r.data
+        asliRef.current = raqamKaliti({ child_number: d.child_number || '', father: d.father ?? '', mother: d.mother ?? '' })
         setForm({
           first_name: d.first_name||'', last_name: d.last_name||'',
           middle_name: d.middle_name||'', gender: d.gender||'male',
@@ -440,6 +432,21 @@ export default function PersonFormPage() {
         }
       } catch {
         // Tekshiruv ishlamasa saqlashni to'xtatmaymiz — bu faqat yordam
+      }
+    }
+
+    // Raqam band bo'lsa so'raymiz, lekin to'smaymiz: egizak yoki noaniq
+    // sanoq bo'lishi mumkin — qaror foydalanuvchida.
+    if (raqamKaliti(form) !== asliRef.current) {
+      const band = farzandRaqamiEgasi(form, await shaxslarniOl(), id)
+      if (band) {
+        const okR = await toast.confirm({
+          title: 'Farzand raqami takrorlanyapti',
+          message: `${form.child_number}-farzand allaqachon kiritilgan: ${band.egasi.full_name}.\n` +
+            `Bo'sh raqam: ${band.bosh}.\n\nBaribir ${form.child_number}-farzand deb saqlansinmi?`,
+          confirmLabel: 'Baribir saqlansin',
+        })
+        if (!okR) return
       }
     }
 
@@ -1172,11 +1179,17 @@ export default function PersonFormPage() {
                 </Field>
               )}
 
-              <Field label="🔢 Nechanchi farzand *" error={fieldErrors.child_number || (childNumWarning ? 'Bu raqamli farzand allaqachon kiritilgan!' : '')}>
+              <Field label="🔢 Nechanchi farzand *" error={fieldErrors.child_number || (raqamBand ? `${form.child_number}-farzand bor: ${raqamBand.egasi.full_name}` : '')}>
                 <input type="number" min="1" max="99" value={form.child_number}
                   onChange={e => setField('child_number', e.target.value)}
                   className="form-input" placeholder="1"
-                  style={(fieldErrors.child_number || childNumWarning) ? { borderColor: '#ef4444', background: isDark ? '#450a0a' : '#fef2f2' } : {}} />
+                  style={(fieldErrors.child_number || raqamBand) ? { borderColor: '#ef4444', background: isDark ? '#450a0a' : '#fef2f2' } : {}} />
+                {raqamBand && (
+                  <button type="button" onClick={() => setField('child_number', String(raqamBand.bosh))}
+                    className="btn btn-ghost text-xs mt-2">
+                    Bo'sh raqamni qo'yish: {raqamBand.bosh}
+                  </button>
+                )}
               </Field>
               <Field label="📞 Telefon" error={fieldErrors.phone}>
                 <input type="tel" value={form.phone}

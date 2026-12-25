@@ -1197,6 +1197,28 @@ class BotArizaTests(TestCase):
         self.assertTrue(AuditLog.objects.filter(action='create', object_id=p.id, model_name='Person').exists())
         self.assertIn('A&lt;b&gt;', bot.send_message.call_args.kwargs['text'])
 
+    def test_farzand_raqami_takrori_ogohlantiriladi(self):
+        from asgiref.sync import async_to_sync
+        from apps.bot.handlers.add_person import _raqam_ogohi, _toliq_caption
+        from apps.persons.models import Person
+        ota = Person.objects.create(first_name='Ota', last_name='T', gender='male')
+        xotin1, xotin2 = (Person.objects.create(first_name=n, last_name='T', gender='female') for n in 'AB')
+        def bola(ism, n, **q):
+            return Person.objects.create(first_name=ism, last_name='T', gender='male', child_number=n, father=ota, **q)
+        bola('Bir', 1)
+        ikki = bola('Ikki<b>', 2, mother=xotin1)
+        d = {'last_name': 'T', 'first_name': 'Yangi', 'gender': 'male', 'father_id': ota.pk, 'child_number': 2}
+        matn = async_to_sync(_toliq_caption)(d)
+        self.assertIn('2-farzand allaqachon bor', matn)
+        self.assertIn('Ikki&lt;b&gt;', matn)
+        self.assertIn('<b>3</b>', matn)
+
+        ogoh = async_to_sync(_raqam_ogohi)
+        self.assertEqual(ogoh(3, ota.pk, None), '')
+        self.assertEqual(ogoh(2, None, None), '')
+        self.assertEqual(ogoh(2, ota.pk, xotin1.pk, ikki.pk), '')
+        self.assertEqual(ogoh(2, ota.pk, xotin2.pk), '')      # boshqa nikoh
+
     def test_admin_bolmagan_va_notogri_sana(self):
         from apps.persons.models import Person
         navbat = self._ariza()
