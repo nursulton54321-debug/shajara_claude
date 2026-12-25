@@ -589,3 +589,37 @@ test("Sayt boshqa sahifa ichida (iframe) ko'rinmaydi", async ({ page }) => {
   const ichki = page.frameLocator('#tuzoq').locator('html')
   await expect(ichki).toHaveCSS('display', 'none')
 })
+
+// ── Qulflash akkauntdan chiqarmasin ──────────────────────────────
+// "Saytni qulflash" ilgari login'ni ham o'chirar, PIN dan keyin
+// foydalanuvchi login va parolni qaytadan yozishga majbur bo'lardi.
+for (const [qurilma, eni] of [['kompyuterda', 1280], ['telefonda', 390]]) {
+  test(`Qulflangach faqat PIN so'raladi, akkaunt saqlanadi — ${qurilma}`, async ({ page }) => {
+    const s = await kirish()
+    await page.setViewportSize({ width: eni, height: 800 })
+    await page.route('**/api/auth/verify-pin/', r => r.fulfill({ json: { ok: true } }))
+    await page.goto('/login')
+    await page.evaluate(([s]) => {
+      localStorage.setItem('refresh', s.refresh)
+      localStorage.setItem('auth', JSON.stringify({ state: { user: s.user, token: s.access }, version: 0 }))
+      localStorage.setItem('onboarding_done', '1')
+      sessionStorage.setItem('pin_expires_at', String(Date.now() + 36e5))
+    }, [s])
+    await page.goto('/persons')
+    await expect(page.locator('body')).toContainText(/Sinovov/, { timeout: 20000 })
+
+    if (eni < 768) await page.getByRole('button', { name: 'Menyu' }).click()
+    await page.getByRole('button', { name: /qulflash/i }).click()
+    await expect(page.getByLabel('1-raqam')).toBeVisible()
+    expect(await page.evaluate(() => sessionStorage.getItem('pin_expires_at'))).toBeNull()
+
+    await page.getByLabel('1-raqam').click()
+    await page.keyboard.type('1234')
+    await expect(page.getByLabel('1-raqam')).toBeHidden({ timeout: 10000 })
+    // Faqat kirganlarga ochiq sahifa login so'ramasdan ochiladi
+    await page.goto('/persons')
+    await expect(page.locator('body')).toContainText(/Sinovov/, { timeout: 20000 })
+    await expect(page).toHaveURL(/\/persons/)
+    expect(await page.evaluate(() => !!JSON.parse(localStorage.getItem('auth')).state.user)).toBe(true)
+  })
+}

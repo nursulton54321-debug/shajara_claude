@@ -9,6 +9,7 @@ import useAuthStore from '../../../store/authStore'
 import AuthModal from '../../../components/AuthModal'
 import PhotoOrIcon from '../../../components/PhotoOrIcon'
 import { fmtDate as globalFmtDate } from '../../../utils/date'
+import { buildLifeTimeline } from '../../../utils/lifeTimeline'
 import { fmtDate, calcAge } from './treeConstants'
 import { useModalA11y } from '../../../hooks/useModalA11y'
 
@@ -97,99 +98,7 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
       ? 'linear-gradient(145deg,#4f46e5 0%,#6366f1 60%,#7c3aed 100%)'
       : 'linear-gradient(145deg,#db2777 0%,#ec4899 60%,#be185d 100%)'
 
-  // ── Timeline qurilishi: barcha voqealar xronologik tartibda ──
-  const buildTimeline = (d) => {
-    if (!d) return []
-    const raw = []
-
-    // Tug'ilgan kun
-    if (d.birth_date)
-      raw.push({ icon:'🐣', label:"Dunyoga keldi", date:d.birth_date, color:'#10b981', order:0 })
-
-    // Ota-ona (tug'ilgan sanasi bilan birgalikda, shuning uchun birth_date dan biroz keyin)
-    if (d.father_name || d.mother_name) {
-      const p = [d.father_name, d.mother_name].filter(Boolean).join(' va ')
-      raw.push({ icon:'👨‍👩‍👦', label:`Ota-onasi: ${p}`, date:d.birth_date, color:'#6366f1', order:1, sub:true, ageAtEvent:null, hideYear:true })
-    }
-
-    // Reminder'lardan voqealar (birthday va death ni o'tkazib yuboramiz — allaqachon qo'shilgan)
-    ;(d.reminders || []).forEach(r => {
-      if (r.type === 'birthday' || r.type === 'death') return  // takror
-      const ageAtEvent = (d.birth_date && r.date)
-        ? calcAge(d.birth_date, r.date)
-        : null
-      raw.push({
-        icon:    r.icon,
-        label:   r.note
-          ? `${r.type_display}: ${r.note}`
-          : r.type_display,
-        date:    r.date,
-        color:   r.color || '#a855f7',
-        order:   2,
-        sub:     false,
-        reminderType: r.type,
-        ageAtEvent,
-      })
-    })
-
-    // Farzandlar — ota/onaning o'sha paytdagi yoshini hisoblaymiz
-    ;(d.children || []).forEach(c => {
-      const ageAtEvent = (d.birth_date && c.birth_date)
-        ? calcAge(d.birth_date, c.birth_date)
-        : null
-      raw.push({
-        icon:  c.gender === 'male' ? '👦' : '👧',
-        label: `Farzand: ${c.full_name}`,
-        date:  c.birth_date,
-        color: '#f59e0b',
-        order: 3,
-        sub:   true,
-        ageAtEvent,
-      })
-    })
-
-    // Ko'p oila: Family modeli orqali
-    ;(d.families || []).forEach((fam, fi) => {
-      const weddingR = (d.reminders || []).find(r => r.type === 'wedding')
-      const label = `${fi === 0 ? "Turmush o'rtog'i" : `${fi + 1}-nikoh`}: ${fam.partner_name}`
-      const ageAtEvent = (d.birth_date && fam.wedding_date)
-        ? calcAge(d.birth_date, fam.wedding_date)
-        : null
-      if (fam.wedding_date) {
-        // Wedding sana bor — reminder bilan takror bo'lmasin (1-oila uchun)
-        if (fi > 0 || !weddingR) {
-          raw.push({ icon:'💍', label, date: fam.wedding_date, color:'#f43f5e', order:4, ageAtEvent })
-        }
-      } else if (!weddingR || fi > 0) {
-        raw.push({ icon:'💍', label, date: null, color:'#f43f5e', order:4 })
-      }
-      // Ajralish sanasi
-      if (fam.divorce_date) {
-        const ageDiv = (d.birth_date && fam.divorce_date) ? calcAge(d.birth_date, fam.divorce_date) : null
-        raw.push({ icon:'💔', label:`Ajralish (${fam.partner_name})`, date: fam.divorce_date, color:'#94a3b8', order:4, ageAtEvent: ageDiv })
-      }
-    })
-
-    // Vafot
-    if (d.death_date)
-      raw.push({ icon:'🌿', label:'Vafot etdi', date:d.death_date, color:'#6b7280', order:99 })
-
-    // Xronologik saralash: sana bor → sana bo'yicha; sana yo'q → order bo'yicha
-    const toMs = (dateStr) => dateStr ? new Date(dateStr + 'T00:00:00').getTime() : null
-
-    raw.sort((a, b) => {
-      const da = toMs(a.date)
-      const db = toMs(b.date)
-      if (da && db) return da !== db ? da - db : a.order - b.order
-      if (da && !db) return -1   // sanali avvalroq (sana yo'qlardan oldin)
-      if (!da && db) return 1
-      return a.order - b.order
-    })
-
-    return raw
-  }
-
-  const timelineEvents = buildTimeline(detail)
+  const timelineEvents = buildLifeTimeline(detail)
 
 
   return (
@@ -266,7 +175,7 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                     {dead && detail.birth_date && detail.death_date && (
                       <span style={{ padding:'2px 10px', borderRadius:20, fontSize:'calc(10.5px * var(--fs, 1))', fontWeight:700,
                         background:'rgba(255,255,255,0.18)' }}>
-                        {calcAge(detail.birth_date, detail.death_date)} yosh yashadi
+                        {calcAge(detail.birth_date, detail.death_date)} yil yashagan
                       </span>
                     )}
                     {detail.child_number && (
@@ -284,7 +193,9 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
           {/* Dates row */}
           {!loading && detail?.birth_date && (
             <div style={{ display:'flex', gap:16, padding:'10px 20px 8px', color:'rgba(255,255,255,0.85)', fontSize:'calc(11.5px * var(--fs, 1))' }}>
-              <span>📅 {fmtDate(detail.birth_date)}{dead && detail.death_date ? ` — ${fmtDate(detail.death_date)}` : ''}</span>
+              <span>{dead && detail.death_date
+                ? `${fmtDate(detail.birth_date)} — ${fmtDate(detail.death_date)}`
+                : `Tug'ilgan: ${fmtDate(detail.birth_date)}`}</span>
               {detail.phone && <span>📞 {detail.phone}</span>}
             </div>
           )}
@@ -542,7 +453,6 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                   }} />
 
                   {timelineEvents.map((ev, i) => {
-                    const year = ev.date ? new Date(ev.date + 'T00:00:00').getFullYear() : null
                     const isMain = !ev.sub
                     return (
                       <div key={i} style={{ display:'flex', gap:10, marginBottom: isMain ? 12 : 8,
@@ -572,22 +482,21 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                           border: isMain ? `1px solid ${ev.color}30` : 'none',
                           boxShadow: isMain ? `0 2px 10px ${ev.color}15` : 'none',
                         }}>
-                          {/* Yil badge — faqat sanali eventlarda */}
-                          {year && isMain && (
+                          {/* Sana — faqat asosiy voqealarda */}
+                          {ev.date && isMain && (
                             <div style={{ display:'flex', alignItems:'center', gap:5, marginBottom:4, flexWrap:'wrap' }}>
                               <div style={{ display:'inline-flex', alignItems:'center', gap:4,
                                 padding:'1px 7px', borderRadius:8,
                                 background:`${ev.color}15`, color:ev.color,
                                 fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:800 }}>
-                                📅 {year}
-                                {ev.date && ` · ${fmtDate(ev.date)}`}
+                                {fmtDate(ev.date)}
                               </div>
-                              {ev.ageAtEvent != null && ev.ageAtEvent >= 0 && (
+                              {(ev.age != null || ev.lived != null) && (
                                 <div style={{ display:'inline-flex', alignItems:'center',
                                   padding:'1px 8px', borderRadius:8,
                                   background:`${ev.color}22`, color:ev.color,
                                   fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:900 }}>
-                                  {ev.ageAtEvent} yoshida
+                                  {ev.lived != null ? `${ev.lived} yil yashagan` : `${ev.age} yoshida`}
                                 </div>
                               )}
                             </div>
@@ -606,13 +515,10 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                           {ev.sub && ev.date && (
                             <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:1, flexWrap:'wrap' }}>
                               <span style={{ fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', color:'#94a3b8' }}>{fmtDate(ev.date)}</span>
-                              {ev.ageAtEvent != null && ev.ageAtEvent >= 0 && (
+                              {ev.age != null && (
                                 <span style={{ fontSize:'max(10.5px, calc(9px * var(--fs, 1)))', fontWeight:800, color:ev.color, background:`${ev.color}15`, padding:'1px 6px', borderRadius:7 }}>
-                                  {ev.ageAtEvent} yoshida
+                                  {ev.age} yoshida
                                 </span>
-                              )}
-                              {ev.ageAtEvent == null && !ev.hideYear && year && (
-                                <span style={{ fontSize:'max(10.5px, calc(9px * var(--fs, 1)))', color:'#94a3b8', fontWeight:700 }}>{year}</span>
                               )}
                             </div>
                           )}

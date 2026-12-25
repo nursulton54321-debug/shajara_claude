@@ -7,22 +7,27 @@ import { fmtDate } from '../../utils/date'
 import PhotoOrIcon from '../../components/PhotoOrIcon'
 import { useModalA11y } from '../../hooks/useModalA11y'
 
+// Nomlar serverdagi Reminder.TYPE_CHOICES bilan bir xil bo'lishi shart:
+// ilgari maktab turi "O'qishga kirish" deb atalgani uchun oliy ta'lim
+// voqealari maktab bo'lib saqlanardi
 const TYPE_OPTIONS = [
   { value: 'birthday',     label: "Tug'ilgan kun",         icon: '🎂', color: '#10b981' },
   { value: 'wedding',      label: "To'y / Nikoh",          icon: '💍', color: '#f43f5e' },
-  { value: 'school_start', label: "O'qishga kirish",       icon: '🎒', color: '#6366f1' },
-  { value: 'school_end',   label: "O'qishni tugatish",     icon: '🎓', color: '#8b5cf6' },
-  { value: 'work_start',   label: "Ishga kirish",          icon: '💼', color: '#0ea5e9' },
-  { value: 'work_end',     label: "Ishdan ketish",         icon: '🏠', color: '#64748b' },
+  { value: 'school_start', label: "Maktabga borgan",       icon: '🎒', color: '#6366f1' },
+  { value: 'school_end',   label: "Maktabni tugatgan",     icon: '🎓', color: '#8b5cf6' },
+  { value: 'uni_start',    label: "O'qishga kirgan",       icon: '📚', color: '#7c3aed' },
+  { value: 'uni_end',      label: "O'qishni tugatgan",     icon: '🎓', color: '#a855f7' },
+  { value: 'work_start',   label: "Ishga kirgan",          icon: '💼', color: '#0ea5e9' },
+  { value: 'work_end',     label: "Ishdan ketgan",         icon: '🏠', color: '#64748b' },
   { value: 'military',     label: "Harbiy xizmat",         icon: '🎖️', color: '#d97706' },
   { value: 'hajj',         label: "Haj / Umra",            icon: '🕌', color: '#059669' },
   { value: 'award',        label: "Mukofot / Unvon",       icon: '🏆', color: '#f59e0b' },
-  { value: 'move',         label: "Ko'chib o'tish",        icon: '🏡', color: '#ec4899' },
+  { value: 'move',         label: "Ko'chib o'tgan",        icon: '🏡', color: '#ec4899' },
   { value: 'illness',      label: "Kasallik / Davolanish", icon: '🏥', color: '#ef4444' },
   { value: 'travel',       label: "Sayohat",               icon: '✈️', color: '#06b6d4' },
   { value: 'death',        label: "Vafot etgan kun",       icon: '🌿', color: '#6b7280' },
   { value: 'memorial',     label: "Xotira kuni",           icon: '🕯️', color: '#94a3b8' },
-  { value: 'other',        label: "Boshqa",                icon: '📌', color: '#a855f7' },
+  { value: 'other',        label: "Boshqa voqea",          icon: '📌', color: '#a855f7' },
 ]
 
 const MONTHS = ['','Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr']
@@ -187,8 +192,8 @@ function ReminderCard({ r, i, isDark, onEdit, onDelete }) {
               person={{ gender: r.person_gender }} fallback={r.person_name?.[0]} />
           </div>
           <div style={{ flex:1, minWidth:0 }}>
-            <div style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:800, color:txt1, whiteSpace:'nowrap',
-              overflow:'hidden', textOverflow:'ellipsis' }}>{r.person_name}</div>
+            <div style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:800, color:txt1, lineHeight:1.3,
+              overflowWrap:'anywhere' }}>{r.person_name}</div>
             <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:txt2, marginTop:1 }}>#{i+1}</div>
           </div>
           <span style={{ padding:'4px 10px', borderRadius:20, fontSize:'calc(11px * var(--fs, 1))', fontWeight:700,
@@ -216,18 +221,17 @@ function ReminderCard({ r, i, isDark, onEdit, onDelete }) {
           </div>
         </div>
 
-        {/* Days badge + note */}
+        {r.note && (
+          <div style={{ fontSize:'calc(12px * var(--fs, 1))', color:txt2, lineHeight:1.4, marginBottom:10,
+            overflowWrap:'anywhere' }}>{r.note}</div>
+        )}
+
+        {/* Necha kun qolgani + amallar */}
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8 }}>
           {r.days_until != null && (
             <span style={{ padding:'4px 10px', borderRadius:20, fontSize:'calc(11px * var(--fs, 1))', fontWeight:700,
               background: dc.bg, color: dc.color }}>
-              📅 {dc.text}
-            </span>
-          )}
-          {r.note && (
-            <span style={{ fontSize:'calc(11px * var(--fs, 1))', color:txt2, flex:1,
-              overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
-              {r.note}
+              ⏳ {dc.text}
             </span>
           )}
           <div style={{ display:'flex', gap:6, flexShrink:0 }}>
@@ -559,7 +563,7 @@ export default function AdminReminders() {
                           <span style={{ fontSize:'calc(13px * var(--fs, 1))', fontWeight:700, color:txt1 }}>{r.person_name}</span>
                         </td>
                         <td style={{ padding:'10px 12px' }}>
-                          <span style={{ padding:'4px 10px', borderRadius:20, fontSize:'calc(11px * var(--fs, 1))', fontWeight:700,
+                          <span style={{ padding:'4px 10px', borderRadius:20, fontSize:'calc(11px * var(--fs, 1))', fontWeight:700, whiteSpace:'nowrap',
                             background: (typeOpt?.color || '#6366f1') + '18',
                             color: typeOpt?.color || '#6366f1' }}>
                             {typeOpt?.icon} {r.type_display}
@@ -569,18 +573,18 @@ export default function AdminReminders() {
                           <div style={{ fontSize:'calc(12px * var(--fs, 1))', fontWeight:700, color:txt1 }}>{fmtDate(r.date)}</div>
                           {r.days_until != null && (
                             <div style={{ marginTop:3, padding:'2px 7px', borderRadius:10, fontSize:'max(10.5px, calc(10px * var(--fs, 1)))',
-                              fontWeight:700, display:'inline-block',
-                              background:dc.bg, color:dc.color }}>📅 {dc.text}</div>
+                              fontWeight:700, display:'inline-block', whiteSpace:'nowrap',
+                              background:dc.bg, color:dc.color }}>⏳ {dc.text}</div>
                           )}
                         </td>
                         <td style={{ padding:'10px 12px' }}>
-                          <span style={{ fontSize:'calc(11px * var(--fs, 1))', color:txt2, maxWidth:140,
-                            overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', display:'block' }}>
+                          <span style={{ fontSize:'calc(11px * var(--fs, 1))', color:txt2, maxWidth:220,
+                            overflowWrap:'anywhere', lineHeight:1.35, display:'block' }}>
                             {r.note || '—'}
                           </span>
                         </td>
                         <td style={{ padding:'10px 12px' }}>
-                          <span style={{ padding:'4px 10px', borderRadius:20, fontSize:'calc(11px * var(--fs, 1))', fontWeight:700,
+                          <span style={{ padding:'4px 10px', borderRadius:20, fontSize:'calc(11px * var(--fs, 1))', fontWeight:700, whiteSpace:'nowrap',
                             background: r.is_active ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.1)',
                             color: r.is_active ? '#10b981' : '#ef4444' }}>
                             {r.is_active ? '✅ Aktiv' : '❌ Nofaol'}

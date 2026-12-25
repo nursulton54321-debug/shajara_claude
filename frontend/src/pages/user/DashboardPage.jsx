@@ -262,7 +262,7 @@ export default function DashboardPage() {
                           <Avatar p={p} />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontSize: fs(t.telefon ? 14 : 15.5), fontWeight: 800, color: t.text, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: t.telefon ? 'normal' : 'nowrap' }}>{p.full_name}</div>
-                            <div style={{ fontSize: fs(13.5), color: t.muted }}>{fmtDate(p.birth_date)} · {turns} yosh{t.telefon ? '' : today ? " to'ldi" : " to'ladi"}</div>
+                            <div style={{ fontSize: fs(13.5), color: t.muted }}>{fmtDate(p.birth_date)} · {turns} yosh{today ? " to'ldi" : " to'ladi"}</div>
                           </div>
                           <span style={{
                             padding: '6px 12px', borderRadius: 12, fontSize: fs(13.5), fontWeight: 800, whiteSpace: 'nowrap',

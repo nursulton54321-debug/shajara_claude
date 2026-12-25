@@ -450,6 +450,7 @@ function TreeFlow({ rawPersons, stats }) {
 
       {/* Stats ribbon */}
       {stats && (
+        <div style={{ containerType: 'inline-size', flexShrink: 0 }}>
         <div className="stats-ribbon" style={{
           display: 'grid',
           gridTemplateColumns: 'auto 1fr auto',
@@ -480,6 +481,22 @@ function TreeFlow({ rawPersons, stats }) {
             .rb-val { transition: transform 0.18s }
             @media (max-width: 768px) {
               .rb-stat { padding: 0 12px !important; }
+            }
+            /* Joy torayganda hikmat, keyin belgilar, keyin nom yashiriladi:
+               siqilib kesilgandan ko'ra umuman chiqmagani yaxshi.
+               Oyna emas, tasma eni o'lchanadi: yon panel ochiq/yopiq bo'lishi mumkin */
+            @container (max-width: 1280px) {
+              .stats-ribbon { grid-template-columns: 1fr auto !important }
+              .rb-center { display: none !important }
+            }
+            @container (max-width: 1040px) {
+              .rb-stat { padding: 0 12px !important }
+              .rb-stat > div:first-child { display: none !important }
+            }
+            @container (max-width: 780px) {
+              .stats-ribbon { grid-template-columns: 1fr !important }
+              .rb-right { display: none !important }
+              .rb-left { justify-content: space-around }
             }
           `}</style>
 
@@ -592,6 +609,7 @@ function TreeFlow({ rawPersons, stats }) {
               </div>
             </div>
           </div>
+        </div>
         </div>
       )}
 

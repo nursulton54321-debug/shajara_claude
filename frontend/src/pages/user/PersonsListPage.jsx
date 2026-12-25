@@ -282,7 +282,7 @@ export default function PersonsListPage() {
 
                 {/* Info */}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 800, fontSize: 'calc(14px * var(--fs, 1))', color: text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontWeight: 800, fontSize: 'calc(14px * var(--fs, 1))', color: text, lineHeight: 1.3, overflowWrap: 'anywhere' }}>
                     {p.full_name}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3, flexWrap: 'wrap' }}>
@@ -295,9 +295,11 @@ export default function PersonsListPage() {
                       {male ? '👨' : '👩'} {male ? 'Erkak' : 'Ayol'}
                     </span>
                     {/* Year range */}
-                    <span style={{ fontSize: 'calc(11px * var(--fs, 1))', color: muted }}>
-                      {birthYear || '—'}{deathYear ? `–${deathYear}` : !isDead(p) && p.age != null ? ` · ${p.age}y` : ''}
-                    </span>
+                    {(birthYear || deathYear) && (
+                      <span style={{ fontSize: 'calc(11px * var(--fs, 1))', color: muted }}>
+                        {birthYear || '?'}{deathYear ? `–${deathYear}` : !isDead(p) && p.age != null ? ` · ${p.age} yosh` : ''}
+                      </span>
+                    )}
                     {isDead(p) && (
                       <span style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight: 700, color: isDark ? '#94a3b8' : '#6b7280',
                         background: isDark ? '#1f2937' : '#f3f4f6', padding: '1px 7px', borderRadius: 20 }}>

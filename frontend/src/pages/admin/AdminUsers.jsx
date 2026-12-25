@@ -604,7 +604,7 @@ export default function AdminUsers() {
               </div>
               <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', color:text2 }}>
                 {u.linked_person_name ? `🧬 ${u.linked_person_name} · ` : ''}
-                📅 {fmtDate(u.date_joined)}
+                Qo'shilgan: {fmtDate(u.date_joined)}
               </div>
               <RoleSelect u={u} />
               <EditBtn u={u} wide />

@@ -295,7 +295,7 @@ export default function BirthdayBoard({ people, onOpen }) {
                     paddingTop: 9, borderTop: `1px solid ${t.border}`,
                     fontSize: fs(12.5), color: t.muted, fontWeight: 600,
                   }}>
-                    <span style={{ whiteSpace: 'nowrap' }}>📅 {fmtDate(p.birth_date)}</span>
+                    <span style={{ whiteSpace: 'nowrap' }}>{fmtDate(p.birth_date)}</span>
                     <span className="bb-nuqta" style={{ color: t.faint }}>·</span>
                     <span style={{ whiteSpace: 'nowrap' }}>
                       🎂 <b style={{ color: t.text }}>{p.turns} yosh</b> {bugungi ? "to'ldi" : "to'ladi"}

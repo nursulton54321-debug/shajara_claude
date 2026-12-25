@@ -334,7 +334,7 @@ function PersonNode({ data }) {
               fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: isDark ? '#64748b' : '#94a3b8', fontWeight: 500,
               display: 'flex', alignItems: 'center', gap: 3,
             }}>
-              {ageAtDeath != null ? `${ageAtDeath} yil yashadi` : '🌿 Vafot etgan'}
+              {ageAtDeath != null ? `${ageAtDeath} yil yashagan` : '🌿 Vafot etgan'}
             </div>
           ) : (
             ageNow != null && (

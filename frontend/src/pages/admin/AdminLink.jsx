@@ -61,7 +61,7 @@ export default function AdminLink() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="font-medium text-gray-700 text-sm truncate">{p.full_name}</div>
-                  <div className="text-xs text-gray-400">{p.birth_date ? new Date(p.birth_date).getFullYear() : '?'}</div>
+                  <div className="text-xs text-gray-400">{p.birth_date ? `${p.birth_date.slice(0, 4)}-yil` : "Tug'ilgan sanasi noma'lum"}</div>
                 </div>
                 {selected?.id === p.id && <span className="text-blue-500 text-sm">✓</span>}
               </div>
@@ -75,7 +75,7 @@ export default function AdminLink() {
             <div className="flex flex-col items-center justify-center h-64 text-center text-gray-400">
               <div className="text-5xl mb-3">🔗</div>
               <div className="font-medium">Shaxsni tanlang</div>
-              <div className="text-xs mt-1">Chap tomondagi ro'yxatdan tanlang</div>
+              <div className="text-xs mt-1">Ro'yxatdan birini bosing</div>
             </div>
           ) : (
             <div className="space-y-4">
@@ -86,7 +86,7 @@ export default function AdminLink() {
                 </div>
                 <div>
                   <div className="font-bold text-gray-800">{selected.full_name}</div>
-                  <div className="text-xs text-gray-500">{selected.birth_date ? new Date(selected.birth_date).getFullYear() : '?'}</div>
+                  <div className="text-xs text-gray-500">{selected.birth_date ? `${selected.birth_date.slice(0, 4)}-yil` : "Tug'ilgan sanasi noma'lum"}</div>
                 </div>
               </div>
 

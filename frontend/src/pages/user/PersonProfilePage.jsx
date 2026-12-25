@@ -8,6 +8,7 @@ import { fmtDate } from '../../utils/date'
 import { personIcon } from '../../utils/avatar'
 import PhotoOrIcon from '../../components/PhotoOrIcon'
 import { calcAge, isDead } from '../../utils/familyStats'
+import { buildLifeTimeline } from '../../utils/lifeTimeline'
 
 // ── Helpers ────────────────────────────────────────────────────
 // Yosh hisobi bitta joyda — utils/familyStats.js (kalendar bo'yicha)
@@ -76,8 +77,7 @@ function FamilyCard({ id, name, gender, birthDate, deathDate, deceased, photo, a
 }
 
 // ── Timeline dot ───────────────────────────────────────────────
-function TimelineItem({ icon, label, date, color, sub, ageAtEvent }) {
-  const year = date ? new Date(date + 'T00:00:00').getFullYear() : null
+function TimelineItem({ icon, label, date, color, sub, age, lived }) {
   const { isDark } = useThemeStore()
   return (
     <div style={{ display: 'flex', gap: 12, marginBottom: sub ? 10 : 14, position: 'relative', alignItems: 'flex-start' }}>
@@ -88,6 +88,8 @@ function TimelineItem({ icon, label, date, color, sub, ageAtEvent }) {
         border: `2.5px solid ${sub ? (isDark ? '#334155' : '#e2e8f0') : color}`,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontSize: sub ? 12 : 15, zIndex: 1, marginTop: sub ? 2 : 0,
+        // Kichik nuqta ham chiziqning markazida tursin
+        marginLeft: sub ? 3 : 0, marginRight: sub ? 3 : 0,
         boxShadow: sub ? 'none' : `0 3px 10px ${color}50`,
         color: sub ? undefined : 'white',
       }}>{icon}</div>
@@ -99,11 +101,18 @@ function TimelineItem({ icon, label, date, color, sub, ageAtEvent }) {
         border: sub ? 'none' : `1px solid ${color}25`,
         boxShadow: sub ? 'none' : `0 2px 8px ${color}12`,
       }}>
-        {/* Yil badge — faqat asosiy eventlarda */}
-        {year && !sub && (
-          <div style={{ display:'inline-flex', alignItems:'center', gap:4, marginBottom:3,
-            padding:'1px 8px', borderRadius:8, background:`${color}15`, color, fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:800 }}>
-            📅 {date ? fmtDate(date) : year}
+        {/* Sana — faqat asosiy voqealarda. Kalendar belgisi qo'yilmaydi:
+            ba'zi telefonlarda uning ichida ham raqam bor, sanaga qo'shilib o'qiladi */}
+        {date && !sub && (
+          <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:3, flexWrap:'wrap' }}>
+            <span style={{ padding:'1px 8px', borderRadius:8, background:`${color}15`, color,
+              fontSize:'max(10.5px, calc(11px * var(--fs, 1)))', fontWeight:800 }}>{fmtDate(date)}</span>
+            {(age != null || lived != null) && (
+              <span style={{ fontSize:'max(10.5px, calc(10.5px * var(--fs, 1)))', fontWeight:700,
+                color: isDark ? '#94a3b8' : '#64748b' }}>
+                {lived != null ? `${lived} yil yashagan` : `${age} yoshida`}
+              </span>
+            )}
           </div>
         )}
         <div style={{ fontSize: sub ? 12 : 13, fontWeight: sub ? 500 : 700,
@@ -115,12 +124,12 @@ function TimelineItem({ icon, label, date, color, sub, ageAtEvent }) {
         {sub && date && (
           <div style={{ display:'flex', alignItems:'center', gap:6, marginTop:2, flexWrap:'wrap' }}>
             <span style={{ fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8' }}>{fmtDate(date)}</span>
-            {ageAtEvent != null && ageAtEvent >= 0 && (
+            {age != null && (
               <span style={{
                 fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight: 800, color,
                 background: `${color}15`, padding: '1px 7px', borderRadius: 8,
               }}>
-                {ageAtEvent} yoshida
+                {age} yoshida
               </span>
             )}
           </div>
@@ -152,8 +161,11 @@ function SectionTitle({ icon, title, count }) {
 }
 
 // ── MiniPersonBox ──────────────────────────────────────────────
+// Uzun otasining ismi bitta qatorga sig'adigan kenglik
+const MINI_W = 88
+
 function MiniPersonBox({ id, name, gender, photo, avatar, birthDate, deathDate, role, isCenter, onClick }) {
-  if (!name && !id) return <div style={{ width: 76 }} />
+  if (!name && !id) return <div style={{ width: MINI_W }} />
   const male   = gender === 'male'
   const accent = male ? '#6366f1' : '#ec4899'
   const { isDark } = useThemeStore()
@@ -163,7 +175,7 @@ function MiniPersonBox({ id, name, gender, photo, avatar, birthDate, deathDate, 
       style={{
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
         cursor: id ? 'pointer' : 'default', transition: 'transform 0.15s',
-        width: 76,
+        width: MINI_W,
       }}
       onMouseEnter={e => { if (id) e.currentTarget.style.transform = 'translateY(-2px)' }}
       onMouseLeave={e => { e.currentTarget.style.transform = '' }}
@@ -187,10 +199,10 @@ function MiniPersonBox({ id, name, gender, photo, avatar, birthDate, deathDate, 
             textTransform: 'uppercase', letterSpacing: '0.05em', lineHeight: 1.2 }}>{role}</div>
         )}
         <div style={{
-          fontSize: isCenter ? 10.5 : 9.5, fontWeight: 700,
+          fontSize: isCenter ? 10 : 9.5, fontWeight: 700,
           color: isDark ? '#f1f5f9' : '#0f172a',
-          maxWidth: 74, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-          lineHeight: 1.3,
+          maxWidth: MINI_W, overflowWrap: 'anywhere',
+          lineHeight: 1.25,
         }}>{name || '?'}</div>
       </div>
     </div>
@@ -249,10 +261,10 @@ function MiniTree({ person, isDark, goToProfile }) {
               <div style={{ display:'flex', gap:6 }}>
                 {fData?.father_name
                   ? <MiniPersonBox id={fData.father} name={fData.father_name} gender="male"   photo={fData.father_photo} role="Otabobo" onClick={goToProfile} />
-                  : (hasGrandPats ? <div style={{ width:76 }} /> : null)}
+                  : (hasGrandPats ? <div style={{ width: MINI_W }} /> : null)}
                 {fData?.mother_name
                   ? <MiniPersonBox id={fData.mother} name={fData.mother_name} gender="female" photo={fData.mother_photo} role="Otabuvi" onClick={goToProfile} />
-                  : (hasGrandPats ? <div style={{ width:76 }} /> : null)}
+                  : (hasGrandPats ? <div style={{ width: MINI_W }} /> : null)}
               </div>
               {/* Separator */}
               {hasGrandPats && hasGrandMats && <div style={{ width: 12 }} />}
@@ -260,10 +272,10 @@ function MiniTree({ person, isDark, goToProfile }) {
               <div style={{ display:'flex', gap:6 }}>
                 {mData?.father_name
                   ? <MiniPersonBox id={mData.father} name={mData.father_name} gender="male"   photo={mData.father_photo} role="Onabobo" onClick={goToProfile} />
-                  : (hasGrandMats ? <div style={{ width:76 }} /> : null)}
+                  : (hasGrandMats ? <div style={{ width: MINI_W }} /> : null)}
                 {mData?.mother_name
                   ? <MiniPersonBox id={mData.mother} name={mData.mother_name} gender="female" photo={mData.mother_photo} role="Onabuvi" onClick={goToProfile} />
-                  : (hasGrandMats ? <div style={{ width:76 }} /> : null)}
+                  : (hasGrandMats ? <div style={{ width: MINI_W }} /> : null)}
               </div>
             </div>
             <TreeLine color="#c7d2fe" />
@@ -276,7 +288,7 @@ function MiniTree({ person, isDark, goToProfile }) {
             <div style={{ display:'flex', gap:16, justifyContent:'center' }}>
               {person.father_name
                 ? <MiniPersonBox id={person.father} name={person.father_name} gender="male"   photo={person.father_photo} role="Otasi" onClick={goToProfile} />
-                : <div style={{ width:76 }} />}
+                : <div style={{ width: MINI_W }} />}
               {person.mother_name
                 ? <MiniPersonBox id={person.mother} name={person.mother_name} gender="female" photo={person.mother_photo} role="Onasi" onClick={goToProfile} />
                 : null}
@@ -324,7 +336,7 @@ function MiniTree({ person, isDark, goToProfile }) {
         {hasChildren && (
           <>
             <TreeLine color={accent} />
-            <div style={{ display:'flex', gap:6, flexWrap:'wrap', justifyContent:'center', maxWidth:320 }}>
+            <div style={{ display:'flex', gap:4, flexWrap:'wrap', justifyContent:'center', maxWidth:320 }}>
               {person.children.slice(0, 6).map(c => (
                 <MiniPersonBox
                   key={c.id}
@@ -337,7 +349,7 @@ function MiniTree({ person, isDark, goToProfile }) {
                 />
               ))}
               {person.children.length > 6 && (
-                <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:4, width:76 }}>
+                <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:4, width: MINI_W }}>
                   <div style={{
                     width:40, height:40, borderRadius:11, background:'linear-gradient(135deg,#6366f1,#7c3aed)',
                     display:'flex', alignItems:'center', justifyContent:'center',
@@ -409,65 +421,7 @@ export default function PersonProfilePage() {
       ? 'linear-gradient(135deg,#4f46e5 0%,#7c3aed 50%,#6366f1 100%)'
       : 'linear-gradient(135deg,#db2777 0%,#be185d 50%,#ec4899 100%)'
 
-  // ── Hayot tarixi: barcha voqealar xronologik tartibda ──
-  const raw = []
-  const toMs = (d) => d ? new Date(d + 'T00:00:00').getTime() : null
-
-  if (person.birth_date)
-    raw.push({ icon:'🐣', label:"Dunyoga keldi", date:person.birth_date, color:'#10b981', order:0 })
-  if (person.father_name || person.mother_name) {
-    const p = [person.father_name, person.mother_name].filter(Boolean).join(' va ')
-    raw.push({ icon:'👨‍👩‍👦', label:`Ota-onasi: ${p}`, date:person.birth_date, color:'#6366f1', sub:true, order:1 })
-  }
-  // Reminder voqealari (birthday/death takrorlanmasin)
-  ;(person.reminders || []).forEach(r => {
-    if (r.type === 'birthday' || r.type === 'death') return
-    // Nikoh oila yozuvidan chiziladi (juftining ismi bilan) — takrorlamaymiz
-    if (r.type === 'wedding') return
-    // Voqea sodir bo'lgan paytdagi yoshi — tasmani o'qishni osonlashtiradi
-    const ageAtEvent = (person.birth_date && r.date)
-      ? calcAge(person.birth_date, r.date)
-      : null
-    raw.push({
-      icon: r.icon, label: r.note ? `${r.type_display}: ${r.note}` : r.type_display,
-      date: r.date, color: r.color || '#a855f7', order: 2, sub: false, ageAtEvent,
-    })
-  })
-  // Farzandlar — ota/onaning o'sha paytdagi yoshini hisoblaymiz
-  ;(person.children || []).forEach(c => {
-    const ageAtEvent = (person.birth_date && c.birth_date)
-      ? calcAge(person.birth_date, c.birth_date)
-      : null
-    raw.push({
-      icon: c.gender==='male'?'👦':'👧',
-      label: `Farzand: ${c.full_name}`,
-      date: c.birth_date, color:'#f59e0b', sub:true, order:3,
-      ageAtEvent,
-    })
-  })
-  // Ko'p oila: Family modeli orqali
-  ;(person.families || []).forEach((fam, fi) => {
-    const label = `${fi===0 ? "Nikoh" : `${fi+1}-nikoh`}: ${fam.partner_name}`
-    const ageAtEvent = (person.birth_date && fam.wedding_date) ? calcAge(person.birth_date, fam.wedding_date) : null
-    raw.push({ icon:'💍', label, date: fam.wedding_date || null,
-               color:'#f43f5e', order:4, ageAtEvent })
-    if (fam.divorce_date) {
-      const ageDiv = (person.birth_date && fam.divorce_date) ? calcAge(person.birth_date, fam.divorce_date) : null
-      raw.push({ icon:'💔', label:`Ajralish (${fam.partner_name})`, date: fam.divorce_date, color:'#94a3b8', order:4, ageAtEvent: ageDiv })
-    }
-  })
-
-  if (person.death_date)
-    raw.push({ icon:'🌿', label:"Vafot etdi", date:person.death_date, color:'#6b7280', order:99 })
-
-  raw.sort((a, b) => {
-    const da = toMs(a.date), db = toMs(b.date)
-    if (da && db) return da !== db ? da - db : a.order - b.order
-    if (da && !db) return -1
-    if (!da && db) return 1
-    return a.order - b.order
-  })
-  const timeline = raw
+  const timeline = buildLifeTimeline(person)
 
   return (
     <>
@@ -674,17 +628,15 @@ export default function PersonProfilePage() {
             {/* Dates & age */}
             <div className="pp-sanalar" style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 'calc(14px * var(--fs, 1))', opacity: 0.92 }}>
               {person.birth_date && (
-                <span>📅 {fmtDate(person.birth_date)}
-                  {dead && person.death_date ? ` — ${fmtDate(person.death_date)}` : ''}
-                </span>
+                <span>{dead && person.death_date
+                  ? `${fmtDate(person.birth_date)} — ${fmtDate(person.death_date)}`
+                  : `Tug'ilgan: ${fmtDate(person.birth_date)}`}</span>
               )}
               {!dead && ageNow != null && (
                 <span style={{ fontWeight: 800 }}>🎂 {ageNow} yosh</span>
               )}
               {dead && ageDied != null && (
-                <span>🕯️ {ageDied} yosh yashadi
-                  {ageNow != null && <span style={{ opacity: 0.75, fontSize: 'calc(12px * var(--fs, 1))' }}> · {ageNow} yosh bo'lar edi</span>}
-                </span>
+                <span style={{ fontWeight: 800 }}>🕯️ {ageDied} yil yashagan</span>
               )}
               {person.phone && (
                 <span>📞 {person.phone}</span>
@@ -768,11 +720,16 @@ export default function PersonProfilePage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {[
                   { icon: '🆔', label: 'ID', value: `#${person.id}` },
-                  { icon: '📅', label: "Tug'ilgan", value: fmtDate(person.birth_date) },
-                  { icon: dead ? '🌿' : '🎂', label: dead ? 'Vafot' : 'Yoshi',
-                    value: dead
-                      ? `${person.death_date ? fmtDate(person.death_date) : "Sanasi kiritilmagan"}${ageDied != null ? ` · ${ageDied} yosh yashadi` : ''}${ageNow != null ? ` · ${ageNow} yosh bo'lar edi` : ''}`
-                      : (ageNow != null ? `${ageNow} yosh` : null) },
+                  { icon: '🐣', label: "Tug'ilgan", value: person.birth_date ? fmtDate(person.birth_date) : "Sanasi noma'lum" },
+                  // Har bir ma'lumot o'z qatorida: bitta qatorga yig'ilganda
+                  // sana va ikki xil yosh qo'shilib o'qilardi
+                  ...(dead ? [
+                    { icon: '🌿', label: 'Vafoti', value: person.death_date ? fmtDate(person.death_date) : "Sanasi noma'lum" },
+                    { icon: '🕯️', label: "Umr ko'rgan", value: ageDied != null ? `${ageDied} yil` : null },
+                    { icon: '⏳', label: "Hayot bo'lganida", value: ageNow != null ? `${ageNow} yosh` : null },
+                  ] : [
+                    { icon: '🎂', label: 'Yoshi', value: ageNow != null ? `${ageNow} yosh` : null },
+                  ]),
                   { icon: '📍', label: 'Joyi', value: person.birth_place },
                   { icon: '📞', label: 'Telefon', value: person.phone },
                   { icon: '👤', label: "Qo'shgan", value: person.created_by_name },
@@ -823,7 +780,7 @@ export default function PersonProfilePage() {
                   <div style={{ fontSize: 'calc(13px * var(--fs, 1))' }}>Ma'lumotlar yetarli emas</div>
                 </div>
               ) : (
-                <div style={{ position: 'relative', paddingLeft: 22 }}>
+                <div style={{ position: 'relative' }}>
                   <div style={{ position: 'absolute', left: 15, top: 8, bottom: 8, width: 2, background: 'linear-gradient(to bottom,#c7d2fe,#fecdd3)', borderRadius: 2 }} />
                   {timeline.map((ev, i) => (
                     <TimelineItem key={i} {...ev} />
@@ -866,7 +823,7 @@ export default function PersonProfilePage() {
                 {[
                   { icon: '👶', label: "Farzand", value: person.children?.length || 0, color: '#f59e0b' },
                   { icon: '👨‍👩‍👦', label: 'Oila', value: (person.families||[]).length, color: '#ec4899' },
-                  { icon: '🔢', label: 'Tartibi', value: person.child_number ? `${person.child_number}-farzand` : '—', color: '#6366f1' },
+                  { icon: '🔢', label: 'Nechanchi', value: person.child_number || '—', color: '#6366f1' },
                 ].map(s => (
                   <div key={s.label} style={{
                     flex: 1, minWidth: 70, textAlign: 'center', padding: '10px 8px', borderRadius: 12,

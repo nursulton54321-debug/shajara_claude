@@ -17,6 +17,7 @@
 import { jsPDF } from 'jspdf'
 import { isDead } from './familyStats'
 import { C, fill, ink, draw, alpha, opaque, uz, t, longDate, shortDate, ageOf, safeName } from './pdfBase'
+import { lifeRows } from './lifeTimeline'
 import { planSheet, drawTree, drawLegend } from './treeSheetPDF'
 
 // ── O'lchamlar (mm) ───────────────────────────────────────────────
@@ -1155,6 +1156,9 @@ export function buildHouseholds(people, byId) {
   return [...groups.values()]
 }
 
+/** Matnni so'z chegarasida bo'ladi; shrift oldindan tanlangan bo'lishi kerak. */
+const wrap = (doc, v, w) => doc.splitTextToSize(uz(v), w)
+
 /** Bitta shaxs kartochkasining rejasi (chizishdan oldin o'lchanadi). */
 function planCard(doc, p, ctx, { group, unit, w = HALF_W, tag, extra = [] }) {
   const photo = ctx.photos.has(p.id)
@@ -1179,45 +1183,46 @@ function planCard(doc, p, ctx, { group, unit, w = HALF_W, tag, extra = [] }) {
   const inHeader = p === unit[0] && group.father === (father || null) && group.mother === (mother || null)
   const near = new Set(unit.map(m => m.id))
   const spouses = (p.families || []).filter(f => !near.has(f.partner_id)).map(f => f.partner_name).filter(Boolean)
-  const events = (ctx.eventsOf.get(p.id) || [])
-    .filter(e => e.type !== 'birthday' && e.type !== 'death')
-    .map(e => `${(e.date || '').slice(0, 4)} ${uz(e.type_display)}`.trim())
-
   // Faqat ma'lumoti bor maydonlar chiqadi — kitobda bo'sh "-" turmasin
   const rows = [
     ['Tug‘ilgan', p.birth_date &&
       longDate(p.birth_date) + (age != null && !dead ? ` (${age} yosh)` : '')],
     ['Vafoti', p.death_date &&
-      longDate(p.death_date) + (age != null ? ` (${age} yil umr ko‘rgan)` : '')],
+      longDate(p.death_date)],
+    ['Umri', p.death_date && age != null && `${age} yil`],
     ['Joyi', p.birth_place],
     ['Otasi', !inHeader && father?.full_name],
     ['Onasi', !inHeader && mother?.full_name],
     ['Jufti', spouses.join(', ')],
     ['Telefon', p.phone],
-    ['Voqealar', events.join('  ·  ')],
     ...extra,
-  ].filter(([, v]) => v).map(([name, v]) => {
-    // Nom kengligi har xil: qiymat undan keyin boshlanadi, keyingi
-    // qatorlari esa chap chetdan davom etadi — eng kam joy oladi
-    doc.setFont('times', 'italic')
-    doc.setFontSize(FIELD_SIZE)
-    const indent = doc.getTextWidth(uz(`${name}: `))
-    doc.setFont('times', 'normal')
-    const words = uz(v).split(/\s+/)
-    let first = ''
-    while (words.length && doc.getTextWidth(`${first} ${words[0]}`.trim()) <= tw - indent) {
-      first = `${first} ${words.shift()}`.trim()
-    }
-    const rest = words.length ? doc.splitTextToSize(words.join(' '), tw) : []
-    return { name, indent, lines: [first, ...rest] }
-  })
+  ].filter(([, v]) => v)
+  // Nomlar bitta ustunda, qiymatlar ikkinchisida: uzun qiymat keyingi
+  // qatorga o'tsa ham nomlarga aralashmaydi
+  doc.setFont('times', 'italic')
+  doc.setFontSize(FIELD_SIZE)
+  const indent = Math.max(0, ...rows.map(([name]) => doc.getTextWidth(uz(`${name}:`)))) + 1.8
+  doc.setFont('times', 'normal')
+  rows.forEach((r, i) => { rows[i] = { name: r[0], lines: wrap(doc, r[1], tw - indent) } })
+
+  // Hayot yo'li shaxsiy ma'lumotlardan ajratib, yillari ustunda yoziladi
+  const life = lifeRows(ctx.eventsOf.get(p.id))
+  doc.setFont('times', 'bold')
+  const yearW = Math.max(0, ...life.map(e => doc.getTextWidth(e.years))) + 2.4
+  doc.setFont('times', 'normal')
+  life.forEach(e => { e.lines = wrap(doc, e.text, tw - yearW) })
 
   const nameTop = CARD_PAD + 3.4
   const tagY = nameTop + (nameLines.length - 1) * NAME_LINE + 4.3
   const rowsY = tagY + 5
   const count = rows.reduce((n, r) => n + r.lines.length, 0)
-  const textH = count ? rowsY + (count - 1) * FIELD_LINE + 1.4 : tagY + 1.4
-  return { p, w, pw, ph, tx, nameLines, tags, rows, nameTop, tagY, rowsY,
+  let textH = count ? rowsY + (count - 1) * FIELD_LINE + 1.4 : tagY + 1.4
+  const lifeY = textH + 5
+  if (life.length) {
+    const n = life.reduce((sum, e) => sum + e.lines.length, 0)
+    textH = lifeY + n * FIELD_LINE + 1.4
+  }
+  return { p, w, pw, ph, tx, tw, nameLines, tags, rows, indent, life, lifeY, yearW, nameTop, tagY, rowsY,
     h: Math.max(CARD_PAD * 2 + ph, textH + CARD_PAD - 0.6) }
 }
 
@@ -1248,7 +1253,28 @@ function drawCard(doc, c, x, y, ctx) {
     t(doc, `${r.name}:`, tx, ry)
     doc.setFont('times', 'normal')
     ink(doc, C.ink)
-    r.lines.forEach((ln, i) => { doc.text(ln, tx + (i ? 0 : r.indent), ry); ry += FIELD_LINE })
+    r.lines.forEach(ln => { doc.text(ln, tx + c.indent, ry); ry += FIELD_LINE })
+  })
+
+  if (!c.life.length) return
+  ry = y + c.lifeY
+  doc.setFont('times', 'bold')
+  doc.setFontSize(7.5)
+  ink(doc, C.gold)
+  t(doc, 'HAYOT YO‘LI', tx, ry)
+  const hw = doc.getTextWidth(uz('HAYOT YO‘LI')) + 2
+  draw(doc, C.goldPale)
+  doc.setLineWidth(0.2)
+  doc.line(tx + hw, ry - 0.9, tx + c.tw, ry - 0.9)
+  doc.setFontSize(FIELD_SIZE)
+  c.life.forEach(e => {
+    ry += FIELD_LINE
+    doc.setFont('times', 'bold')
+    ink(doc, C.indigo)
+    doc.text(e.years, tx, ry)
+    doc.setFont('times', 'normal')
+    ink(doc, C.ink)
+    e.lines.forEach((ln, i) => { if (i) ry += FIELD_LINE; doc.text(ln, tx + c.yearW, ry) })
   })
 }
 
@@ -1620,7 +1646,7 @@ function closingPage(doc, { title, today }) {
  * @param genStats  avlodlar statistikasi (_persons bilan)
  * @param stats     { total, male, female, alive, deceased }
  * @param title     oila nomi (muqovaga chiqadi)
- * @param events    { [personId]: [{type, type_display, date}] } — ixtiyoriy
+ * @param events    { [personId]: [{type, type_display, date, note}] } — ixtiyoriy
  * @param report    statistika bo'limi uchun raqamlar (ixtiyoriy)
  * @param onProgress(bosqich, qilingan, jami)
  */

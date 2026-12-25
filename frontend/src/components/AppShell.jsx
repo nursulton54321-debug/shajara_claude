@@ -134,7 +134,7 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
           onClick={e => { if (needsAuth && !user) { e.preventDefault(); setShowAuth(true) } }}
           style={({ isActive }) => ({
             gap: collapsed ? 0 : 11,
-            padding: collapsed ? '11px 0' : '10px 12px',
+            padding: collapsed ? '9px 0' : '7px 12px', lineHeight: 1.3,
             justifyContent: collapsed ? 'center' : 'flex-start',
             color: isActive ? '#fff' : c.txt2,
             fontSize: fz(14), fontWeight: isActive ? 700 : 500,
@@ -164,7 +164,7 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
     const style = {
       gap: collapsed ? 0 : 9,
       justifyContent: collapsed ? 'center' : 'flex-start',
-      padding: collapsed ? '10px 0' : '9px 11px',
+      padding: collapsed ? '8px 0' : '6px 11px', lineHeight: 1.3,
       color: color || c.txt2, fontSize: fz(13), fontWeight: 600,
       textDecoration: 'none',
     }
@@ -268,10 +268,10 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
               {navGroups.map((group, gi) => (
                 <div key={group.title || gi} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {gi > 0 && (collapsed
-                    ? <div style={{ height: 1, background: c.brd, margin: '8px 14px' }} />
+                    ? <div style={{ height: 1, background: c.brd, margin: '5px 14px' }} />
                     : <div style={{
                       fontSize: fz(10.5), fontWeight: 800, color: c.txtM, letterSpacing: '.08em',
-                      textTransform: 'uppercase', padding: '12px 12px 4px',
+                      textTransform: 'uppercase', padding: '8px 12px 2px',
                       animation: 'shellLabelIn .2s ease both',
                     }}>{group.title}</div>)}
                   {group.items.map(it => <NavItem key={it.to} {...it} />)}
@@ -332,7 +332,7 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
               <FootBtn id="bot" icon="✈️" label="Telegram bot" color="#229ED9" href={BOT_URL} />
 
               <FootBtn id="lock" icon="🔒" label="Saytni qulflash" color="#ef4444"
-                onClick={() => { if (user) logout(); clearPinSession() }} />
+                onClick={clearPinSession} />
             </div>
           </div>
         </aside>
@@ -461,7 +461,7 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
                     background: 'linear-gradient(135deg,#6366f1,#8b5cf6)', color: '#fff',
                     fontSize: fz(13), fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
                   }}>🔑 Kirish</button>}
-                <button onClick={() => { setFabOpen(false); if (user) logout(); clearPinSession() }} style={{
+                <button onClick={() => { setFabOpen(false); clearPinSession() }} style={{
                   flex: '1 1 120px', padding: '11px', borderRadius: 12, border: 'none',
                   background: '#ef4444', color: '#fff', fontSize: fz(13), fontWeight: 700,
                   cursor: 'pointer', fontFamily: 'inherit',

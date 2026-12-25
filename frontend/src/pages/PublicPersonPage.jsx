@@ -122,8 +122,7 @@ export default function PublicPersonPage() {
                 <span style={{ padding: '5px 14px', borderRadius: 999, fontSize: 'calc(13px * var(--fs, 1))',
                   background: 'rgba(107,114,128,0.2)', color: '#9ca3af' }}>
                   🕯️ {fmtDate(person.death_date)}
-                  {person.age != null && ` · ${person.age} yosh yashadi`}
-                  {person.age_would_be != null && ` · ${person.age_would_be} yosh bo'lar edi`}
+                  {person.age != null && ` · ${person.age} yil yashagan`}
                 </span>
               )}
             </div>
