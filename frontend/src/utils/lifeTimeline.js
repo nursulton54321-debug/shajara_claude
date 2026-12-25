@@ -13,6 +13,9 @@ const ENDS = new Set(['school_end', 'uni_end', 'work_end'])
 const byDate = (a, b) => (a.date || '').localeCompare(b.date || '') ||
   ENDS.has(b.type) - ENDS.has(a.type)
 
+/** Izoh bo'laklari: "10-maktab // 9-sinf" -> ['10-maktab', '9-sinf']. */
+const noteParts = note => (note || '').split('//').map(x => x.trim()).filter(Boolean)
+
 /**
  * @returns [{ icon, label, date, color, sub, age, lived }]
  *   date  — null bo'lsa sana ko'rsatilmaydi
@@ -43,7 +46,7 @@ export function buildLifeTimeline(p) {
     // Nikoh oila yozuvidan chiziladi (juftining ismi bilan)
     !(r.type === 'wedding' && families.length))
   ;[...events].sort(byDate).forEach((r, i) => add({
-    icon: r.icon, label: r.note ? `${r.type_display}: ${r.note}` : r.type_display,
+    icon: r.icon, label: [r.type_display, noteParts(r.note).join(', ')].filter(Boolean).join(': '),
     date: r.date, color: r.color || '#a855f7', age: ageAt(r.date),
   }, r.date, 2 + i / 1000))
 
@@ -103,20 +106,21 @@ export function lifeRows(events) {
   ;(events || []).filter(e => e.type !== 'birthday' && e.type !== 'death').sort(byDate)
     .forEach(e => {
       const year = (e.date || '').slice(0, 4)
-      const note = (e.type === 'wedding' || e.type === 'illness' ? '' : e.note || '').trim()
+      const notes = noteParts(e.type === 'wedding' || e.type === 'illness' ? '' : e.note)
       const [, stage, edge] = /^(school|uni|work)_(start|end)$/.exec(e.type) || []
       if (edge === 'end') {
         const mine = open.filter(r => r.stage === stage)
-        const row = mine.find(r => note && r.notes.includes(note)) || mine[mine.length - 1]
+        const row = mine.find(r => notes.some(n => r.notes.includes(n))) || mine[mine.length - 1]
         if (row) {
           open.splice(open.indexOf(row), 1)
           if (year !== row.years) row.years = `${row.years}-${year}`
           row.name = STAGES[stage]
-          if (note && !row.notes.includes(note)) row.notes.push(note)
+          // Boshlanishi va tugashida bir xil yozilgan joy nomi takrorlanmasin
+          row.notes.push(...notes.filter(n => !row.notes.includes(n)))
           return
         }
       }
-      const row = { stage, years: year, name: e.type_display, notes: note ? [note] : [] }
+      const row = { stage, years: year, name: e.type_display, notes }
       rows.push(row)
       if (edge === 'start') open.push(row)
     })

@@ -79,6 +79,8 @@ function FamilyCard({ id, name, gender, birthDate, deathDate, deceased, photo, a
 // ── Timeline dot ───────────────────────────────────────────────
 function TimelineItem({ icon, label, date, color, sub, age, lived }) {
   const { isDark } = useThemeStore()
+  // Vafot sanasining kulrangi tungi rejimda fonga singib ketadi
+  const dateColor = isDark && lived !== undefined ? '#cbd5e1' : color
   return (
     <div style={{ display: 'flex', gap: 12, marginBottom: sub ? 10 : 14, position: 'relative', alignItems: 'flex-start' }}>
       {/* Dot */}
@@ -105,7 +107,7 @@ function TimelineItem({ icon, label, date, color, sub, age, lived }) {
             ba'zi telefonlarda uning ichida ham raqam bor, sanaga qo'shilib o'qiladi */}
         {date && !sub && (
           <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:3, flexWrap:'wrap' }}>
-            <span style={{ padding:'1px 8px', borderRadius:8, background:`${color}15`, color,
+            <span style={{ padding:'1px 8px', borderRadius:8, background:`${dateColor}15`, color: dateColor,
               fontSize:'max(10.5px, calc(11px * var(--fs, 1)))', fontWeight:800 }}>{fmtDate(date)}</span>
             {(age != null || lived != null) && (
               <span style={{ fontSize:'max(10.5px, calc(10.5px * var(--fs, 1)))', fontWeight:700,

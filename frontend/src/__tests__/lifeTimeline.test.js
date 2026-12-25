@@ -88,6 +88,15 @@ describe('lifeRows', () => {
     ])
   })
 
+  it("ikki tomonda takror yozilgan joy nomi bir marta chiqadi", () => {
+    expect(lifeRows([
+      ev('school_start', '1994-09-01', '10-maktab'), ev('school_end', '2003-05-25', '10-maktab // 9-sinf'),
+      ev('school_start', '2003-09-01', '13-maktab // 10-sinf'), ev('school_end', '2005-05-25', '13-maktab // 11-sinf'),
+    ]).map(r => r.text)).toEqual([
+      "Maktabda o'qigan: 10-maktab, 9-sinf", "Maktabda o'qigan: 13-maktab, 10-sinf, 11-sinf",
+    ])
+  })
+
   it("birinchi va ikkinchi ish bir vaqtda bo'lsa izoh bo'yicha juftlanadi", () => {
     expect(lifeRows([
       ev('work_start', '2000-01-01', 'A'), ev('work_start', '2002-01-01', 'B'),

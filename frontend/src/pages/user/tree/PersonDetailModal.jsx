@@ -454,6 +454,8 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
 
                   {timelineEvents.map((ev, i) => {
                     const isMain = !ev.sub
+                    // Vafot sanasining kulrangi tungi rejimda fonga singib ketadi
+                    const dateColor = isDark && ev.lived !== undefined ? '#cbd5e1' : ev.color
                     return (
                       <div key={i} style={{ display:'flex', gap:10, marginBottom: isMain ? 12 : 8,
                         position:'relative', alignItems:'flex-start' }}>
@@ -487,14 +489,14 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                             <div style={{ display:'flex', alignItems:'center', gap:5, marginBottom:4, flexWrap:'wrap' }}>
                               <div style={{ display:'inline-flex', alignItems:'center', gap:4,
                                 padding:'1px 7px', borderRadius:8,
-                                background:`${ev.color}15`, color:ev.color,
+                                background:`${dateColor}15`, color:dateColor,
                                 fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:800 }}>
                                 {fmtDate(ev.date)}
                               </div>
                               {(ev.age != null || ev.lived != null) && (
                                 <div style={{ display:'inline-flex', alignItems:'center',
                                   padding:'1px 8px', borderRadius:8,
-                                  background:`${ev.color}22`, color:ev.color,
+                                  background:`${dateColor}22`, color:dateColor,
                                   fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:900 }}>
                                   {ev.lived != null ? `${ev.lived} yil yashagan` : `${ev.age} yoshida`}
                                 </div>
@@ -556,7 +558,7 @@ export function PersonDetailModal({ personId, onClose, navigate, onFocus, isFocu
                   background: isFocused
                     ? 'linear-gradient(135deg,#f59e0b,#d97706)'
                     : (isDark ? 'rgba(245,158,11,0.12)' : '#fffbeb'),
-                  color: isFocused ? 'white' : '#92400e',
+                  color: isFocused ? 'white' : isDark ? '#fcd34d' : '#92400e',
                   border: `1.5px solid ${isFocused ? '#f59e0b' : '#fde68a'}`,
                   boxShadow: isFocused ? '0 4px 14px rgba(245,158,11,0.4)' : 'none',
                 }}>
