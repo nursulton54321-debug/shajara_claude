@@ -4,7 +4,7 @@
  * tekshirish mumkin.
  */
 import { describe, it, expect } from 'vitest'
-import { focusFilter, computeGenerations, centerRows } from '../pages/user/tree/treeLayout'
+import { focusFilter, computeGenerations, centerRows, buildLayout } from '../pages/user/tree/treeLayout'
 import { PW } from '../pages/user/tree/treeConstants'
 
 // Besh avlodlik tik chiziq + bir chetdagi odam
@@ -124,5 +124,71 @@ describe('centerRows', () => {
   it('y koordinatalariga tegmaydi', () => {
     const n = centerRows([tugun(1, 0, 1), tugun(2, 400, 2)])
     expect(n.map(nd => nd.position.y)).toEqual([100, 200])
+  })
+})
+
+describe('buildLayout — er-xotin yonma-yon', () => {
+  const k = (id, gender, o = {}) => ({ id, full_name: `K${id}`, gender, families: [], ...o })
+  const nikoh = (P, a, b) => {
+    P.find(p => p.id === a).families.push({ partner_id: b })
+    P.find(p => p.id === b).families.push({ partner_id: a })
+  }
+  const joy = (P, focusId = null) => {
+    const { nodes } = buildLayout(P, new Set(), () => {}, false, () => {}, focusId, () => {})
+    return Object.fromEntries(centerRows(nodes).filter(n => n.type === 'personNode')
+      .map(n => [n.data.id, n.position]))
+  }
+  // Ustma-ust tushmagan va orasiga hech kim kirmagan
+  const yonma = (J, a, b) => {
+    expect(J[a].y).toBe(J[b].y)
+    const [l, r] = [J[a].x, J[b].x].sort((x, y) => x - y)
+    expect(r - l).toBeGreaterThanOrEqual(PW)
+    Object.entries(J).forEach(([id, p]) => {
+      if (+id !== a && +id !== b && p.y === J[a].y) expect(p.x > l && p.x < r).toBe(false)
+    })
+  }
+  const oila = () => [k(1, 'male'), k(2, 'female'),
+    ...[3, 4, 5, 6].map((id, i) => k(id, i === 2 ? 'female' : 'male', { father_id: 1, mother_id: 2, child_number: i + 1 }))]
+
+  it('farzandsiz kelin erining yonida, avlodining oxirida emas', () => {
+    const P = [...oila(), k(20, 'female')]
+    nikoh(P, 3, 20)
+    const J = joy(P)
+    yonma(J, 3, 20)
+    expect(J[3].x).toBeLessThan(J[20].x)
+  })
+
+  it('farzandsiz kuyov xotinining chap tomonida', () => {
+    const P = [...oila(), k(20, 'male')]
+    nikoh(P, 5, 20)
+    const J = joy(P)
+    yonma(J, 5, 20)
+    expect(J[20].x).toBeLessThan(J[5].x)
+  })
+
+  it.each([[false], [true]])('ikki xotin erining ikki yonida, birinchi avlodga chiqib ketmaydi (farzandli: %s)', farzandli => {
+    const P = [...oila(), k(20, 'female'), k(21, 'female')]
+    nikoh(P, 4, 20)
+    nikoh(P, 4, 21)
+    if (farzandli) P.push(k(30, 'male', { father_id: 4, mother_id: 20 }), k(31, 'male', { father_id: 4, mother_id: 21 }))
+    const J = joy(P)
+    yonma(J, 4, 20)
+    yonma(J, 4, 21)
+    expect(J[20].y).toBeGreaterThan(J[1].y)
+  })
+
+  it('aka-uka farzand raqami bo\'yicha turadi, hech kim ustma-ust tushmaydi', () => {
+    const P = [...oila(), k(20, 'female'), k(21, 'female')]
+    nikoh(P, 3, 20)
+    nikoh(P, 6, 21)
+    const J = joy(P)
+    expect([3, 4, 5, 6].map(id => J[id].x)).toEqual([3, 4, 5, 6].map(id => J[id].x).sort((a, b) => a - b))
+    const qator = Object.values(J).filter(p => p.y === J[3].y).map(p => p.x).sort((a, b) => a - b)
+    qator.slice(1).forEach((x, i) => expect(x - qator[i]).toBeGreaterThanOrEqual(PW))
+  })
+
+  it('ota-onasi ko\'rinmayotgan odam ham o\'z farzandidan yuqorida', () => {
+    const g = computeGenerations([{ id: 3, father_id: 1 }, { id: 4, father_id: 3 }])
+    expect(g).toEqual({ 3: 0, 4: 1 })
   })
 })

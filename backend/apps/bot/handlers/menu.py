@@ -507,10 +507,13 @@ async def edit_val_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 husband, wife = p, sp
             else:
                 husband, wife = sp, p
-            oila = await Family.objects.acreate(
-                husband=husband, wife=wife, is_active=True, created_by=tg_user.user,
+            # Tugma ikki marta bosilsa ham bitta juftga bitta oila
+            oila, yangi = await Family.objects.aget_or_create(
+                husband=husband, wife=wife,
+                defaults={'is_active': True, 'created_by': tg_user.user},
             )
-            await sync_to_async(audit_yoz)(tg_user.user, 'create', oila)
+            if yangi:
+                await sync_to_async(audit_yoz)(tg_user.user, 'create', oila)
         # Person modelini saqlash shart emas — Family alohida
         context.user_data.pop('persons_cache', None)
         context.user_data.pop('editing', None)

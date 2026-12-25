@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { getPublicTree } from '../api/persons'
 import { personIcon } from '../utils/avatar'
 import PhotoOrIcon from '../components/PhotoOrIcon'
-import { isDead } from '../utils/familyStats'
+import { isDead, computeGenerations } from '../utils/familyStats'
 
 // ── Mini person card for public view ─────────────────────────────
 function PersonCard({ p }) {
@@ -52,35 +52,6 @@ function PersonCard({ p }) {
       )}
     </div>
   )
-}
-
-// ── computeGenerations (same BFS as TreePage) ─────────────────────
-function computeGenerations(persons) {
-  const pm  = Object.fromEntries(persons.map(p => [p.id, p]))
-  const gen = Object.fromEntries(persons.map(p => [p.id, 0]))
-  let changed = true
-  while (changed) {
-    changed = false
-    persons.forEach(p => {
-      const parents = [p.father_id && pm[p.father_id], p.mother_id && pm[p.mother_id]].filter(Boolean)
-      parents.forEach(par => {
-        if (gen[p.id] <= gen[par.id]) { gen[p.id] = gen[par.id] + 1; changed = true }
-      })
-    })
-  }
-  // second pass: married-in spouses
-  changed = true
-  while (changed) {
-    changed = false
-    persons.forEach(p => {
-      if (p.father_id || p.mother_id) return
-      ;(p.families || []).forEach(f => {
-        const sg = gen[f.partner_id]
-        if (f.partner_id && sg !== undefined && gen[p.id] < sg) { gen[p.id] = sg; changed = true }
-      })
-    })
-  }
-  return gen
 }
 
 // ── Main component ────────────────────────────────────────────────
@@ -152,7 +123,7 @@ export default function PublicTreePage() {
 
   const byGen = {}
   filtered.forEach(p => {
-    const g = (genMap[p.id] ?? 0) + 1
+    const g = genMap[p.id] ?? 1
     if (!byGen[g]) byGen[g] = []
     byGen[g].push(p)
   })

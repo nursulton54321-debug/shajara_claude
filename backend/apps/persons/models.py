@@ -343,6 +343,9 @@ class Family(models.Model):
 
     class Meta:
         ordering = ['wedding_date', 'order']
+        constraints = [
+            models.UniqueConstraint(fields=['husband', 'wife'], name='family_juft_yagona'),
+        ]
         verbose_name = "Oila"
         verbose_name_plural = "Oilalar"
 

@@ -5,6 +5,7 @@
 // bog'liq emas — shuning uchun alohida sinab ko'rish mumkin.
 import dagre from 'dagre'
 import { PW, PH, CW, RANK_SEP, NODE_SEP, CC_GAP } from './treeConstants'
+import { computeGenerations as avlodlar } from '../../../utils/familyStats'
 
 // ── Focus mode: N avlod filtr ─────────────────────────────────
 export function focusFilter(persons, focusId, generations = 3) {
@@ -45,55 +46,39 @@ export function focusFilter(persons, focusId, generations = 3) {
   return persons.filter(p => included.has(p.id))
 }
 
-// ── Generation computation ────────────────────────────────────
+// ── Avlodlar ──────────────────────────────────────────────────
+/**
+ * Statistika va PDF bilan bir xil hisob, faqat 0 dan sanaydi.
+ * Fokus rejimida ota-ona ro'yxatda bo'lmasligi mumkin: u holda shaxs
+ * ko'rinib turgan qismning boshi hisoblanadi.
+ */
 export function computeGenerations(persons) {
-  const pm = {}
-  persons.forEach(p => { pm[p.id] = p })
-  const gen = {}
-  persons.forEach(p => { gen[p.id] = 0 })
+  const ids = new Set(persons.map(p => p.id))
+  const gen = avlodlar(persons.map(p => ({
+    ...p,
+    father_id: ids.has(p.father_id) ? p.father_id : null,
+    mother_id: ids.has(p.mother_id) ? p.mother_id : null,
+  })))
+  return Object.fromEntries(persons.map(p => [p.id, (gen[p.id] || 1) - 1]))
+}
 
-  // Topological sort (Kahn's algorithm) — iterative'dan robustroq,
-  // murakkab graflar va cross-generation nikohlarida to'g'ri ishlaydi.
-  const childrenOf = {}
-  const inDegree = {}
-  persons.forEach(p => { childrenOf[p.id] = []; inDegree[p.id] = 0 })
-  persons.forEach(c => {
-    if (c.father_id && pm[c.father_id]) {
-      childrenOf[c.father_id].push(c.id)
-      inDegree[c.id]++
-    }
-    if (c.mother_id && pm[c.mother_id]) {
-      childrenOf[c.mother_id].push(c.id)
-      inDegree[c.id]++
-    }
+/**
+ * Har bir shaxsning juftlari: nikoh yozuvi ham, umumiy farzand ham
+ * hisobga olinadi. Farzandsiz juft ham juft — ilgari faqat farzandlilar
+ * yonma-yon turar, yangi kelin esa avlodining oxiriga tushib qolardi.
+ */
+export function partnersOf(persons) {
+  const out = new Map(persons.map(p => [p.id, new Set()]))
+  const link = (a, b) => {
+    if (a === b || !out.has(a) || !out.has(b)) return
+    out.get(a).add(b)
+    out.get(b).add(a)
+  }
+  persons.forEach(p => {
+    ;(p.families || []).forEach(f => link(p.id, f.partner_id))
+    if (p.father_id && p.mother_id) link(p.father_id, p.mother_id)
   })
-
-  const queue = persons.filter(p => inDegree[p.id] === 0).map(p => p.id)
-  while (queue.length) {
-    const id = queue.shift()
-    childrenOf[id].forEach(childId => {
-      gen[childId] = Math.max(gen[childId], gen[id] + 1)
-      if (--inDegree[childId] === 0) queue.push(childId)
-    })
-  }
-
-  // 2-o'tish: Oilaga kirgan shaxslar (ota/ona yo'q) — juftining avlodini oladi
-  let changed = true
-  while (changed) {
-    changed = false
-    persons.forEach(p => {
-      if (p.father_id || p.mother_id) return
-      ;(p.families || []).forEach(f => {
-        const spouseGen = gen[f.partner_id]
-        if (f.partner_id && spouseGen !== undefined && gen[p.id] < spouseGen) {
-          gen[p.id] = spouseGen
-          changed = true
-        }
-      })
-    })
-  }
-
-  return gen
+  return out
 }
 
 // ── Build layout ───────────────────────────────────────────────
@@ -309,6 +294,17 @@ export function buildLayout(persons, collapsed, toggleFn, dimDeceased, onPersonC
 
   dagre.layout(g)
 
+  // Dagre qatorni bog'lanishlarga qarab tanlaydi: ikkinchi nikohdagi juft
+  // birinchi avlodga chiqib ketardi. Qatorni avlod raqami belgilaydi.
+  const generations = computeGenerations(persons)
+  const partners = partnersOf(persons)
+  const genRows = [...new Set(persons.filter(p => g.hasNode(`p-${p.id}`)).map(p => generations[p.id]))]
+    .sort((a, b) => a - b)
+  persons.forEach(p => {
+    if (!g.hasNode(`p-${p.id}`)) return
+    g.node(`p-${p.id}`).y = 60 + PH / 2 + genRows.indexOf(generations[p.id]) * (PH + CW + RANK_SEP * 2)
+  })
+
   // Farzandsiz juftlar: families asosida vizual couple center hisoblash
   const childlessCouples = []
   const _seenFC = new Set()
@@ -326,8 +322,7 @@ export function buildLayout(persons, collapsed, toggleFn, dimDeceased, onPersonC
       if (!g.hasNode(`p-${fatherId}`) || !g.hasNode(`p-${motherId}`)) return
       const fN = g.node(`p-${fatherId}`), mN = g.node(`p-${motherId}`)
       if (!fN || !mN) return
-      childlessCouples.push({ cid: ccId, fatherId, motherId,
-        cx: (fN.x + mN.x) / 2, cy: (fN.y + mN.y) / 2 })
+      childlessCouples.push({ cid: ccId, fatherId, motherId })
     })
   })
 
@@ -335,9 +330,16 @@ export function buildLayout(persons, collapsed, toggleFn, dimDeceased, onPersonC
   // Dagre can place a "married-in" spouse at a higher rank than their partner
   // (especially in focus mode). Snapping both to max(Y) fixes the misalignment
   // before yGroups processes them.
-  Object.entries(coupleInfo).forEach(([, { fatherId, motherId }]) => {
+  // Farzandsiz juft ham bir qatorga tushadi — faqat pastga suriladigan
+  // tomonning o'z farzandlari bo'lmasa, aks holda ota farzandi qatoriga tushardi.
+  const hasKids = id => persons.some(p => p.father_id === id || p.mother_id === id)
+  ;[...Object.values(coupleInfo), ...childlessCouples].forEach(({ cid, fatherId, motherId }) => {
     if (!fatherId || !motherId) return
     if (!g.hasNode(`p-${fatherId}`) || !g.hasNode(`p-${motherId}`)) return
+    if (cid) {
+      const upper = g.node(`p-${fatherId}`).y < g.node(`p-${motherId}`).y ? fatherId : motherId
+      if (hasKids(upper)) return
+    }
     const fNode = g.node(`p-${fatherId}`)
     const mNode = g.node(`p-${motherId}`)
     const targetY = Math.max(fNode.y, mNode.y)
@@ -428,19 +430,19 @@ export function buildLayout(persons, collapsed, toggleFn, dimDeceased, onPersonC
     const ordered = []
     const placeWithSpouse = (pid, allowBioSpouse = false) => {
       if (placed.has(pid)) return
-      ordered.push(pid); placed.add(pid)
-      ;(personCouples[pid] || []).forEach(spCCid => {
-        const { fatherId, motherId } = coupleInfo[spCCid]
-        const sid = fatherId === pid ? motherId : fatherId
-        if (!sid || placed.has(sid) || !pidsSet.has(sid)) return
+      placed.add(pid)
+      const near = [...partners.get(pid)].filter(sid => {
+        if (placed.has(sid) || !pidsSet.has(sid)) return false
         // Agar juft boshqa oilaning biologik farzandi bo'lsa (o'z CC si bor), uni hozir qo'shmaymiz —
         // u o'z klasterida joylashtiriladi. Faqat "married-in" (noParent) juftlarni darhol qo'shamiz.
         const spCC = childCouple[sid]
-        const spouseIsMarriedIn = !spCC || orphanedCC.has(spCC) || !g.hasNode(spCC)
-        if (spouseIsMarriedIn || allowBioSpouse) {
-          ordered.push(sid); placed.add(sid)
-        }
+        return allowBioSpouse || !spCC || orphanedCC.has(spCC) || !g.hasNode(spCC)
       })
+      near.forEach(sid => placed.add(sid))
+      // Er chapda, xotin o'ngda; ikki nikohda shaxs juftlarining o'rtasida
+      if (near.length === 1) {
+        ordered.push(...(personMap.get(pid)?.gender === 'female' ? [near[0], pid] : [pid, near[0]]))
+      } else ordered.push(...near.slice(1, 2), pid, ...near.slice(0, 1), ...near.slice(2))
     }
     // Birinchi: oila farzandlari (cluster tartibida), married-in juftlar darhol qo'shiladi
     clusterList.forEach(({ kids }) => kids.forEach(pid => placeWithSpouse(pid, false)))
@@ -476,6 +478,8 @@ export function buildLayout(persons, collapsed, toggleFn, dimDeceased, onPersonC
       if (!fatherId || !motherId) return
       if (!pidsSet.has(fatherId) || !pidsSet.has(motherId)) return
       if (!g.hasNode(`p-${fatherId}`) || !g.hasNode(`p-${motherId}`)) return
+      // Ko'p nikohli odam ataylab juftlari orasida turibdi
+      if (partners.get(fatherId).size > 1 || partners.get(motherId).size > 1) return
       const fn = g.node(`p-${fatherId}`), mn = g.node(`p-${motherId}`)
       if (fn.x > mn.x) { const t = fn.x; fn.x = mn.x; mn.x = t }
     })
@@ -543,7 +547,6 @@ export function buildLayout(persons, collapsed, toggleFn, dimDeceased, onPersonC
     cc.y = Math.max(fNode ? fNode.y + PH / 2 : 0, mNode ? mNode.y + PH / 2 : 0) + CC_GAP + CW / 2
   })
 
-  const generations = computeGenerations(persons)
   const genYMap = {}
   persons.forEach(p => {
     if (hiddenP.has(p.id) || !g.hasNode(`p-${p.id}`)) return
@@ -596,9 +599,10 @@ export function buildLayout(persons, collapsed, toggleFn, dimDeceased, onPersonC
   const edges = []
 
   // Farzandsiz juft chiziqlari (coupleEdge o'zi ⚭ belgisini chizadi, alohida node shart emas)
-  childlessCouples.forEach(({ cid, fatherId, motherId, cy }) => {
+  childlessCouples.forEach(({ cid, fatherId, motherId }) => {
     const fN = g.node(`p-${fatherId}`), mN = g.node(`p-${motherId}`)
     if (!fN || !mN) return
+    const cy = (fN.y + mN.y) / 2
     const [leftId, rightId] = fN.x <= mN.x ? [fatherId, motherId] : [motherId, fatherId]
     edges.push({
       id: `e-couple-${cid}`,

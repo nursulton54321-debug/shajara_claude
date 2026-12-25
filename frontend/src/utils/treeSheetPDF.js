@@ -1,7 +1,11 @@
 /**
  * Bir varaqli shajara — butun oila bitta A4 yoki A3 sahifada.
  *
- * Qiyin joyi: shajara har xil shaklda bo'ladi. Ajdodlar bir nafardan
+ * Asosiy ko'rinish — avlodma-avlod qatorlar (rowsLayout.js): yuqoridan
+ * pastga o'qiladi. Juda katta oilada bu ko'rinish mayda chiqadi, shunda
+ * quyidagi zich joylashuvga o'tiladi.
+ *
+ * Zich joylashuvning qiyin joyi: shajara har xil shaklda bo'ladi. Ajdodlar bir nafardan
  * uzun zanjir, nabiralar esa keng qator bo'ladi — oddiy "har avlod
  * bir qator" joylashuvida yozuv o'qib bo'lmaydigan darajada kichrayadi.
  *
@@ -17,6 +21,7 @@
  */
 import { jsPDF } from 'jspdf'
 import { computeGenerations, isDead } from './familyStats'
+import { layoutRows } from './rowsLayout'
 import { C, fill, ink, draw, uz, t, shortDate, ageOf, safeName } from './pdfBase'
 
 const NAME_PT = 9            // 1 masshtabdagi ism shrifti
@@ -31,6 +36,10 @@ const BRACKET = 1.2          // qavs chizig'ining ustun chetidan uzoqligi
 const BUS = 0.45             // farzandlar ustidagi yotiq chiziq balandligi (oraliq ulushi)
 const FRONT = 36             // har bir shoxda saqlanadigan variantlar soni
 const PT = 25.4 / 72
+const LABEL_W = 13           // qatorlar chapidagi "7-avlod" yozuvi
+const READABLE = 6           // shundan mayda (pt) bo'lsa zich joylashuv ham sinaladi
+
+const BADGE = [234, 88, 12]
 
 const SOFT = {
   line:   [92, 104, 132],
@@ -452,13 +461,55 @@ function bestFit(options, w, h, max) {
  * @returns { o, s, area, M } — variant, masshtab, tanlangan maydon
  */
 export function planSheet(doc, persons, areas, maxScale = 1.5) {
+  const rows = planRows(doc, persons, areas, maxScale)
+  if (rows.s * NAME_PT >= READABLE) return rows
+  const dense = planDense(doc, persons, areas, maxScale)
+  return rows.s >= dense.s * 0.8 ? rows : dense
+}
+
+const meter = doc => (s, pt, style) => {
+  doc.setFont('helvetica', style)
+  doc.setFontSize(pt)
+  return doc.getTextWidth(uz(s))
+}
+
+/** Avlodma-avlod qatorlar. Ortgan joy oraliqlarga taqsimlanadi. */
+function planRows(doc, persons, areas, maxScale) {
   const roots = buildUnits(persons)
   const genMap = computeGenerations(persons)
-  const width = (s, pt, style) => {
-    doc.setFont('helvetica', style)
-    doc.setFontSize(pt)
-    return doc.getTextWidth(uz(s))
+  const width = meter(doc)
+  const notes = parentNotes(roots)
+  const info = p => (notes.has(p.id) ? [...sheetInfo(p), notes.get(p.id)] : sheetInfo(p))
+  // Bitta uzun ism hamma qutini kengaytirmasin: u 20% gacha maydalashadi
+  const need = persons.map(p => Math.max(
+    width(sheetName(p), NAME_PT, 'bold') * 0.8,
+    ...info(p).map(s => width(s, INFO_PT, 'normal'))))
+  const M = { genMap, info, bw: Math.min(MAX_BOX_W, Math.max(20, ...need) + PAD_X * 1.4) }
+  M.boxH = (p, ref) => PAD_T + NAME_LH + INFO_LH * (ref ? 1 : info(p).length) + PAD_B
+  const boxH = (p, unit) => M.boxH(p, isRef(unit, p))
+
+  const fit = (area, gaps) => {
+    const o = layoutRows(roots, genMap, { bw: M.bw, boxH, plus: PLUS_W, ...gaps },
+      area.w / area.h - LABEL_W / 200)
+    o.w += LABEL_W
+    return { o, s: Math.min(area.w / o.w, area.h / o.h, maxScale), area, M, rows: true }
   }
+  let best = areas.map(a => fit(a, { hs: 2.6, vg: 5.5 })).reduce((a, b) => (b.s > a.s * 1.01 ? b : a))
+  const least = best.s * 0.985
+  let hs = 2.6, vg = 5.5
+  for (const k of [1.3, 1.7, 2.2, 2.8]) {
+    const a = fit(best.area, { hs, vg: 5.5 * k })
+    if (a.s >= least) { best = a; vg = 5.5 * k }
+    const b = fit(best.area, { hs: 2.6 * k, vg })
+    if (b.s >= least) { best = b; hs = 2.6 * k }
+  }
+  return best
+}
+
+function planDense(doc, persons, areas, maxScale) {
+  const roots = buildUnits(persons)
+  const genMap = computeGenerations(persons)
+  const width = meter(doc)
   const notes = parentNotes(roots)
   const info = p => (notes.has(p.id) ? [...sheetInfo(p), notes.get(p.id)] : sheetInfo(p))
   const need = persons.map(p => Math.max(
@@ -577,7 +628,25 @@ export function drawTree(doc, plan, x0, y0) {
     return { x: ux, y: y + n.shape.boxes[0].h / 2 }
   }
 
-  if (o.forest) putBlock(o, 0, 0, null)
+  if (plan.rows) {
+    const L = LABEL_W
+    o.boxes.forEach(b => boxes.push({ p: b.p, ref: isRef(b.unit, b.p), guest: !b.unit.ref,
+      x: L + b.x, y: b.y, h: b.h }))
+    const mid = r => o.rows[r].y + (PAD_T + NAME_LH + INFO_LH + PAD_B) / 2
+    o.couples.forEach(c => pluses.push([L + c.x, mid(c.row)]))
+    o.links.forEach(({ from, row, busY, to }) => {
+      // Er-xotin orasida chiziq "+" ning tagidan boshlanadi
+      const x = L + from[0], y = from[1] ?? mid(row) + 2
+      const ports = to.map(k => L + k.x)
+      path([x, y], [x, busY])
+      path([Math.min(x, ...ports), busY], [Math.max(x, ...ports), busY])
+      to.forEach((k, i) => {
+        path([ports[i], busY], [ports[i], k.y])
+        arrows.push([ports[i], k.y, 0, 1])
+      })
+    })
+    o.rows.forEach((r, i) => genLabel(doc, r.gen, X(0), Y(mid(i)), s))
+  } else if (o.forest) putBlock(o, 0, 0, null)
   else putNode(o.items[0].o, 0, 0)
 
   // Chiziqlar qutilar ostida qolsin
@@ -596,6 +665,30 @@ export function drawTree(doc, plan, x0, y0) {
   pluses.forEach(([x, y]) => plus(doc, X(x), Y(y), s))
   boxes.forEach(b => personBox(doc, b, X(b.x), Y(b.y), s, M))
   return boxes.length
+}
+
+/** Qator chapidagi "7-avlod" yozuvi. */
+function genLabel(doc, gen, x, y, s) {
+  fill(doc, C.indigo)
+  doc.roundedRect(x, y - 1.9 * s, 11 * s, 3.8 * s, 1.9 * s, 1.9 * s, 'F')
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(5.6 * s)
+  ink(doc, C.white)
+  t(doc, `${gen}-avlod`, x + 5.5 * s, y + 0.7 * s, { align: 'center' })
+}
+
+/** Farzand raqami nishoni — kitobda ham, daraxtda ham bir xil. */
+export function childBadge(doc, n, cx, cy, r) {
+  if (!n) return
+  fill(doc, BADGE)
+  draw(doc, C.white)
+  doc.setLineWidth(r * 0.2)
+  doc.circle(cx, cy, r, 'FD')
+  const pt = r * (n > 9 ? 3.3 : 4)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(pt)
+  ink(doc, C.white)
+  t(doc, String(n), cx, cy + pt * PT * 0.35, { align: 'center' })
 }
 
 function plus(doc, x, y, s) {
@@ -635,15 +728,8 @@ function personBox(doc, b, x, y, s, M) {
   ty += INFO_LH * 1.1 * s
   info.forEach(line => { center(line, INFO_PT, 'normal', C.inkSoft, ty); ty += INFO_LH * s })
 
-  // Avlod raqami — chap yuqori burchakdagi nishon
-  const r = 1.35 * s
-  const cx = x + 0.7 * s, cy = y + 0.6 * s
-  fill(doc, male ? C.male : C.female)
-  doc.circle(cx, cy, r, 'F')
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(5.2 * s)
-  ink(doc, C.white)
-  t(doc, String(M.genMap[b.p.id] || 1), cx, cy + 5.2 * s * PT * 0.35, { align: 'center' })
+  // Nechanchi farzand ekani — chap yuqori burchakda
+  if (!b.ref) childBadge(doc, b.p.child_number, x + 0.9 * s, y + 0.7 * s, 1.55 * s)
 }
 
 /** Shartli belgilar qatori (markazi cx, chizig'i y). */
@@ -660,14 +746,7 @@ export function drawLegend(doc, cx, y, k = 1) {
       doc.setLineWidth(0.5 * k)
       plus(doc, x + 1.4 * k, y, k)
     }, 2.8],
-    ['Avlod raqami', x => {
-      fill(doc, C.male)
-      doc.circle(x + 1.4 * k, y, 1.4 * k, 'F')
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(5.4 * k)
-      ink(doc, C.white)
-      t(doc, '1', x + 1.4 * k, y + 0.68 * k, { align: 'center' })
-    }, 2.8],
+    ['Nechanchi farzand', x => childBadge(doc, 1, x + 1.5 * k, y, 1.5 * k), 3],
   ]
   const font = () => { doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4 * k) }
   font()

@@ -319,6 +319,43 @@ test('Takror shaxs saqlashdan oldin ogohlantiradi', async ({ page }) => {
   expect(saqlandi, 'ogohlantirish saqlashni to\'xtatsin').toBe(false)
 })
 
+// "Saqlash" bosilgach avval takrorlar qidiriladi va bu sekin bo'lishi
+// mumkin. Shu orada tugma yana bosilsa, ilgari bitta odam ikki marta
+// yozilib, turmush o'rtog'iga ham ikkita oila ochilardi.
+test('Saqlash ikki marta bosilsa ham shaxs bir marta yoziladi', async ({ page }) => {
+  const s = await kirish()
+  await page.addInitScript(([s]) => {
+    localStorage.setItem('refresh', s.refresh)
+    localStorage.setItem('auth', JSON.stringify({ state: { user: s.user, token: s.access }, version: 0 }))
+    sessionStorage.setItem('pin_expires_at', String(Date.now() + 36e5))
+    localStorage.setItem('onboarding_done', '1')
+  }, [s])
+  let yozildi = 0
+  await page.route(/\/api\/persons\/(\?.*)?$/, async r => {
+    if (r.request().method() === 'POST') {
+      yozildi += 1
+      return r.fulfill({ status: 201, json: { id: 1 } })
+    }
+    await new Promise(ok => setTimeout(ok, 800))
+    return r.continue()
+  })
+
+  await page.goto('/persons/add', { waitUntil: 'domcontentloaded' })
+  await page.getByPlaceholder('Dilmonov').fill('Yagonayev')
+  await page.getByPlaceholder('Nursulton').fill('Betakror')
+  await page.getByPlaceholder('1', { exact: true }).fill('1')
+  await page.getByText(/Erkak/).first().click()
+  await page.getByRole('button', { name: /Saqlash/ }).first().evaluate(async b => {
+    b.click()
+    b.click()
+    await new Promise(ok => setTimeout(ok, 200))
+    b.click()
+  })
+  await expect.poll(() => yozildi, { timeout: 15000 }).toBeGreaterThan(0)
+  await page.waitForTimeout(1500)
+  expect(yozildi).toBe(1)
+})
+
 // ── Oynalarda klaviatura ─────────────────────────────────────────
 //
 // Oynalar oddiy div bilan chizilgan: Escape ishlamasdi, Tab fokusni

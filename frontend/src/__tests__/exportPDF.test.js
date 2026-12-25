@@ -8,7 +8,9 @@
  *     ro'yxati sahifaga sig'may, "va yana 3 nafar" deb qisqargan.
  */
 import { describe, it, expect } from 'vitest'
-import { kidLayout, packPages, buildHouseholds } from '../utils/exportPDF'
+import { kidLayout, packPages, buildHouseholds, layoutContents } from '../utils/exportPDF'
+import { planPhotoTree, drawPhotoTree } from '../utils/photoTreePDF'
+import { jsPDF } from 'jspdf'
 
 // jsPDF o'rniga: harf kengligi shriftga emas, belgilar soniga bog'liq.
 // Bu kidLayout ichidagi qarorlar uchun yetarli — u faqat
@@ -179,5 +181,48 @@ describe('buildHouseholds', () => {
   it('hech kim tushib qolmaydi va takrorlanmaydi', () => {
     const ids = buildHouseholds(oila, byId).flatMap(g => g.units.flat().map(p => p.id))
     expect([...ids].sort()).toEqual([1, 2, 3, 4, 5])
+  })
+})
+
+describe('mundarija bitta sahifada', () => {
+  const satrlar = (avlod, odam) => [{ kind: 'section', title: 'Shajara bir qarashda' },
+    ...Array.from({ length: avlod }, (_, g) => [{ kind: 'section', gs: [g + 1], title: `${g + 1}-avlod` },
+      ...Array.from({ length: odam }, (_, i) => ({ kind: 'person', title: `Odam ${g}-${i}` }))]).flat(),
+    { kind: 'plain', title: 'Yakun' }]
+
+  it.each([[1, 1], [11, 4], [6, 20], [10, 20], [12, 60], [30, 100]])('%i avlod, %i tadan odam', (a, o) => {
+    const rows = satrlar(a, o)
+    const { slots, cols, k } = layoutContents(rows)
+    const pastki = Math.max(...slots.map(s => s.y))
+    expect(pastki).toBeLessThanOrEqual(266)
+    expect(Math.max(...slots.map(s => s.col))).toBeLessThan(cols)
+    // Avlodlarning hech biri tushib qolmaydi, yozuv o'qib bo'lmas darajada maydalashmaydi
+    expect(slots.filter(s => s.row.kind !== 'person')).toHaveLength(a + 2)
+    expect(k).toBeGreaterThanOrEqual(0.5)
+  })
+
+  it('odamlar sig\'sa, hammasi yoziladi', () => {
+    expect(layoutContents(satrlar(10, 12)).slots).toHaveLength(132)
+  })
+})
+
+describe('suratli daraxt', () => {
+  const odam = (id, o = {}) => ({ id, first_name: `Ism${id}`, last_name: 'Karimov', gender: 'male', families: [], ...o })
+  const oila = n => [odam(1), ...Array.from({ length: n }, (_, i) => odam(i + 2, { father_id: 1, child_number: i + 1 }))]
+
+  it('hamma sahifaga sig\'adi va chiziladi', () => {
+    const plan = planPhotoTree(oila(7))
+    expect(plan.format).toBe('a4')
+    expect(plan.o.boxes).toHaveLength(8)
+    expect((plan.o.w + 16) * plan.s).toBeLessThanOrEqual(plan.area.w + 0.01)
+    expect(plan.o.h * plan.s).toBeLessThanOrEqual(plan.area.h + 0.01)
+    const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' })
+    expect(() => drawPhotoTree(doc, plan, { title: 'Suratli shajara', photos: new Map() })).not.toThrow()
+  })
+
+  it('oila kattalashsa A3, juda katta oilada sahifa qo\'shilmaydi', () => {
+    expect(planPhotoTree(oila(14)).format).toBe('a3')
+    expect(planPhotoTree(oila(80))).toBe(null)
+    expect(planPhotoTree([])).toBe(null)
   })
 })

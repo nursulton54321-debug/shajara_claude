@@ -105,12 +105,13 @@ describe('buildUnits', () => {
 
 describe('joylashuv', () => {
   // Qutilar aynan chizilgan joyidan olinadi: roundedRect har bir shaxsga bir marta
+  // chegarali ('FD'), "7-avlod" yozuvining foni esa chegarasiz ('F')
   const qutilar = (P, area) => {
     const doc = new jsPDF({ unit: 'mm', format: 'a3' })
     const plan = planSheet(doc, P, [area])
     const out = []
     const asl = doc.roundedRect.bind(doc)
-    doc.roundedRect = (x, y, w, h, ...q) => { out.push({ x, y, w, h }); return asl(x, y, w, h, ...q) }
+    doc.roundedRect = (x, y, w, h, ...q) => { if (q[2] !== 'F') out.push({ x, y, w, h }); return asl(x, y, w, h, ...q) }
     drawTree(doc, plan, 0, 0)
     return out
   }
@@ -139,13 +140,17 @@ describe('joylashuv', () => {
   })
 
   it('bitta sahifa chiqadi, A3 da yozuv yirikroq', () => {
-    const P = oila(39)
-    const a4 = buildTreeSheet({ persons: P, title: 'Sinov', format: 'a4' })
-    const a3 = buildTreeSheet({ persons: P, title: 'Sinov', format: 'a3' })
-    expect(a4.doc.getNumberOfPages()).toBe(1)
-    expect(a3.doc.getNumberOfPages()).toBe(1)
-    expect(a4.namePt).toBeGreaterThan(6)
-    expect(a3.namePt).toBeGreaterThan(a4.namePt)
+    // Kichik oila ikkalasida qatorli, kattasi ikkalasida zich joylashadi
+    for (const n of [20, 100]) {
+      const P = oila(n)
+      const a4 = buildTreeSheet({ persons: P, title: 'Sinov', format: 'a4' })
+      const a3 = buildTreeSheet({ persons: P, title: 'Sinov', format: 'a3' })
+      expect(a4.doc.getNumberOfPages()).toBe(1)
+      expect(a3.doc.getNumberOfPages()).toBe(1)
+      expect(a3.namePt).toBeGreaterThan(a4.namePt)
+      expect(a3.namePt).toBeGreaterThan(6)
+    }
+    expect(buildTreeSheet({ persons: oila(39), title: 'Sinov', format: 'a4' }).namePt).toBeGreaterThan(6)
   })
 })
 
@@ -211,5 +216,60 @@ describe('nikohlar', () => {
       const u = hamma.find(x => x.children.some(c => c.people.some(p => p.id === bola)))
       expect(u.people.map(p => p.id)).toEqual(expect.arrayContaining([otasi, 2]))
     }
+  })
+})
+
+describe('avlodma-avlod qatorlar', () => {
+  const reja = P => planSheet(new jsPDF({ unit: 'mm', format: 'a4' }), P, [{ w: 277, h: 170 }])
+
+  it('oddiy oila qatorlarda chiqadi: bir avlod bitta balandlikda, farzand ota-onasidan pastda', () => {
+    const P = oila(30)
+    const plan = reja(P)
+    expect(plan.rows).toBe(true)
+    const y = Object.fromEntries(plan.o.boxes.map(b => [b.p.id, b.y]))
+    P.forEach(p => {
+      if (p.father_id) expect(y[p.id]).toBeGreaterThan(y[p.father_id])
+      p.families.forEach(f => expect(y[p.id]).toBe(y[f.partner_id]))
+    })
+  })
+
+  it('aka-uka farzand raqami tartibida chapdan o\'ngga', () => {
+    const P = oila(30)
+    const x = Object.fromEntries(reja(P).o.boxes.map(b => [b.p.id, b.x]))
+    P.filter(p => p.child_number > 1 && p.father_id).forEach(p => {
+      const katta = P.find(q => q.father_id === p.father_id && q.child_number === p.child_number - 1)
+      expect(x[p.id]).toBeGreaterThan(x[katta.id])
+    })
+  })
+
+  it('turli avlodlar nikohida pastga cho\'zilgan chiziq aka-ukaning qutisini kesmaydi', () => {
+    // 3 — uch avlod pastdagi odamning xotini: uning qatoriga tushadi,
+    // aka-ukalari va ularning farzandlari esa o'z joyida qoladi
+    const k = (id, gender, o = {}) => ({ id, first_name: 'Ali', last_name: 'Karimov', gender, families: [], ...o })
+    const P = [k(1, 'male'),
+      ...[2, 3, 4, 5].map((id, i) => k(id, id === 3 ? 'female' : 'male', { father_id: 1, child_number: i + 1 })),
+      k(6, 'male', { father_id: 2, child_number: 1 }), k(7, 'male', { father_id: 2, child_number: 2 }),
+      k(8, 'male', { father_id: 6, child_number: 1 }), k(9, 'male', { father_id: 4, child_number: 1 }),
+      k(10, 'male'), k(11, 'male', { father_id: 10 }), k(12, 'male', { father_id: 11 }), k(13, 'male', { father_id: 12 })]
+    P[2].families.push({ partner_id: 13 })
+    P[12].families.push({ partner_id: 3 })
+    const plan = reja(P)
+    expect(plan.rows).toBe(true)
+    const { boxes, links } = plan.o
+    links.forEach(l => l.to.forEach(({ x, y }) => boxes.forEach(b => {
+      const kesadi = x > b.x + 0.01 && x < b.x + plan.M.bw - 0.01 && b.y < y - 0.01 && b.y + b.h > l.busY + 0.01
+      expect(kesadi).toBe(false)
+    })))
+  })
+
+  it('burchakda farzand raqami yoziladi, raqami yo\'q odamda nishon yo\'q', () => {
+    const doc = new jsPDF({ unit: 'mm', format: 'a4' })
+    const yozuv = []
+    const asl = doc.text.bind(doc)
+    doc.text = (s, ...q) => { yozuv.push(s); return asl(s, ...q) }
+    const P = [{ id: 1, first_name: 'Ali', gender: 'male' },
+      { id: 2, first_name: 'Vali', gender: 'male', father_id: 1, child_number: 14 }]
+    drawTree(doc, planSheet(doc, P, [{ w: 277, h: 170 }]), 0, 0)
+    expect(yozuv.filter(s => /^\d+$/.test(s))).toEqual(['14'])
   })
 })

@@ -2,7 +2,7 @@
  * Shajara kitobi — PDF.
  *
  * Maqsad: oddiy hisobot emas, haqiqiy oila kitobi. Muqova, epigraf,
- * mundarija, bir sahifalik umumiy shajara, avlodlar bo'yicha xonadonlar,
+ * mundarija, bir sahifalik umumiy shajara, suratli daraxt, avlodlar bo'yicha xonadonlar,
  * suratlar, sahifa chetida xira naqsh va bezakli raqam.
  *
  * Texnik eslatmalar:
@@ -18,11 +18,13 @@ import { jsPDF } from 'jspdf'
 import { isDead } from './familyStats'
 import { C, fill, ink, draw, alpha, opaque, uz, t, longDate, shortDate, ageOf, safeName } from './pdfBase'
 import { lifeRows } from './lifeTimeline'
-import { planSheet, drawTree, drawLegend } from './treeSheetPDF'
+import { planSheet, drawTree, drawLegend, childBadge } from './treeSheetPDF'
+import { planPhotoTree, drawPhotoTree } from './photoTreePDF'
 
 // ── O'lchamlar (mm) ───────────────────────────────────────────────
-const W = 210
-const H = 297
+const PAGE_W = 210, PAGE_H = 297
+const W = PAGE_W
+const H = PAGE_H
 const MARGIN = 17          // matn maydoni cheti
 const ORN = 11             // naqsh chizig'i cheti
 const CONTENT_W = W - MARGIN * 2
@@ -176,8 +178,11 @@ function sideVine(doc, x, dir) {
   opaque(doc)
 }
 
+/** jsPDF yangi sahifani oldingisining yo'nalishida ochadi — yotiq sahifadan keyin ham tik bo'lsin. */
+const newPage = doc => doc.addPage('a4', 'portrait')
+
 /** Har bir sahifaning ramkasi va xira naqshlari. */
-function pageDecor(doc, { tone = 'light' } = {}) {
+function pageDecor(doc, { tone = 'light', w: W = PAGE_W, h: H = PAGE_H } = {}) {
   if (tone === 'dark') {
     fill(doc, C.night)
     doc.rect(0, 0, W, H, 'F')
@@ -205,14 +210,14 @@ function pageDecor(doc, { tone = 'light' } = {}) {
   cornerFlourish(doc, W - ORN - 3.4, H - ORN - 3.4, -f, -f)
   opaque(doc)
 
-  if (tone !== 'dark') {
+  if (tone !== 'dark' && H > W) {
     sideVine(doc, ORN - 4.2, -1)
     sideVine(doc, W - ORN + 4.2, 1)
   }
 }
 
 /** Pastdagi bezakli sahifa raqami. */
-function pageNumber(doc, n, tone = 'light') {
+function pageNumber(doc, n, tone = 'light', W = PAGE_W, H = PAGE_H) {
   const dark = tone === 'dark'
   const cy = H - 14
   const cx = W / 2
@@ -480,174 +485,161 @@ function forewordPage(doc, { title, stats, genCount, today }) {
   t(doc, `Kitob ${today} sanasida shakllantirildi`, W / 2, 264, { align: 'center' })
 }
 
-// Umumiy shajara sahifasidagi maydon
-const TREE_AREA = { x: MARGIN, y: 50, w: CONTENT_W, h: 210 }
+// Umumiy shajara sahifasidagi maydon: yotiq sahifa, juda katta oilada tik
+const TREE_AREAS = [
+  { x: 17, y: 41, w: 263, h: 132, pageW: PAGE_H, pageH: PAGE_W, orientation: 'landscape', legend: 180 },
+  { x: MARGIN, y: 50, w: CONTENT_W, h: 210, pageW: PAGE_W, pageH: PAGE_H, orientation: 'portrait', legend: 268 },
+]
 
 /** Butun shajara bitta sahifada — kitobning xaritasi. */
-function overviewPage(doc, plan) {
-  pageDecor(doc)
+function overviewPage(doc, plan, pageNo) {
+  const { o, s, area } = plan
+  const { pageW, pageH } = area
+  doc.addPage('a4', area.orientation)
+  pageDecor(doc, { w: pageW, h: pageH })
+  const top = area.y - 16
   doc.setFont('times', 'bold')
   doc.setFontSize(22)
   ink(doc, C.indigo)
-  t(doc, 'Shajara bir qarashda', W / 2, 34, { align: 'center' })
-  divider(doc, W / 2, 40, 36)
-  const { o, s } = plan
-  drawTree(doc, plan, TREE_AREA.x + (TREE_AREA.w - o.w * s) / 2,
-    TREE_AREA.y + (TREE_AREA.h - o.h * s) * 0.4)
-  drawLegend(doc, W / 2, 268, 0.95)
+  t(doc, 'Shajara bir qarashda', pageW / 2, top + 2, { align: 'center' })
+  divider(doc, pageW / 2, top + 7, 36)
+  drawTree(doc, plan, area.x + (area.w - o.w * s) / 2, area.y + (area.h - o.h * s) * 0.4)
+  drawLegend(doc, pageW / 2, area.legend, 0.95)
+  pageNumber(doc, pageNo, 'light', pageW, pageH)
+}
+
+/** Saytdagi daraxt ko'rinishida, suratlar bilan. */
+function photoTreePage(doc, plan, photos, pageNo) {
+  doc.addPage(plan.format, 'landscape')
+  drawPhotoTree(doc, plan, { title: 'Suratli shajara', photos })
+  pageNumber(doc, pageNo, 'dark', plan.W, plan.H)
 }
 
 /**
- * Mundarija — ikki ustunli, haqiqiy kitobdagidek.
- * Satrlar avval chap ustunni to'ldiradi, keyin o'ng ustunga o'tadi.
- */
-const TOC_TOP_FIRST = 64
-const TOC_TOP_NEXT = 38
-const TOC_BOTTOM = 266
-const TOC_COL_W = (CONTENT_W - 12) / 2
-const h0 = r => TOC_H[r.kind] || TOC_H.plain
-const TOC_H = { section: 8.6, person: 5.5, plain: 8.6 }
-
-/**
- * Satrlarni ustun va sahifalarga taqsimlaydi.
+ * Mundarija — har doim bitta sahifa.
  *
- * Ro'yxat qisqa bo'lsa — bitta ustun (markazda). Uzun bo'lsa — ikki ustun,
- * balandliklari teng bo'lishi uchun o'rtasidan bo'linadi, aks holda chap
- * ustun to'lib, o'ngi bo'sh qolib ketadi.
+ * Avval yirik ko'rinish sinaladi, sig'masa qatorlar zichlashadi va ustun
+ * qo'shiladi. Juda katta oilada faqat avlodlar yoziladi: ismlar baribir
+ * o'z avlodining sahifasidan topiladi.
  */
-function layoutContents(rows) {
-  const total = rows.reduce((n, r) => n + h0(r), 0)
-  const roomFirst = TOC_BOTTOM - TOC_TOP_FIRST
-  const roomNext = TOC_BOTTOM - TOC_TOP_NEXT
+const TOC_TOP = 62
+const TOC_BOTTOM = 266
+const TOC_GAP = 9
+const TOC_H = { section: 8.6, person: 5.5, plain: 8.6 }
+const TOC_FITS = [[1, 1], [2, 1], [2, 0.9], [2, 0.8], [3, 0.85], [3, 0.75], [3, 0.66], [4, 0.66], [4, 0.58]]
 
-  // Qisqa ro'yxat — bitta ustun, markazda
-  const single = rows.length <= 12 && total <= roomFirst
-  const cols = single ? 1 : 2
-
-  const slots = []
-  let page = 0, col = 0, y = TOC_TOP_FIRST
-  // Ikki ustunda balandlik teng bo'lsin
-  let target = single ? roomFirst : Math.min(roomFirst, TOC_TOP_FIRST + total / 2)
-
-  const nextColumn = () => {
-    if (col < cols - 1) {
-      col += 1
-      y = page === 0 ? TOC_TOP_FIRST : TOC_TOP_NEXT
-      target = TOC_BOTTOM
-    } else {
-      page += 1; col = 0; y = TOC_TOP_NEXT
-      target = TOC_BOTTOM
+/** Satrlarni bitta sahifaga taqsimlaydi: { slots, cols, k, colW }. */
+export function layoutContents(rows) {
+  const attempt = (list, cols, k) => {
+    const rowH = r => (TOC_H[r.kind] || TOC_H.plain) * k
+    const total = list.reduce((n, r) => n + rowH(r) + (r.kind === 'person' ? 0 : 3 * k), 0)
+    if (total > (TOC_BOTTOM - TOC_TOP) * cols) return null
+    // Ustunlar balandligi teng bo'lsin, sig'masa oxirigacha to'ldiriladi
+    for (const target of [TOC_TOP + total / cols + 4 * k, TOC_BOTTOM]) {
+      const slots = []
+      let col = 0, y = TOC_TOP
+      for (const row of list) {
+        const head = row.kind !== 'person'
+        // Bo'lim sarlavhasi ustun tagida yolg'iz qolmasin
+        const need = rowH(row) + (row.kind === 'section' && row.gs ? TOC_H.person * k + 3 * k : 0)
+        if (y > TOC_TOP && y + need > Math.min(target, TOC_BOTTOM) + 0.01) { col += 1; y = TOC_TOP }
+        if (head && y > TOC_TOP) y += 3 * k
+        slots.push({ row, col, y })
+        y += rowH(row)
+      }
+      if (col < cols) return { slots, cols, k, colW: (CONTENT_W - TOC_GAP * (Math.max(cols, 2) - 1)) / Math.max(cols, 2) }
     }
+    return null
   }
-
-  rows.forEach(row => {
-    const need = row.kind === 'section' ? h0(row) + TOC_H.person : h0(row)
-    // Ustun to'ldi yoki teng bo'linish nuqtasiga yetdi
-    if (y + need > TOC_BOTTOM || (y + need > target && col < cols - 1)) nextColumn()
-    // Bo'lim sarlavhasi oldingi ro'yxatdan ajralib tursin
-    const top = y === (page === 0 ? TOC_TOP_FIRST : TOC_TOP_NEXT)
-    slots.push({ row, page, col, y: row.kind === 'person' || top ? y : y + 3 })
-    y += h0(row)
-  })
-  return { slots, pages: page + 1, cols, single }
+  for (const [cols, k] of TOC_FITS) {
+    if (cols === 1 && rows.length > 12) continue
+    const found = attempt(rows, cols, k)
+    if (found) return found
+  }
+  const short = rows.filter(r => r.kind !== 'person')
+  return attempt(short, 1, 1) || attempt(short, 2, 0.8) || attempt(short, 4, 0.5)
 }
 
-function contentsPages(doc, rows, firstPageNo) {
-  const { slots, single } = layoutContents(rows)
-  const colX = col => single
-    ? MARGIN + (CONTENT_W - TOC_COL_W) / 2
-    : MARGIN + col * (TOC_COL_W + 12)
+function contentsPage(doc, rows, pageNo) {
+  const { slots, cols, k, colW } = layoutContents(rows)
+  const colX = col => (cols === 1 ? MARGIN + (CONTENT_W - colW) / 2 : MARGIN + col * (colW + TOC_GAP))
 
-  let current = 0
-  const openPage = n => {
-    if (n > 0) { doc.addPage(); pageDecor(doc) }
-    if (n === 0) {
-      doc.setFont('times', 'bold')
-      doc.setFontSize(10)
-      ink(doc, C.gold)
-      doc.setCharSpace(2)
-      t(doc, 'MUNDARIJA', W / 2, 46, { align: 'center' })
-      doc.setCharSpace(0)
-      divider(doc, W / 2, 53, 30)
-    } else {
-      runningHead(doc, 'Mundarija (davomi)')
-    }
-    // Ustunlar orasidagi nozik chiziq
-    if (!single) {
-      alpha(doc, 0.3)
-      draw(doc, C.line)
-      doc.setLineWidth(0.3)
-      doc.line(W / 2, n === 0 ? TOC_TOP_FIRST - 8 : TOC_TOP_NEXT - 8, W / 2, TOC_BOTTOM - 6)
-      opaque(doc)
-    }
+  doc.setFont('times', 'bold')
+  doc.setFontSize(10)
+  ink(doc, C.gold)
+  doc.setCharSpace(2)
+  t(doc, 'MUNDARIJA', W / 2, 44, { align: 'center' })
+  doc.setCharSpace(0)
+  divider(doc, W / 2, 51, 30)
+  // Ustunlar orasidagi nozik chiziq
+  alpha(doc, 0.3)
+  draw(doc, C.line)
+  doc.setLineWidth(0.3)
+  for (let c = 1; c < cols; c++) {
+    const x = colX(c) - TOC_GAP / 2
+    doc.line(x, TOC_TOP - 6, x, TOC_BOTTOM - 4)
   }
-  openPage(0)
+  opaque(doc)
 
-  slots.forEach(({ row, page, col, y }) => {
-    if (page !== current) {
-      pageNumber(doc, firstPageNo + current)
-      current = page
-      openPage(page)
-    }
-
+  slots.forEach(({ row, col, y }) => {
     const isSection = row.kind === 'section'
     const x0 = colX(col)
-    const indent = row.kind === 'person' ? 7 : 0
+    const indent = row.kind === 'person' ? (cols > 2 ? 3 : 7) * k : 0
 
     if (isSection) {
       // Sarlavha ustidagi ingichka chiziq
       alpha(doc, 0.5)
       draw(doc, C.gold)
       doc.setLineWidth(0.3)
-      doc.line(x0, y - 5, x0 + TOC_COL_W, y - 5)
+      doc.line(x0, y - 5 * k, x0 + colW, y - 5 * k)
       opaque(doc)
     }
 
+    const base = (isSection ? 12 : 10.5) * k
     doc.setFont('times', isSection ? 'bold' : 'normal')
-    doc.setFontSize(isSection ? 12 : 10.5)
+    doc.setFontSize(base)
     ink(doc, isSection ? C.indigo : C.ink)
     const text = uz(row.title)
     // Uzun ism sahifa raqamiga kirib ketmasin
-    const room = TOC_COL_W - indent - 9
-    if (doc.getTextWidth(text) > room) doc.setFontSize(10.5 * room / doc.getTextWidth(text))
+    const room = colW - indent - 8 * k
+    if (doc.getTextWidth(text) > room) doc.setFontSize(base * room / doc.getTextWidth(text))
     t(doc, text, x0 + indent, y)
     let textW = doc.getTextWidth(text)
     if (row.note) {
       doc.setFont('times', 'italic')
-      doc.setFontSize(9)
+      doc.setFontSize(9 * k)
       ink(doc, C.muted)
-      t(doc, row.note, x0 + indent + textW + 2.5, y)
-      textW += 2.5 + doc.getTextWidth(uz(row.note))
+      t(doc, row.note, x0 + indent + textW + 2.5 * k, y)
+      textW += 2.5 * k + doc.getTextWidth(uz(row.note))
     }
 
     const numStr = String(row.page)
-    doc.setFont('times', isSection ? 'bold' : 'normal')
-    doc.setFontSize(isSection ? 11.5 : 10.5)
-    const numW = doc.getTextWidth(numStr)
-
-    const from = x0 + indent + textW + 2
-    const to = x0 + TOC_COL_W - numW - 2
+    const numFont = () => {
+      doc.setFont('times', isSection ? 'bold' : 'normal')
+      doc.setFontSize((isSection ? 11.5 : 10.5) * k)
+    }
+    numFont()
+    const from = x0 + indent + textW + 2 * k
+    const to = x0 + colW - doc.getTextWidth(numStr) - 2 * k
     if (to > from) {
       alpha(doc, isSection ? 0.5 : 0.35)
       ink(doc, C.muted)
       doc.setFont('times', 'normal')
-      doc.setFontSize(10)
+      doc.setFontSize(10 * k)
       const dotW = doc.getTextWidth('.')
       doc.text('.'.repeat(Math.max(0, Math.floor((to - from) / dotW))), from, y)
       opaque(doc)
     }
 
     ink(doc, isSection ? C.gold : C.inkSoft)
-    doc.setFont('times', isSection ? 'bold' : 'normal')
-    doc.setFontSize(isSection ? 11.5 : 10.5)
-    t(doc, numStr, x0 + TOC_COL_W, y, { align: 'right' })
+    numFont()
+    t(doc, numStr, x0 + colW, y, { align: 'right' })
 
     // Satr bosilsa o'sha sahifa ochiladi
-    if (row.page) doc.link(x0, y - 4, TOC_COL_W, h0(row), { pageNumber: row.page })
+    if (row.page) doc.link(x0, y - 4 * k, colW, (TOC_H[row.kind] || TOC_H.plain) * k, { pageNumber: row.page })
   })
 
-  pageNumber(doc, firstPageNo + current)
-  return firstPageNo + current
+  pageNumber(doc, pageNo)
 }
 
 /** Avlod sarlavhasi: raqamli medalyon, nomi va qisqa hisoboti. */
@@ -1055,7 +1047,7 @@ function statPages(doc, blocks, firstPageNo, start) {
   pages.forEach((page, i) => {
     const shared = i === 0 && start > STAT_START
     if (!shared) {
-      doc.addPage()
+      newPage(doc)
       pageDecor(doc)
     }
     if (i === 0) {
@@ -1233,6 +1225,8 @@ function drawCard(doc, c, x, y, ctx) {
   const px = x + CARD_PAD + 1.4, py = y + CARD_PAD
 
   drawPhoto(doc, p, px, py, c.pw, c.ph, ctx)
+  // Nechanchi farzand ekani — daraxtdagidek, burchakda
+  childBadge(doc, p.child_number, x + 1.4, y + 1.4, 2.5)
 
   const tx = x + c.tx
   doc.setFont('times', 'bold')
@@ -1695,8 +1689,9 @@ export async function buildFamilyPDF({
 
   // Juda katta oilada bir sahifalik shajara o'qib bo'lmas darajada
   // mayda chiqadi — unda bu sahifa qo'yilmaydi (alohida A3 varaq bor).
-  const tree = persons.length ? planSheet(doc, persons, [TREE_AREA], 1.3) : null
+  const tree = persons.length ? planSheet(doc, persons, TREE_AREAS, 1.3) : null
   const hasTree = !!tree && tree.s >= 0.5
+  const photoTree = planPhotoTree(persons)
 
   const fullStats = {
     total: stats.total ?? persons.length,
@@ -1711,13 +1706,13 @@ export async function buildFamilyPDF({
   const statStart = STAT_BOTTOM - tailY >= STAT_MIN_ROOM ? tailY : STAT_START
   const statPageCount = statBlocks.length ? layoutStats(statBlocks, statStart).length : 0
 
-  // Avval mundarija necha sahifa olishini bilib olamiz — shundagina
-  // bo'limlar qaysi sahifadan boshlanishi aniq bo'ladi.
   const treeRow = { kind: 'section', title: 'Shajara bir qarashda' }
+  const photoRow = { kind: 'section', title: 'Suratli shajara' }
   const statRow = { kind: 'section', title: 'Raqamlarda shajara' }
   const endRow = { kind: 'plain', title: 'Yakun' }
   const tocRows = []
   if (hasTree) tocRows.push(treeRow)
+  if (photoTree) tocRows.push(photoRow)
   const personRows = []
   sections.forEach(gs => {
     tocRows.push({ kind: 'section', title: gs.name, note: `${gs._persons.length} nafar`, gs })
@@ -1730,9 +1725,10 @@ export async function buildFamilyPDF({
   if (statPageCount) tocRows.push(statRow)
   tocRows.push(endRow)
 
-  // Muqova(1) + So'z boshi(2) + mundarija + umumiy shajara + avlodlar
-  const treePage = 3 + layoutContents(tocRows).pages
-  const firstPeoplePage = treePage + (hasTree ? 1 : 0)
+  // Muqova(1) + So'z boshi(2) + mundarija(3) + daraxtlar + avlodlar
+  const treePage = 4
+  const photoPage = treePage + (hasTree ? 1 : 0)
+  const firstPeoplePage = photoPage + (photoTree ? 1 : 0)
   const firstStatPage = firstPeoplePage + pages.length - (statStart > STAT_START ? 1 : 0)
 
   // Endi haqiqiy raqamlarni qo'yamiz
@@ -1742,6 +1738,7 @@ export async function buildFamilyPDF({
     it.ids.forEach(id => pageOf.set(id, firstPeoplePage + i))
   }))
   treeRow.page = treePage
+  photoRow.page = photoPage
   statRow.page = firstStatPage
   endRow.page = Math.max(firstStatPage + statPageCount, firstPeoplePage + pages.length)
   tocRows.forEach(r => { if (r.gs) r.page = sectionPage.get(r.gs) })
@@ -1754,25 +1751,22 @@ export async function buildFamilyPDF({
     stats: fullStats, genCount: sections.length, year,
   })
 
-  doc.addPage()
+  newPage(doc)
   forewordPage(doc, { title: bookTitle, today, stats: fullStats, genCount: sections.length })
   pageNumber(doc, 2)
 
-  doc.addPage()
+  newPage(doc)
   pageDecor(doc)
-  contentsPages(doc, tocRows, 3)
+  contentsPage(doc, tocRows, 3)
 
-  if (hasTree) {
-    doc.addPage()
-    overviewPage(doc, tree)
-    pageNumber(doc, treePage)
-  }
+  if (hasTree) overviewPage(doc, tree, treePage)
+  if (photoTree) photoTreePage(doc, photoTree, photos, photoPage)
 
   let drawn = 0
   const totalPeople = personRows.length
   let current = null
   pages.forEach((pg, i) => {
-    doc.addPage()
+    newPage(doc)
     pageDecor(doc)
     // Sahifa tepasida shu yerda qaysi avlodlar borligi yoziladi
     const here = []
@@ -1791,7 +1785,7 @@ export async function buildFamilyPDF({
 
   if (statPageCount) statPages(doc, statBlocks, firstStatPage, statStart)
 
-  doc.addPage()
+  newPage(doc)
   closingPage(doc, { title: bookTitle, today })
   pageNumber(doc, endRow.page, 'dark')
 

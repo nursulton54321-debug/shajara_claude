@@ -15,7 +15,14 @@ class FamilyListCreateView(generics.ListCreateAPIView):
     def perform_create(self, serializer):
         from apps.persons.services import (adopt_orphan_wedding_reminders,
                                            sync_family_reminders)
-        instance = serializer.save(created_by=self.request.user)
+        from django.db import IntegrityError, transaction
+        from rest_framework.exceptions import ValidationError
+        try:
+            with transaction.atomic():
+                instance = serializer.save(created_by=self.request.user)
+        except IntegrityError:
+            # Ikki so'rov bir vaqtda keldi: ikkalasi ham tekshiruvdan o'tib ketgan
+            raise ValidationError({'detail': "Bu juft uchun oila yozuvi allaqachon mavjud."})
         log_action(self.request, 'create', instance)
         # Eski ma'lumotda sana faqat eslatmada qolgan bo'lsa — oilaga ko'chiramiz
         adopt_orphan_wedding_reminders(instance)

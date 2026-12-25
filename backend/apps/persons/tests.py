@@ -1923,3 +1923,82 @@ class VafotSanasizTests(TestCase):
         marhum = async_to_sync(load_persons)(alive='no')
         self.assertEqual({p['id'] for p in marhum}, {self.ota.id, self.bola.id})
         self.assertFalse(any(p['is_alive'] for p in marhum))
+
+
+class TakrorYaratishTests(TestCase):
+    """"Saqlash" ikki marta bosilsa, bazada bitta shaxs va bitta oila bo'lsin."""
+
+    def setUp(self):
+        from apps.persons.models import Person
+        from apps.users.models import User
+        from rest_framework.test import APIClient
+        self.u = User.objects.create_user('takrorchi', password='x', role='admin')
+        self.er = Person.objects.create(first_name='Er', last_name='Oila', gender='male')
+        self.c = APIClient()
+        self.c.force_authenticate(self.u)
+        self.odam = {'first_name': 'Yangi', 'last_name': 'Kelin', 'gender': 'female', 'child_number': 2}
+
+    def _post(self, **q):
+        return self.c.post('/api/persons/', {**self.odam, **q}, format='json')
+
+    def test_bir_xil_sorov_bitta_shaxs(self):
+        from apps.persons.models import AuditLog, Person
+        a, b = self._post(), self._post()
+        self.assertEqual((a.status_code, b.status_code), (201, 201), b.content[:300])
+        self.assertEqual(a.json()['id'], b.json()['id'])
+        self.assertEqual(Person.objects.filter(first_name='Yangi').count(), 1)
+        self.assertEqual(AuditLog.objects.filter(action='create').count(), 1)
+
+    def test_farqli_shaxs_alohida_yoziladi(self):
+        ids = {self._post().json()['id'], self._post(child_number=3).json()['id'],
+               self._post(father=self.er.id).json()['id'], self._post(birth_date='1990-01-01').json()['id']}
+        self.assertEqual(len(ids), 4)
+
+    def test_keyinroq_kiritilgan_adash_alohida_yoziladi(self):
+        from apps.persons.models import Person
+        from django.utils import timezone
+        birinchi = self._post().json()['id']
+        Person.objects.filter(pk=birinchi).update(
+            created_at=timezone.now() - datetime.timedelta(minutes=5))
+        self.assertNotEqual(self._post().json()['id'], birinchi)
+
+    def test_bitta_juftga_ikkinchi_oila_yozilmaydi(self):
+        from django.db import IntegrityError, transaction
+        from apps.persons.models import Family
+        xotin_id = self._post().json()['id']
+        oila = {'husband': self.er.id, 'wife': xotin_id}
+        self.assertEqual(self.c.post('/api/persons/families/', oila, format='json').status_code, 201)
+        # Tekshiruvdan ikkalasi ham o'tib ketgan holat: baza to'xtatadi, javob esa 400
+        with patch('apps.persons.serializers.FamilySerializer.validate', side_effect=lambda d: d):
+            res = self.c.post('/api/persons/families/', oila, format='json')
+        self.assertEqual(res.status_code, 400, res.content[:300])
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Family.objects.create(husband_id=self.er.id, wife_id=xotin_id)
+        self.assertEqual(Family.objects.count(), 1)
+
+
+class TakrorOilaMigratsiyasiTests(TransactionTestCase):
+    """0021: takror oilalar bitta bo'ladi, to'y sanasi va eslatmasi yo'qolmaydi."""
+
+    def test_birlashtiradi(self):
+        from django.db import connection
+        from django.db.migrations.executor import MigrationExecutor
+        oldin, keyin = [('persons', '0020_eskirgan_eslatmalar')], [('persons', '0021_family_juft_yagona')]
+        MigrationExecutor(connection).migrate(oldin)
+        try:
+            apps = MigrationExecutor(connection).loader.project_state(oldin).apps
+            Person, Family, Reminder = (apps.get_model('persons', m) for m in ('Person', 'Family', 'Reminder'))
+            er = Person.objects.create(first_name='Er', last_name='A', gender='male', slug='er-a')
+            x1 = Person.objects.create(first_name='Bir', last_name='A', gender='female', slug='bir-a')
+            x2 = Person.objects.create(first_name='Ikki', last_name='A', gender='female', slug='ikki-a')
+            asosiy = Family.objects.create(husband=er, wife=x1)
+            takror = Family.objects.create(husband=er, wife=x1, wedding_date=datetime.date(2001, 5, 6), note='izoh')
+            Family.objects.create(husband=er, wife=x2)
+            Reminder.objects.create(person=er, type='wedding', date=datetime.date(2001, 5, 6), family=takror)
+        finally:
+            MigrationExecutor(connection).migrate(keyin)
+        from apps.persons.models import Family as F, Reminder as R
+        self.assertEqual(F.objects.count(), 2)
+        f = F.objects.get(pk=asosiy.pk)
+        self.assertEqual((f.wedding_date, f.note), (datetime.date(2001, 5, 6), 'izoh'))
+        self.assertEqual(R.objects.get().family_id, asosiy.pk)

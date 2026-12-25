@@ -1,3 +1,6 @@
+import threading
+from datetime import timedelta
+
 from django.db.models import Prefetch
 from ._base import *
 from apps.persons.audit import _diff  # `import *` pastki chiziqli nomlarni olib kelmaydi
@@ -47,7 +50,6 @@ def _upload_to_imagekit(instance):
     to'g'ridan-to'g'ri bajarilardi — shu sababli shaxsni saqlash
     juda sekin ishlardi. Endi javob darhol qaytadi.
     """
-    import threading
     if not instance.photo:
         return
     if not (getattr(settings, 'IMAGEKIT_PRIVATE_KEY', '')
@@ -90,6 +92,10 @@ def _sync_person_reminders(person, user):
                        f"{person.full_name} vafot etgan sana", user)
 
 
+# Server bitta jarayonda ishlaydi (gunicorn workers=1), shuning uchun qulf yetarli
+_yaratish_qulfi = threading.Lock()
+
+
 class PersonListCreateView(generics.ListCreateAPIView):
     serializer_class = PersonShortSerializer
     # O'qish — faqat kirgan a'zoga, yozish — moderator/adminga.
@@ -100,8 +106,34 @@ class PersonListCreateView(generics.ListCreateAPIView):
             return PersonSerializer
         return PersonShortSerializer
 
-    def perform_create(self, serializer):
-        instance = serializer.save(created_by=self.request.user)
+    def create(self, request, *args, **kwargs):
+        """
+        Aynan bir xil ma'lumot bir daqiqada ikkinchi marta kelsa, bu yangi
+        odam emas: tugma ikki marta bosilgan yoki so'rov takrorlangan.
+        Yangi yozuv o'rniga borini qaytaramiz.
+        """
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with _yaratish_qulfi:
+            bor = self._hozirgina_yaratilgan(serializer.validated_data)
+            if not bor:
+                serializer.save(created_by=request.user)
+        if bor:
+            return Response(self.get_serializer(bor).data, status=status.HTTP_201_CREATED)
+        self._yakunla(serializer.instance)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    def _hozirgina_yaratilgan(self, d):
+        maydonlar = ('first_name', 'last_name', 'middle_name', 'gender', 'child_number',
+                     'birth_date', 'death_date', 'father', 'mother')
+        return Person.objects.filter(
+            created_by=self.request.user,
+            created_at__gte=timezone.now() - timedelta(minutes=1),
+            **{m: d.get(m) if d.get(m) is not None else Person._meta.get_field(m).get_default()
+               for m in maydonlar},
+        ).order_by('id').first()
+
+    def _yakunla(self, instance):
         _upload_to_imagekit(instance)
         log_action(self.request, 'create', instance)
         _sync_person_reminders(instance, self.request.user)

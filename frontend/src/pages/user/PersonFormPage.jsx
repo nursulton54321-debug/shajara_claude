@@ -362,8 +362,24 @@ export default function PersonFormPage() {
     setFieldErrors(fe => ({ ...fe, [k]: err }))
   }
 
+  // Tekshiruv so'rovlari sekin bo'lishi mumkin: shu paytda tugma yana
+  // bosilsa, bitta odam bazaga ikki marta yozilardi. Holat (state) keyingi
+  // chizishda yangilanadi, ref esa darhol.
+  const savingRef = useRef(false)
   const handleSubmit = async (e) => {
     if (e && e.preventDefault) e.preventDefault()
+    if (savingRef.current) return
+    savingRef.current = true
+    setLoading(true)
+    try {
+      await save()
+    } finally {
+      savingRef.current = false
+      setLoading(false)
+    }
+  }
+
+  const save = async () => {
 
     // Validation
     const newErrors = {}
@@ -428,7 +444,6 @@ export default function PersonFormPage() {
     }
 
     const savingToast = toast.loading('⏳ Saqlanmoqda...')
-    setLoading(true)
     try {
       let savedId = id ? parseInt(id) : null
       if (photo) {
@@ -525,7 +540,6 @@ export default function PersonFormPage() {
         setTimeout(() => toast.error(`❌ ${msg}`, { duration: 5000 }), i * 350)
       })
     } finally {
-      setLoading(false)
       setUploadPct(0)
     }
   }
@@ -1296,7 +1310,7 @@ export default function PersonFormPage() {
                         loadFamilies()
                       } catch (err) {
                         const msg = err?.response?.data
-                        toast.error(`❌ ${JSON.stringify(msg) || 'Xato'}`)
+                        toast.error(`❌ ${msg ? Object.values(msg).flat().join(' ') : 'Oila saqlanmadi'}`)
                       } finally { setFamLoading(false) }
                     }}
                     className="btn btn-success text-xs w-full">
