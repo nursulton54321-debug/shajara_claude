@@ -485,6 +485,10 @@ async def edit_val_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             except Person.DoesNotExist:
                 await query.answer("❌ Shaxs topilmadi yoki jinsi mos emas.", show_alert=True)
                 return
+            if (await sync_to_async(is_descendant)(sp, p)
+                    or await sync_to_async(is_descendant)(p, sp)):
+                await query.answer("❌ O'z ajdodi yoki avlodi bilan er-xotin qilib bo'lmaydi.", show_alert=True)
+                return
 
         await query.answer()
         # Faqat ekranda "Hozirgi" deb ko'rsatilgan nikoh almashadi: boshqa
@@ -801,11 +805,15 @@ async def back_main_callback(update: Update, context: ContextTypes.DEFAULT_TYPE)
     await query.answer()
     tg_user = await _get_tg_user(query.from_user.id)
     kb = admin_menu_keyboard() if (tg_user and _is_admin(tg_user)) else main_menu_keyboard()
-    await _smart_edit(
-        query,
-        "🏠 <b>Asosiy menyu</b>",
-        reply_markup=kb,
-    )
+    # Pastki menyuni tahrirlangan xabarga ulab bo'lmaydi (Telegram rad etadi
+    # va tugma jim qolardi) — ro'yxat o'chirilib, yangi xabar yuboriladi
+    chat_id = query.message.chat_id
+    try:
+        await query.message.delete()
+    except Exception:
+        pass
+    await query.get_bot().send_message(
+        chat_id=chat_id, text="🏠 <b>Asosiy menyu</b>", parse_mode='HTML', reply_markup=kb)
 
 
 async def back_persons_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -828,224 +836,6 @@ async def back_persons_callback(update: Update, context: ContextTypes.DEFAULT_TY
 # ══════════════════════════════════════════════════════════════════
 #  MENYU HANDLERLARI
 # ══════════════════════════════════════════════════════════════════
-
-def _bar(count: int, total: int, length: int = 12) -> str:
-    """Emoji progress bar."""
-    if total == 0:
-        return "░" * length
-    filled = round(count / total * length)
-    return "█" * filled + "░" * (length - filled)
-
-def _pct(count: int, total: int) -> str:
-    if total == 0:
-        return "0%"
-    return f"{count/total*100:.1f}%"
-
-
-async def handle_stats(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    tg_user = await _check_approved(update)
-    if not tg_user:
-        return
-
-    from apps.bot.anim import Anim, frames_stats
-    from apps.persons.models import Person
-    from django.utils import timezone
-    from django.db import connection
-    import asyncio, io
-    from telegram import InputFile
-    from datetime import date as _date
-
-    anim = Anim(update, frames_stats(), interval=0.55)
-    await anim.__aenter__()
-
-    try:
-        today = timezone.localdate()
-
-        # ── Barcha ma'lumotlarni VALUES orqali bir queryset bilan ──────
-        # id, gender, birth_date, death_date, deceased, father_id, last_name, first_name, photo, mother_id
-        rows = []
-        async for row in Person.objects.values_list(
-            'id', 'gender', 'birth_date', 'death_date', 'deceased',
-            'father_id', 'last_name', 'first_name', 'photo', 'mother_id'
-        ):
-            rows.append(row)
-
-        total    = len(rows)
-        male     = sum(1 for r in rows if r[1] == 'male')
-        female   = sum(1 for r in rows if r[1] == 'female')
-        deceased = sum(1 for r in rows if r[4] or r[3] is not None)
-        alive    = total - deceased
-        with_photo = sum(1 for r in rows if r[8])
-
-        # ── Oylar bo'yicha ───────────────────────────────────────────
-        monthly = [0] * 12
-        for r in rows:
-            if r[2]:
-                monthly[r[2].month - 1] += 1
-
-        # ── Yosh hisoblash (birth_date dan) ──────────────────────────
-        def _calc_age(birth: _date, death: _date | None) -> int | None:
-            end = death or today
-            if not birth:
-                return None
-            age = end.year - birth.year - ((end.month, end.day) < (birth.month, birth.day))
-            return age if age >= 0 else None
-
-        age_groups_raw = {'0–18': 0, '19–35': 0, '36–60': 0, '60+': 0}
-        avg_sum = 0; avg_cnt = 0
-        oldest = None; youngest = None; oldest_dec = None
-
-        for r in rows:
-            pid, gender, birth, death, is_dec, father_id, lname, fname, photo, *_ = r
-            full_name = f"{lname or ''} {fname or ''}".strip()
-            age = _calc_age(birth, death)
-            if age is None:
-                continue
-            if death is None:  # tirik
-                avg_sum += age; avg_cnt += 1
-                if oldest is None or age > oldest[0]:
-                    oldest = (age, full_name)
-                if youngest is None or age < youngest[0]:
-                    youngest = (age, full_name)
-                if age <= 18:   age_groups_raw['0–18'] += 1
-                elif age <= 35: age_groups_raw['19–35'] += 1
-                elif age <= 60: age_groups_raw['36–60'] += 1
-                else:           age_groups_raw['60+'] += 1
-            else:  # vafot etgan
-                if oldest_dec is None or age > oldest_dec[0]:
-                    oldest_dec = (age, full_name)
-
-        avg_age = avg_sum / avg_cnt if avg_cnt else 0
-
-        # ── Ko'p farzandli ───────────────────────────────────────────
-        ch_counts: dict[int, int] = {}
-        for r in rows:
-            fid = r[5]  # father_id
-            if fid:
-                ch_counts[fid] = ch_counts.get(fid, 0) + 1
-        # mother_id — alohida query
-        async for mid in Person.objects.filter(mother_id__isnull=False).values_list('mother_id', flat=True):
-            ch_counts[mid] = ch_counts.get(mid, 0) + 1
-
-        most_ch = None
-        if ch_counts:
-            best_id = max(ch_counts, key=lambda x: ch_counts[x])
-            best_row = next((r for r in rows if r[0] == best_id), None)
-            if best_row:
-                bname = f"{best_row[6] or ''} {best_row[7] or ''}".strip()
-                most_ch = (ch_counts[best_id], bname)
-
-        # ── Avlod chuqurligi — frontend computeGenerations kabi Kahn BFS ──
-        from collections import deque
-        from apps.persons.models import Family
-
-        id_set = {r[0] for r in rows}
-        children_of: dict[int, list[int]] = {r[0]: [] for r in rows}
-        in_degree:   dict[int, int]       = {r[0]: 0  for r in rows}
-        has_parent:  set[int]             = set()
-
-        for r in rows:
-            pid, fid, mid = r[0], r[5], r[9]
-            if fid and fid in id_set:
-                children_of[fid].append(pid)
-                in_degree[pid] += 1
-                has_parent.add(pid)
-            if mid and mid in id_set:
-                children_of[mid].append(pid)
-                in_degree[pid] += 1
-                has_parent.add(pid)
-
-        # BFS: ildiz shaxslar (in_degree=0) 1-avlod, farzandlari 2-avlod, va h.k.
-        gen_num: dict[int, int] = {r[0]: 1 for r in rows}
-        queue = deque(pid for pid in in_degree if in_degree[pid] == 0)
-        in_deg_work = dict(in_degree)  # BFS uchun nusxa
-
-        while queue:
-            pid = queue.popleft()
-            for child in children_of[pid]:
-                gen_num[child] = max(gen_num[child], gen_num[pid] + 1)
-                in_deg_work[child] -= 1
-                if in_deg_work[child] == 0:
-                    queue.append(child)
-
-        # Nikohga kirgan shaxslar (bazada ota/ona yo'q) → juftining avlodini oladi
-        spouse_map: dict[int, int] = {}
-        async for fam in Family.objects.filter(is_active=True).values_list('husband_id', 'wife_id'):
-            h_id, w_id = fam
-            if h_id in id_set and w_id in id_set:
-                spouse_map[h_id] = w_id
-                spouse_map[w_id] = h_id
-
-        changed = True
-        while changed:
-            changed = False
-            for pid in list(gen_num):
-                if pid in has_parent:
-                    continue  # ota/onasi bor → o'zgartirmaylik
-                sp = spouse_map.get(pid)
-                if sp and gen_num.get(sp, 1) > gen_num[pid]:
-                    gen_num[pid] = gen_num[sp]
-                    changed = True
-
-        gen_map: dict[int, int] = {}
-        for g in gen_num.values():
-            gen_map[g] = gen_map.get(g, 0) + 1
-
-        gen_data = [(f"{g}-avlod", cnt) for g, cnt in sorted(gen_map.items())]
-        age_group_list = list(age_groups_raw.items())
-
-        # ── Rasmlarga render ─────────────────────────────────────────
-        from apps.bot.stats_renderer import (
-            render_overview, render_monthly, render_generations, render_records,
-            AMBER, PURPLE, TEAL, ORANGE, RED, CYAN, BLUE, GREEN, PINK,
-        )
-
-        stats = {
-            'total': total, 'male': male, 'female': female,
-            'alive': alive, 'deceased': deceased, 'with_photo': with_photo,
-            'avg_age_alive': avg_age,
-            'oldest_name':  f"{oldest[1]} ({oldest[0]} y)"    if oldest    else '—',
-            'youngest_name': f"{youngest[1]} ({youngest[0]} y)" if youngest else '—',
-            'most_children_name': f"{most_ch[1]} ({most_ch[0]} ta)" if most_ch and most_ch[0] else '—',
-        }
-
-        records = [
-            {'icon': '🎂', 'title': 'Eng katta (tirik)',  'name': oldest[1]    if oldest    else '—', 'value': f"{oldest[0]} yosh"    if oldest    else '—', 'color': AMBER},
-            {'icon': '🍼', 'title': 'Eng yosh (tirik)',   'name': youngest[1]  if youngest  else '—', 'value': f"{youngest[0]} yosh"  if youngest  else '—', 'color': TEAL},
-            {'icon': '🕯️', 'title': 'Eng katta (vafot)', 'name': oldest_dec[1] if oldest_dec else '—', 'value': f"{oldest_dec[0]} yosh" if oldest_dec else '—', 'color': PURPLE},
-            {'icon': '👨‍👦', 'title': "Ko'p farzandli",    'name': most_ch[1]   if most_ch   else '—', 'value': f"{most_ch[0]} ta"    if most_ch   else '—', 'color': ORANGE},
-            {'icon': '📸', 'title': 'Rasmi bor',          'name': f"{with_photo}/{total} a'zo", 'value': f"{with_photo/total*100:.0f}%" if total else '0%', 'color': CYAN},
-            {'icon': '📅', 'title': "O'rtacha yosh",      'name': "Tirik a'zolar bo'yicha",     'value': f"{avg_age:.0f} yosh",                               'color': GREEN},
-        ]
-
-        loop = asyncio.get_event_loop()
-        img1 = await loop.run_in_executor(None, render_overview,    stats)
-        img2 = await loop.run_in_executor(None, render_monthly,     monthly)
-        img3 = await loop.run_in_executor(None, render_generations, gen_data, age_group_list)
-        img4 = await loop.run_in_executor(None, render_records,     records)
-
-        await anim.__aexit__(None, None, None)
-
-        await update.message.reply_photo(
-            photo=InputFile(io.BytesIO(img1), filename='stats_umumiy.png'),
-            caption="📊 <b>Umumiy ko'rsatkichlar</b>", parse_mode='HTML',
-        )
-        await update.message.reply_photo(
-            photo=InputFile(io.BytesIO(img2), filename='stats_oylar.png'),
-            caption="📅 <b>Oylar bo'yicha tug'ilganlar</b>", parse_mode='HTML',
-        )
-        await update.message.reply_photo(
-            photo=InputFile(io.BytesIO(img3), filename='stats_avlodlar.png'),
-            caption="🌳 <b>Avlodlar & yosh guruhlari</b>", parse_mode='HTML',
-        )
-        await update.message.reply_photo(
-            photo=InputFile(io.BytesIO(img4), filename='stats_rekordlar.png'),
-            caption="🏆 <b>Rekordlar & qiziqarli faktlar</b>", parse_mode='HTML',
-        )
-
-    except Exception as e:
-        logger.error(f"handle_stats xato: {e}", exc_info=True)
-        await anim.done("❌ Xatolik yuz berdi. Iltimos qayta urinib ko'ring.")
 
 
 async def handle_dashboard(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -1661,19 +1451,16 @@ async def handle_tree(update: Update, context: ContextTypes.DEFAULT_TYPE):
     for chunk in chunks:
         await update.message.reply_text(chunk, parse_mode='HTML')
 
-    # ── Veb sayt havolasi ───────────────────────────────────────
-    from telegram import InlineKeyboardMarkup, InlineKeyboardButton
+    # ── Yuklab olish va veb sayt ────────────────────────────────
+    from apps.bot.handlers.hujjat import hujjat_kb
     await update.message.reply_text(
-        "🌐 <b>Shajara daraxtini to'liq ko'rish uchun:</b>\n\n"
-        "Veb versiyada interaktiv daraxt, suratlar va barcha "
-        "ma'lumotlar chiroyli ko'rinishda taqdim etiladi.",
+        "📥 <b>Shajarani yuklab olish</b> yoki saytda ochish:",
         parse_mode='HTML',
-        reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton(
-                "🌳 Shajara daraxtini ochish",
-                url="https://shajara-frontend.onrender.com/"
-            )
-        ]]),
+        reply_markup=InlineKeyboardMarkup([
+            *hujjat_kb().inline_keyboard,
+            [InlineKeyboardButton("🌳 Interaktiv daraxt (sayt)",
+                                  url="https://shajara-frontend.onrender.com/tree")],
+        ]),
     )
 
 

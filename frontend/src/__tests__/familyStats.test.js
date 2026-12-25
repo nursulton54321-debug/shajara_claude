@@ -105,6 +105,15 @@ describe('computeGenerations', () => {
   it('bo\'sh ro\'yxatda yiqilmaydi', () => {
     expect(computeGenerations([])).toEqual({})
   })
+
+  it('o\'z avlodi bilan xato nikoh kiritilsa ham to\'xtab qolmaydi', () => {
+    const P = [
+      { id: 1, families: [{ id: 1, partner_id: 3 }] },
+      { id: 2, father_id: 1 },
+      { id: 3, father_id: 2, families: [{ id: 1, partner_id: 1 }] },
+    ]
+    expect(computeGenerations(P)).toEqual({ 1: 1, 2: 2, 3: 3 })
+  })
 })
 
 describe('orderByLineage', () => {

@@ -65,6 +65,9 @@ class FamilySerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({'wife': f"{wife.full_name} erkak — xotin bo'la olmaydi."})
         # Takror nikoh tekshiruvi (bir juft uchun)
         if husband and wife:
+            from apps.persons.services import is_descendant
+            if is_descendant(husband, wife) or is_descendant(wife, husband):
+                raise serializers.ValidationError("Shaxsni o'z ajdodi yoki avlodi bilan er-xotin qilib bo'lmaydi.")
             qs = Family.objects.filter(husband=husband, wife=wife)
             if self.instance:
                 qs = qs.exclude(pk=self.instance.pk)

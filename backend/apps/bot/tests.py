@@ -1331,3 +1331,194 @@ class KunlikPushTests(TestCase):
              patch('pywebpush.webpush'):
             kunlik_eslatma_yubor(bugun=self.bugun)
         self.assertEqual(EslatmaYurishi.objects.get(sana=self.bugun).push_yuborilgan, 1)
+
+
+class MenyuTests(TestCase):
+    """Menyudagi har bir tugma ishlaydi, eski nomlar ham."""
+
+    def _nomlar(self, kb):
+        return [t.text for q in kb.keyboard for t in q]
+
+    def test_har_bir_tugmaning_ishlovchisi_bor(self):
+        from apps.bot.handlers.tugmalar import ESKI_NOMLAR, TUGMALAR
+        from apps.bot.keyboards import admin_menu_keyboard, main_menu_keyboard
+        for kb in (main_menu_keyboard(), admin_menu_keyboard()):
+            for nom in self._nomlar(kb):
+                if nom != '➕ Shaxs':       # alohida suhbat (add_person)
+                    self.assertIn(nom, TUGMALAR)
+            self.assertLessEqual(len(kb.keyboard), 5)
+        for yangi in ESKI_NOMLAR.values():
+            self.assertIn(yangi, TUGMALAR)
+        oddiy = self._nomlar(main_menu_keyboard())
+        for nom in ('📊 Dashboard', "🔑 A'zolar", '🎭 Rollar', '🛡️ Zahira'):
+            self.assertNotIn(nom, oddiy)
+
+    def test_shaxs_qoshish_eski_va_yangi_nomda_boshlanadi(self):
+        from types import SimpleNamespace
+        from apps.bot.handlers.add_person import get_add_person_conversation
+        f = [h.filters for h in get_add_person_conversation().entry_points if hasattr(h, 'filters')]
+        for matn, kutilgan in (('➕ Shaxs', True), ("➕ Shaxs qo'shish", True), ('➕ Shaxslar', False)):
+            self.assertEqual(any(x.filter(SimpleNamespace(text=matn)) for x in f if hasattr(x, 'filter')),
+                             kutilgan, matn)
+
+    def test_eski_tugma_bolimni_ochadi_va_menyuni_yangilaydi(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch as p
+        from asgiref.sync import async_to_sync
+        from apps.bot.handlers import tugmalar as t
+        from apps.bot.models import TelegramUser
+        TelegramUser.objects.create(telegram_id=5, status='approved')
+        for matn, soni in (('🌳 Shajara daraxti', 1), ('🌳 Daraxt', 0)):
+            fn, javob = AsyncMock(), AsyncMock()
+            upd = SimpleNamespace(effective_user=SimpleNamespace(id=5), message=SimpleNamespace(reply_text=javob))
+            with p.dict(t.TUGMALAR, {'🌳 Daraxt': fn}):
+                async_to_sync(t.tugma_bosildi)(upd, None, matn)
+            fn.assert_awaited_once()
+            self.assertEqual(javob.await_count, soni)
+
+
+class StatistikaTests(TestCase):
+    def setUp(self):
+        from apps.persons.models import Family, Person
+        yarat = lambda ism, jins, **q: Person.objects.create(first_name=ism, last_name='S', gender=jins, **q)
+        self.ota = yarat('Ota', 'male', birth_date=date(1930, 3, 1), death_date=date(2010, 3, 2))
+        self.ona = yarat('Ona', 'female', birth_date=date(1900, 5, 1), deceased=True)   # sanasi noma'lum
+        self.bola = yarat('Bola', 'male', birth_date=date(1980, 3, 7), father=self.ota, mother=self.ona)
+        self.kelin = yarat('Kelin', 'female', birth_date=date(1985, 1, 7))
+        Family.objects.create(husband=self.bola, wife=self.kelin)
+
+    def test_raqamlar(self):
+        from apps.bot.stat_hisob import hisobla
+        st = hisobla(date(2026, 6, 1))
+        self.assertEqual((st['jami'], st['tirik'], st['vafot']), (4, 2, 2))
+        # Vafot etgan, lekin sanasi yozilmagan odam "eng keksa" bo'lmaydi
+        self.assertEqual(st['eng_katta'], {'son': 46, 'ism': 'S Bola'})
+        self.assertEqual(st['eng_yosh'], {'son': 41, 'ism': 'S Kelin'})
+        self.assertEqual(st['uzoq_umr'], {'son': 80, 'ism': 'S Ota'})
+        self.assertEqual(st['avlodlar'], [(1, 1, 1), (2, 1, 1)])   # kelin eri bilan bir avlodda
+        self.assertEqual(st['oylar'][2], 2)
+        self.assertEqual(sum(k for _, k in st['yoshlar']), 2)
+
+    def test_xato_nikoh_hisobni_toxtatib_qoymaydi(self):
+        from apps.bot.stat_hisob import hisobla
+        from apps.persons.models import Family, Person
+        q = Person.objects.create(first_name='Q', last_name='S', gender='female', father=self.bola)
+        Family.objects.create(husband=self.ota, wife=q)
+        self.assertEqual(hisobla(date(2026, 6, 1))['jami'], 5)
+
+    def test_chizmalar_bosh_bazada_ham_chiqadi(self):
+        import io
+        from PIL import Image
+        from apps.bot.stat_hisob import hisobla
+        from apps.bot.stats_renderer import CHIZMALAR
+        from apps.persons.models import Person
+        toliq = hisobla(date(2026, 6, 1))
+        Person.objects.all().delete()
+        for st in (toliq, hisobla(date(2026, 6, 1))):
+            for nom, chiz in CHIZMALAR.items():
+                with Image.open(io.BytesIO(chiz(st))) as im:
+                    self.assertEqual(im.size, (1080, 1350), nom)
+
+    def test_bitta_xabar_tugma_bilan_almashadi(self):
+        from types import SimpleNamespace
+        from asgiref.sync import async_to_sync
+        from apps.bot.handlers import statistika as s
+        from apps.bot.models import TelegramUser
+        TelegramUser.objects.create(telegram_id=5, status='approved')
+        s._chizilgan.clear()
+        xabar = SimpleNamespace(photo=[SimpleNamespace(file_id='FAYL')])
+        q = SimpleNamespace(data='st_oylar', answer=AsyncMock(), edit_message_media=AsyncMock(return_value=xabar))
+        upd = SimpleNamespace(effective_user=SimpleNamespace(id=5), callback_query=q, message=None)
+        async_to_sync(s.stat_callback)(upd, None)
+        async_to_sync(s.stat_callback)(upd, None)
+        birinchi, ikkinchi = [c.args[0].media for c in q.edit_message_media.await_args_list]
+        self.assertNotIsInstance(birinchi, str)
+        self.assertEqual(ikkinchi, 'FAYL')       # raqam o'zgarmagan — qayta chizilmaydi
+        s._chizilgan.clear()
+
+
+class PdfTests(TestCase):
+    """Botdagi kitob va bir varaqli shajara."""
+
+    def setUp(self):
+        from apps.persons.models import Person
+        ota = Person.objects.create(first_name='Ota', last_name='S', gender='male', birth_date=date(1950, 1, 1))
+        Person.objects.create(first_name='Bola', last_name='S', gender='male', father=ota)
+        self.ota = ota
+
+    def _rasmli(self, bayt):
+        from types import SimpleNamespace
+        import io
+        return SimpleNamespace(pk=1, photo=SimpleNamespace(open=lambda *_: io.BytesIO(bayt)))
+
+    def test_uchala_hujjat_tuziladi(self):
+        import io
+        from PIL import Image
+        from apps.bot import pdf_yasa as y
+        if not y.node_yoli():
+            self.skipTest("Node yo'q")
+        buf = io.BytesIO()
+        Image.new('RGBA', (900, 1200), (200, 90, 40, 128)).save(buf, 'PNG')
+        for turi in y.TURLAR:
+            data = y.malumot(turi)
+            if turi == 'kitob':
+                rasm = y._rasm(self._rasmli(buf.getvalue()))
+                self.assertEqual((rasm['w'], rasm['h']), (390, 520))
+                rasmsiz = len(y.yasa(data)[0])
+                data['photos'] = {self.ota.pk: rasm}
+            pdf, info = y.yasa(data)
+            self.assertTrue(pdf.startswith(b'%PDF'))
+            self.assertTrue(info['fileName'].endswith('.pdf'))
+            if turi == 'kitob':
+                self.assertGreater(len(pdf), rasmsiz)
+            else:
+                self.assertEqual(info['pages'], 1)
+
+    def test_buzuq_rasm_kitobni_toxtatmaydi(self):
+        from apps.bot import pdf_yasa as y
+        self.assertIsNone(y._rasm(self._rasmli(b'rasm emas')))
+
+    def test_sirlar_node_jarayoniga_berilmaydi(self):
+        from types import SimpleNamespace
+        from apps.bot import pdf_yasa as y
+        with patch.dict('os.environ', {'TELEGRAM_BOT_TOKEN': 'sir'}), \
+                patch.object(y, 'node_yoli', return_value='node'), \
+                patch.object(y.subprocess, 'run',
+                             return_value=SimpleNamespace(returncode=1, stderr=b'')) as run:
+            with self.assertRaises(y.PdfXatosi):
+                y.yasa({'kind': 'a4', 'persons': []})
+        self.assertLessEqual(set(run.call_args.kwargs['env']), {'TZ', 'PATH', 'SYSTEMROOT'})
+
+    def test_fonda_yuboriladi_takror_bosish_va_kesh(self):
+        from types import SimpleNamespace
+        from asgiref.sync import async_to_sync
+        from apps.bot.handlers import hujjat as h
+        from apps.bot.models import TelegramUser
+        TelegramUser.objects.create(telegram_id=5, status='approved')
+        info = {'fileName': 'a.pdf', 'pages': 1, 'namePt': 9}
+        holat = SimpleNamespace(delete=AsyncMock(), edit_text=AsyncMock())
+        xabar = SimpleNamespace(
+            reply_text=AsyncMock(return_value=holat),
+            reply_document=AsyncMock(return_value=SimpleNamespace(document=SimpleNamespace(file_id='F'))))
+        upd = SimpleNamespace(effective_user=SimpleNamespace(id=5), effective_chat=SimpleNamespace(id=5),
+                              effective_message=xabar, message=xabar)
+
+        async def yur():
+            h._navbat = None
+            await h.handle_a4(upd, None)
+            xabar.reply_document.assert_not_awaited()     # ishlovchi kutib turmaydi
+            await h.handle_a4(upd, None)                  # ikkinchi bosish yangi ish ochmaydi
+            await asyncio.gather(*h._ishlar)
+            self.assertEqual(xabar.reply_document.await_count, 1)
+            await h.handle_a4(upd, None)
+            await asyncio.gather(*h._ishlar)
+
+        h._tayyor.clear()
+        try:
+            with patch.object(h, '_tayyorla', side_effect=[('k', b'%PDF', info, 2), ('k', None, None, 2)]):
+                async_to_sync(yur)()
+            self.assertEqual(xabar.reply_document.await_args.kwargs['document'], 'F')
+            self.assertFalse(h._band)
+        finally:
+            h._tayyor.clear()
+            h._navbat = None

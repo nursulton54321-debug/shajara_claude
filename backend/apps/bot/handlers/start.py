@@ -74,7 +74,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text(
                 f"⏸ <b>Sizda to'ldirilmagan yozuv bor!</b>\n"
                 f"👤 {esc(partial)}  •  <b>{step_n}/14 — {step_label}</b>\n\n"
-                f"Davom ettirish uchun «➕ Shaxs qo'shish» tugmasini bosing.",
+                f"Davom ettirish uchun «➕ Shaxs» tugmasini bosing.",
                 parse_mode='HTML',
             )
         return ConversationHandler.END

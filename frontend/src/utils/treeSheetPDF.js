@@ -94,7 +94,11 @@ const kidOrder = (a, b) =>
  * nikohda ayol erining yonida turadi, o'z ota-onasi ostida esa unga
  * ishora (ref) qoladi — shoxi uzilib qolgandek ko'rinmasin.
  *
- * @returns [{ people: [shaxs, ...juftlari], children: [...], ref? }]
+ * Qayta nikohda ikkinchi juft boshqa oilada allaqachon turgan bo'lsa,
+ * umumiy farzandlari ustida unga ham ishora (guests) qo'yiladi: farzand
+ * ota-onasidan faqat bittasiga ulanib qolmasin.
+ *
+ * @returns [{ people: [shaxs, ...juftlari], children: [...], ref?, guests?: Set }]
  */
 export function buildUnits(persons) {
   const byId = new Map(persons.map(p => [p.id, p]))
@@ -125,6 +129,13 @@ export function buildUnits(persons) {
       placed.add(m.id)
       people.push(m)
     })
+    const guests = new Set()
+    mates(p).forEach(m => {
+      if (people.includes(m) || !kids.get(p.id).some(k => k.father_id === m.id || k.mother_id === m.id)) return
+      // Ayolning farzandlari otasining oilasida turadi, u yerda ishora ham bo'ladi
+      if (p.gender !== 'male') return
+      guests.add(m.id)
+    })
     const ids = new Set(people.map(x => x.id))
     const own = [...new Set(people.flatMap(x => kids.get(x.id)))]
       .filter(k => !byId.has(k.father_id) || ids.has(k.father_id))
@@ -136,7 +147,8 @@ export function buildUnits(persons) {
         ? { ref: true, people: [k], children: [] }
         : make(k)
     })
-    return { people, children }
+    guests.forEach(id => people.push(byId.get(id)))
+    return { people, children, guests }
   }
 
   const roots = []
@@ -147,6 +159,27 @@ export function buildUnits(persons) {
   free.filter(p => !mates(p).some(rooted)).forEach(tryRoot)
   persons.forEach(tryRoot)
   return roots
+}
+
+/**
+ * Bir kishining bir necha nikohidan farzandlari bitta chiziqdan tushadi,
+ * shuning uchun har birining ostiga onasi (yoki otasi) yoziladi.
+ */
+function parentNotes(roots) {
+  const notes = new Map()
+  const walk = u => {
+    if (u.people.length > 2) {
+      const [head, ...mates] = u.people
+      u.children.forEach(c => {
+        const k = c.people[0]
+        const m = mates.find(x => x.id === k.father_id || x.id === k.mother_id)
+        if (m) notes.set(k.id, `${head.gender === 'male' ? 'onasi' : 'otasi'} ${sheetName(m)}`)
+      })
+    }
+    u.children.forEach(walk)
+  }
+  roots.forEach(walk)
+  return notes
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -196,9 +229,12 @@ function outline(h, rects, subs = []) {
   return { lf, rt }
 }
 
+/** Shaxsning o'zi emas, boshqa joydagi qutisiga ishorami. */
+const isRef = (unit, p) => !!unit.ref || !!unit.guests?.has(p.id)
+
 /** Er-xotin (yoki yolg'iz shaxs) qutilarining shakllari. */
 function unitShapes(unit, M) {
-  const sizes = unit.people.map(p => M.boxH(p, unit.ref))
+  const sizes = unit.people.map(p => M.boxH(p, isRef(unit, p)))
   const n = sizes.length, bw = M.bw
   const row = {
     w: n * bw + (n - 1) * PLUS_W, h: Math.max(...sizes),
@@ -371,7 +407,9 @@ function chainFront(root, M, G) {
         unit: chain[i + j], shape: s, y,
         x: (row % 2 ? per - 1 - j : j) * step, row,
       }))
-      y += Math.max(...part.map(s => s.h)) + G.vg
+      y += Math.max(...part.map(s => s.h))
+      cells.slice(-part.length).forEach(c => { c.end = y })     // qatorning pasti
+      y += G.vg
     }
     const cw = per * step - PLUS_W - 2
     for (const o of rest) {
@@ -421,13 +459,16 @@ export function planSheet(doc, persons, areas, maxScale = 1.5) {
     doc.setFontSize(pt)
     return doc.getTextWidth(uz(s))
   }
+  const notes = parentNotes(roots)
+  const info = p => (notes.has(p.id) ? [...sheetInfo(p), notes.get(p.id)] : sheetInfo(p))
   const need = persons.map(p => Math.max(
     width(sheetName(p), NAME_PT, 'bold'),
-    ...sheetInfo(p).map(s => width(s, INFO_PT, 'normal'))))
+    ...info(p).map(s => width(s, INFO_PT, 'normal'))))
   const M = {
     genMap,
     bw: Math.min(MAX_BOX_W, Math.max(20, ...need) + PAD_X * 2),
-    boxH: (p, ref) => PAD_T + NAME_LH + INFO_LH * (ref ? 1 : sheetInfo(p).length) + PAD_B,
+    boxH: (p, ref) => PAD_T + NAME_LH + INFO_LH * (ref ? 1 : info(p).length) + PAD_B,
+    info,
   }
   const gaps = (v, h) => ({ vg: 7 * v, vs: 2 * v, hs: 3.4 * h })
   const fit = (g, list) => {
@@ -462,7 +503,7 @@ export function drawTree(doc, plan, x0, y0) {
 
   const putUnit = (unit, shape, ux, uy) => {
     shape.boxes.forEach((b, i) => {
-      boxes.push({ p: unit.people[i], ref: unit.ref, x: ux + b.x, y: uy + b.y, h: b.h })
+      boxes.push({ p: unit.people[i], ref: isRef(unit, unit.people[i]), guest: !unit.ref, x: ux + b.x, y: uy + b.y, h: b.h })
       if (!i) return
       const a = shape.boxes[i - 1]
       if (a.x === b.x) pluses.push([ux + b.x + M.bw / 2, uy + b.y - PLUS_H / 2])
@@ -516,7 +557,9 @@ export function drawTree(doc, plan, x0, y0) {
           arrows.push([to, my, right ? 1 : -1, 0])
         } else {
           const to = next ? [x + n.cx + next.x + M.bw / 2, y + next.y] : [x + n.rx + n.rest.ax, y + n.ry]
-          const my = (bottom[1] + to[1]) / 2
+          // Qatordagi eng baland oiladan pastda burilsin, aks holda chiziq
+          // qo'shni ajdodning turmush o'rtog'i qutisi ortidan o'tadi
+          const my = (y + c.end + to[1]) / 2
           path(bottom, [bottom[0], my], [to[0], my], to)
           arrows.push([...to, 0, 1])
         }
@@ -588,7 +631,7 @@ function personBox(doc, b, x, y, s, M) {
   }
   let ty = y + (PAD_T + NAME_LH * 0.78) * s
   center(sheetName(b.p), NAME_PT, 'bold', C.ink, ty)
-  const info = b.ref ? ["turmush o'rtog'i yonida"] : sheetInfo(b.p)
+  const info = b.ref ? [b.guest ? 'boshqa oilada ham' : "turmush o'rtog'i yonida"] : M.info(b.p)
   ty += INFO_LH * 1.1 * s
   info.forEach(line => { center(line, INFO_PT, 'normal', C.inkSoft, ty); ty += INFO_LH * s })
 

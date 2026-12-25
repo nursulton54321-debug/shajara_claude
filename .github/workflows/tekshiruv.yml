@@ -127,6 +127,13 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Botdagi PDF skripti yangimi
+        # Bot PDF ni sayt kodidan yig'ilgan bitta fayl bilan tuzadi. PDF kodi
+        # o'zgarib, `npm run build:bot` unutilsa — bot eski hujjat berardi.
+        run: |
+          npm run build:bot
+          git diff --exit-code --stat -- ../backend/apps/bot/pdf
+
   smoke:
     name: Smoke — sahifalar haqiqatan ochiladimi
     runs-on: ubuntu-latest

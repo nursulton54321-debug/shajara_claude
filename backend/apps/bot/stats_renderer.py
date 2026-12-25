@@ -1,615 +1,326 @@
 """
-Statistika infografika rasmlari — Pillow.
-4 ta rasm: umumiy, oylar, avlodlar, rekordlar.
+Botdagi statistika chizmalari (Pillow).
+
+Telefonda rasm eni ~360 nuqta bo'lib ko'rinadi, ya'ni 1080 px li chizma
+uch baravar kichrayadi. Shuning uchun eng mayda yozuv ham 34 px dan
+kichik bo'lmaydi (telefonda ~11 pt).
+
+Ikonkalar rasm fayli (ikonkalar/): serverda emoji shrifti yo'q, emoji
+o'rnida bo'sh to'rtburchak chiqardi.
 """
-import io, os, math, random
-from datetime import date
-from PIL import Image, ImageDraw, ImageFont
+import io
+import math
+from functools import lru_cache
+from pathlib import Path
 
-# ── Ranglar ──────────────────────────────────────────────────────────────────
-BG_TOP   = (6,  10, 28)
-BG_BOT   = (14, 22, 52)
-CARD_BG  = (16, 24, 58)
-CARD_BDR = (40, 55, 120)
+from PIL import Image, ImageDraw
 
-BLUE   = (99,  102, 241)
-PINK   = (236, 72,  153)
-GREEN  = (34,  197, 94)
-GRAY   = (107, 114, 128)
-AMBER  = (245, 158, 11)
-TEAL   = (20,  184, 166)
-PURPLE = (168, 85,  247)
-ORANGE = (249, 115, 22)
-RED    = (239, 68,  68)
-CYAN   = (6,   182, 212)
+from apps.bot.stat_hisob import OYLAR
+from apps.bot.tree_renderer import _font
 
-TEXT_H  = (220, 228, 255)
-TEXT_S  = (150, 165, 210)
-TEXT_DIM = (90, 105, 150)
+W, H = 1080, 1350
+S = 2                     # ikki baravar katta chizib kichraytiriladi — chetlar silliq
+MIN_PX = 34
 
-MONTHS_UZ = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyun',
-             'Iyul', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek']
+FON_T, FON_P = (17, 24, 58), (8, 12, 32)
+OQ = (244, 247, 255)
+XIRA = (186, 198, 232)
+KARTA, CHET = (28, 38, 82), (58, 72, 132)
+KOK, PUSHTI = (96, 165, 250), (244, 114, 182)
+YASHIL, BINAFSHA = (52, 211, 153), (167, 139, 250)
+SARIQ, TOQSARIQ, HAVO = (251, 191, 36), (251, 146, 60), (56, 189, 248)
+
+IKONKALAR = Path(__file__).resolve().parent / 'ikonkalar'
 
 
-# ── Font ─────────────────────────────────────────────────────────────────────
-def _find_system_font_path(bold=False):
-    """fc-match orqali tizimda mavjud fontni topadi (Linux)."""
-    try:
-        import subprocess
-        style = 'Bold' if bold else 'Regular'
-        r = subprocess.run(
-            ['fc-match', '-f', '%{file}', f'sans:style={style}'],
-            capture_output=True, text=True, timeout=3
-        )
-        if r.returncode == 0:
-            p = r.stdout.strip()
-            if p and os.path.exists(p):
-                return p
-    except Exception:
-        pass
-    return None
+@lru_cache(maxsize=64)
+def _shrift(px, qalin=True):
+    return _font(round(px * S), bold=qalin)
 
 
-def _font(size, bold=False):
-    if bold:
-        paths = [
-            '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
-            '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
-            '/usr/share/fonts/truetype/freefont/FreeSansBold.ttf',
-            '/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf',
-            'C:/Windows/Fonts/segoeuib.ttf', 'C:/Windows/Fonts/calibrib.ttf',
-            'C:/Windows/Fonts/arialbd.ttf',
-        ]
+@lru_cache(maxsize=32)
+def _ikonka(nomi, px):
+    with Image.open(IKONKALAR / f'{nomi}.png') as im:
+        return im.convert('RGBA').resize((round(px * S),) * 2, Image.LANCZOS)
+
+
+def _aralash(a, b, k):
+    return tuple(round(x + (y - x) * k) for x, y in zip(a, b))
+
+
+class Chizma:
+    """1080 lik koordinatada chizadi, ichida S baravar katta."""
+
+    def __init__(self, sarlavha, ikonka):
+        yolak = Image.new('RGB', (1, 64))
+        for y in range(64):
+            yolak.putpixel((0, y), _aralash(FON_T, FON_P, y / 63))
+        self.im = yolak.resize((W * S, H * S), Image.BILINEAR)
+        self.d = ImageDraw.Draw(self.im)
+        eni = self.eni(sarlavha, 56)
+        x = (W - eni - 100) / 2
+        self.ikonka(ikonka, x + 38, 72, 80)
+        self.matn(sarlavha, x + 100, 72, 56, OQ, 'lm')
+
+    def eni(self, s, px, qalin=True):
+        return self.d.textlength(s, font=_shrift(px, qalin)) / S
+
+    def matn(self, s, x, y, px, rang, tayanch='mm', qalin=True, max_eni=None):
+        """max_eni berilsa shrift kichrayadi, lekin MIN_PX dan pastga tushmaydi."""
+        while max_eni and px > MIN_PX and self.eni(s, px, qalin) > max_eni:
+            px -= 2
+        if max_eni and self.eni(s, px, qalin) > max_eni:
+            while len(s) > 1 and self.eni(s + '…', px, qalin) > max_eni:
+                s = s[:-1]
+            s = s.rstrip() + '…'
+        self.d.text((x * S, y * S), s, font=_shrift(px, qalin), fill=rang, anchor=tayanch)
+
+    def ikonka(self, nomi, x, y, px):
+        im = _ikonka(nomi, px)
+        self.im.paste(im, (round((x - px / 2) * S), round((y - px / 2) * S)), im)
+
+    def _q(self, *v):
+        return [a * S for a in v]
+
+    def quti(self, x, y, w, h, r, fill=KARTA, chet=CHET, qalinlik=3):
+        self.d.rounded_rectangle(self._q(x, y, x + w, y + h), r * S, fill, chet, round(qalinlik * S))
+
+    def doira(self, x, y, r, fill=None, chet=None, qalinlik=0):
+        self.d.ellipse(self._q(x - r, y - r, x + r, y + r), fill, chet, round(qalinlik * S))
+
+    def chiziq(self, nuqtalar, rang, qalinlik):
+        self.d.line([(x * S, y * S) for x, y in nuqtalar], rang, round(qalinlik * S), joint='curve')
+        for x, y in (nuqtalar[0], nuqtalar[-1]):
+            self.doira(x, y, qalinlik / 2, rang)
+
+    def odam(self, x, y, h, rang):
+        """Kichik odam belgisi, markazi (x, y)."""
+        r = h * 0.25
+        self.doira(x, y - h * 0.25, r, rang)
+        self.d.pieslice(self._q(x - h * .38, y + h * .06, x + h * .38, y + h * .94), 180, 360, rang)
+
+    def tayyor(self) -> bytes:
+        buf = io.BytesIO()
+        self.im.resize((W, H), Image.LANCZOS).save(buf, 'JPEG', quality=93, subsampling=0)
+        return buf.getvalue()
+
+
+def _foiz(a, b):
+    return f'{round(a / b * 100)}%' if b else '0%'
+
+
+# ── 1. Umumiy: har bir barg — bitta odam ───────────────────────────
+def _barglar_joyi(n, cx, cy, rx, ry):
+    """n ta doirani ellips ichiga ustma-ust tushirmay joylaydi (ari uyasi tartibi)."""
+    r = 64
+    while True:
+        qadam = 2 * r + max(3, r * .16)
+        qator = qadam * .87
+        joy = []
+        for i in range(-int(ry / qator) - 1, int(ry / qator) + 2):
+            siljish = qadam / 2 if i % 2 else 0
+            for k in range(-int(rx / qadam) - 1, int(rx / qadam) + 2):
+                x, y = k * qadam + siljish, i * qator
+                uzoq = math.hypot(x / (rx - r), y / (ry - r))
+                if uzoq <= 1:
+                    joy.append((uzoq, cx + x, cy + y))
+        if len(joy) >= n or r <= 5:
+            return r, [(x, y) for _, x, y in sorted(joy)[:n]]
+        r -= 1
+
+
+def umumiy(st) -> bytes:
+    c = Chizma("Oilamiz daraxti", 'daraxt')
+    cx, cy, rx, ry = 540, 440, 480, 310
+
+    # Tana va shoxlar
+    tana = (146, 84, 32)
+    c.d.polygon([(x * S, y * S) for x, y in
+                 [(492, 850), (512, 640), (505, 520), (575, 520), (568, 640), (588, 850)]], tana)
+    c.chiziq([(530, 690), (420, 560), (300, 500)], tana, 22)
+    c.chiziq([(550, 690), (660, 560), (780, 500)], tana, 22)
+    c.d.ellipse(c._q(330, 832, 750, 872), (30, 58, 62))
+
+    r, joy = _barglar_joyi(st['jami'], cx, cy, rx, ry)
+    joy.sort(key=lambda q: -q[1])
+    for (x, y), (erkak, vafot) in zip(joy, st['barglar']):
+        rang = KOK if erkak else PUSHTI
+        if vafot:
+            c.doira(x, y, r, _aralash(FON_T, rang, .28), _aralash(FON_T, rang, .75), max(2, r * .09))
+            c.odam(x, y, r * 1.15, _aralash(FON_T, rang, .75))
+        else:
+            c.doira(x, y, r, rang, OQ, max(2, r * .09))
+            c.odam(x, y, r * 1.15, OQ)
+
+    c.quti(395, 768, 290, 84, 42, (244, 247, 255), None, 0)
+    c.matn(f"{st['jami']} kishi", 540, 811, 50, (23, 32, 74))
+    c.matn("Yorqin barg: hayot   ·   Xira barg: vafot etgan", 540, 912, 36, XIRA, qalin=False)
+
+    kartalar = [('erkak', 'Erkak', st['erkak'], KOK), ('ayol', 'Ayol', st['ayol'], PUSHTI),
+                ('yurak', 'Hayot', st['tirik'], YASHIL), ('sham', 'Vafot etgan', st['vafot'], BINAFSHA)]
+    for i, (ik, nom, son, rang) in enumerate(kartalar):
+        x, y = 40 + (i % 2) * 510, 956 + (i // 2) * 188
+        c.quti(x, y, 490, 172, 86, KARTA, rang, 4)
+        c.doira(x + 86, y + 86, 70, _aralash(KARTA, rang, .3))
+        c.ikonka(ik, x + 86, y + 86, 100)
+        c.matn(str(son), x + 176, y + 66, 76, rang, 'lm', max_eni=140)
+        c.matn(_foiz(son, st['jami']), x + 440, y + 66, 44, OQ, 'rm')
+        c.matn(nom, x + 178, y + 128, 40, XIRA, 'lm', max_eni=270)
+    return c.tayyor()
+
+
+# ── 2. Oylar: gul ──────────────────────────────────────────────────
+FASLLAR = [('Qish', (11, 0, 1), HAVO), ('Bahor', (2, 3, 4), YASHIL),
+           ('Yoz', (5, 6, 7), SARIQ), ('Kuz', (8, 9, 10), TOQSARIQ)]
+
+
+def oylar(st) -> bytes:
+    c = Chizma("Kim qaysi oyda tug'ilgan", 'tort')
+    son = st['oylar']
+    kop = max(son)
+    cx, cy, ichki, tashqi = 540, 590, 118, 372
+    rang = {o: r for _, oyl, r in FASLLAR for o in oyl}
+    for r in (tashqi, (ichki + tashqi) / 2):
+        c.doira(cx, cy, r, None, (44, 56, 108), 2)
+    for o, k in enumerate(son):
+        b = math.radians(o * 30 - 90)
+        r = ichki + 62 + (tashqi - ichki - 62) * (k / kop if kop else 0) if k else ichki + 20
+        eng = k and k == kop
+        to_ldir = rang[o] if k else (52, 64, 112)
+        c.d.pieslice(c._q(cx - r, cy - r, cx + r, cy + r), o * 30 - 90 - 13.2, o * 30 - 90 + 13.2,
+                     to_ldir, OQ if eng else None, 5 * S if eng else 0)
+        if k:
+            q = r - 40
+            c.matn(str(k), cx + q * math.cos(b), cy + q * math.sin(b), 50, (16, 22, 52))
+        nr = tashqi + 58
+        # Yon tomondagi nomlar chetga chiqib ketmasligi uchun ichkariga tayanadi
+        c.matn(OYLAR[o][:3] if abs(math.cos(b)) > .8 else OYLAR[o],
+               cx + (nr + 10) * math.cos(b), cy + nr * math.sin(b),
+               42, OQ if k else XIRA, qalin=bool(k))
+    c.doira(cx, cy, ichki - 4, KARTA, CHET, 4)
+    c.ikonka('tort', cx, cy, 140)
+
+    eng = [OYLAR[i] for i, k in enumerate(son) if k and k == kop]
+    c.quti(40, 1062, 1000, 100, 50, _aralash(FON_P, SARIQ, .2), SARIQ, 4)
+    if eng:
+        c.matn(f"Eng ko'p: {', '.join(eng)} — {kop} kishi{'dan' if len(eng) > 1 else ''}",
+               540, 1112, 48, OQ, max_eni=930)
     else:
-        paths = [
-            '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
-            '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf',
-            '/usr/share/fonts/truetype/freefont/FreeSans.ttf',
-            '/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf',
-            'C:/Windows/Fonts/segoeui.ttf', 'C:/Windows/Fonts/calibri.ttf',
-            'C:/Windows/Fonts/arial.ttf',
-        ]
-    for p in paths:
-        if os.path.exists(p):
-            try: return ImageFont.truetype(p, size)
-            except: pass
-    # fc-match orqali tizimdan topishga urinish
-    sys_path = _find_system_font_path(bold)
-    if sys_path:
-        try: return ImageFont.truetype(sys_path, size)
-        except: pass
-    try: return ImageFont.load_default(size=max(size, 10))
-    except: return ImageFont.load_default()
-
-def _tw(draw, text, font):
-    bb = draw.textbbox((0,0), text, font=font)
-    return bb[2] - bb[0]
-
-def _th(draw, text, font):
-    bb = draw.textbbox((0,0), text, font=font)
-    return bb[3] - bb[1]
+        c.matn("Tug'ilgan sanalar hali kiritilmagan", 540, 1112, 44, OQ)
+    for i, (nom, oyl, r) in enumerate(FASLLAR):
+        x = 40 + i * 255
+        c.quti(x, 1186, 235, 124, 30, _aralash(FON_P, r, .22), r, 4)
+        c.matn(nom, x + 117, 1222, 40, r)
+        c.matn(f'{sum(son[o] for o in oyl)} kishi', x + 117, 1274, 40, OQ, max_eni=215)
+    return c.tayyor()
 
 
-# ── Background ───────────────────────────────────────────────────────────────
-def _bg(w, h):
-    img = Image.new('RGB', (w, h))
-    draw = ImageDraw.Draw(img)
-    for y in range(h):
-        t = y / h
-        r = int(BG_TOP[0] + (BG_BOT[0]-BG_TOP[0])*t)
-        g = int(BG_TOP[1] + (BG_BOT[1]-BG_TOP[1])*t)
-        b = int(BG_TOP[2] + (BG_BOT[2]-BG_TOP[2])*t)
-        draw.line([(0,y),(w,y)], fill=(r,g,b))
-    rng = random.Random(7)
-    for _ in range(120):
-        sx,sy = rng.randint(0,w-1), rng.randint(0,h-1)
-        c = rng.randint(120,200)
-        draw.point((sx,sy), fill=(c,c,c+20))
-    return img.convert('RGBA')
+# ── 3. Avlodlar: odamlar qatori + yosh idishlari ───────────────────
+def avlodlar(st) -> bytes:
+    c = Chizma("Avlodlar va yosh", 'oila')
+    A = st['avlodlar']
+    tepa, past = 138, 890
+    qator = min(96, (past - tepa) / max(1, len(A)))
+    px = max(MIN_PX, min(44, qator * .56))
+    kop = max((e + a for _, e, a in A), default=1)
+    joy_eni = 620
+    for i, (n, e, a) in enumerate(A):
+        y = tepa + qator * (i + .5)
+        rang = _aralash(BINAFSHA, YASHIL, i / max(1, len(A) - 1))
+        c.quti(40, y - qator * .43, 1000, qator * .86, qator * .3, _aralash(FON_P, rang, .17), None, 0)
+        c.matn(f'{n}-avlod', 66, y, px, rang, 'lm')
+        c.matn(str(e + a), 1010, y, px * 1.2, OQ, 'rm')
+        # Joy yetsa har bir odam alohida, yetmasa rangli chiziq
+        oraliq = min(qator * .8, joy_eni / kop)
+        if oraliq >= 20:
+            b = min(qator * .74, oraliq * 1.25)
+            x0 = 580 - (e + a - 1) * oraliq / 2
+            for j in range(e + a):
+                c.odam(x0 + j * oraliq, y - b * .02, b, KOK if j < e else PUSHTI)
+        else:
+            w = max(24, joy_eni * (e + a) / kop)
+            m = w * e / (e + a)
+            h = qator * .42
+            c.quti(580 - w / 2, y - h / 2, w, h, h / 2, PUSHTI, None, 0)
+            if e:
+                c.quti(580 - w / 2, y - h / 2, max(h, m), h, h / 2, KOK, None, 0)
+    c.odam(330, 926, 44, KOK)
+    c.matn('erkak', 360, 924, 38, XIRA, 'lm', False)
+    c.odam(600, 926, 44, PUSHTI)
+    c.matn('ayol', 630, 924, 38, XIRA, 'lm', False)
+
+    c.matn('Hayotdagilar necha yoshda', 540, 992, 46, OQ)
+    jami = sum(k for _, k in st['yoshlar'])
+    for i, ((nom, k), rang) in enumerate(zip(st['yoshlar'], (HAVO, YASHIL, SARIQ, TOQSARIQ))):
+        x, y, w, h = 60 + i * 250, 1034, 210, 210
+        # Idish: to'lgan qismi ulushni ko'rsatadi
+        niqob = Image.new('L', (w * S, h * S), 0)
+        ImageDraw.Draw(niqob).rounded_rectangle([0, 0, w * S - 1, h * S - 1], 46 * S, 255)
+        suv = Image.new('RGB', (w * S, h * S), KARTA)
+        if jami and k:
+            sd = ImageDraw.Draw(suv)
+            sath = h * (1 - k / jami * .9) * S
+            tolqin = [(q, sath + math.sin(q / (w * S) * 4 * math.pi) * 6 * S) for q in range(0, w * S + 8, 8)]
+            sd.polygon([(0, h * S), *tolqin, (w * S, h * S)], _aralash(FON_P, rang, .62))
+        c.im.paste(suv, (round(x * S), round(y * S)), niqob)
+        c.d.rounded_rectangle(c._q(x, y, x + w, y + h), 46 * S, None, rang, 5 * S)
+        c.matn(str(k), x + w / 2, y + 84, 84, OQ)
+        c.matn(_foiz(k, jami), x + w / 2, y + 160, 40, OQ)
+        c.matn(nom, x + w / 2, y + h + 38, 44, rang)
+    return c.tayyor()
 
 
-def _card(draw, x, y, w, h, r=14, fill=None, border=None):
-    fill   = fill   or CARD_BG
-    border = border or CARD_BDR
-    draw.rounded_rectangle([x, y, x+w, y+h], radius=r, fill=fill, outline=border, width=2)
+# ── 4. Rekordlar: medallar ─────────────────────────────────────────
+def _qatorlar(c, s, px, eni):
+    """Ismni ko'pi bilan ikki qatorga bo'ladi."""
+    if c.eni(s, px) <= eni or ' ' not in s:
+        return [s]
+    a, b = s.split(' ', 1)
+    return [a, b]
 
 
-def _text(draw, text, x, y, font, color=TEXT_H, shadow=True, center_w=None):
-    if center_w:
-        x = x + (center_w - _tw(draw, text, font)) // 2
-    if shadow:
-        draw.text((x+1, y+1), text, font=font, fill=(0,0,0,120))
-    draw.text((x, y), text, font=font, fill=color)
-
-
-# ── Donut chart ───────────────────────────────────────────────────────────────
-def _donut(draw, cx, cy, r_out, r_in, segments, gap_deg=2):
-    """segments = [(value, color), ...]"""
-    total = sum(v for v, _ in segments)
-    if total == 0: return
-    angle = -90
-    for val, col in segments:
-        sweep = val / total * 360 - gap_deg
-        if sweep <= 0: continue
-        draw.arc([cx-r_out, cy-r_out, cx+r_out, cy+r_out],
-                 angle, angle+sweep, fill=col, width=r_out-r_in)
-        angle += val / total * 360
-
-
-def _donut_segment_labels(draw, cx, cy, r_out, r_in, segments, fn, gap_deg=3):
-    """Har bir segment o'rtasiga sonni yozadi."""
-    total = sum(v for v, _ in segments)
-    if total == 0:
-        return
-    r_mid = (r_out + r_in) // 2   # halqa o'rtasi
-    angle = -90
-    for val, col in segments:
-        if val == 0:
-            angle += val / total * 360
-            continue
-        sweep = val / total * 360 - gap_deg
-        if sweep < 15:           # juda kichik segment — yozma
-            angle += val / total * 360
-            continue
-        mid_a = math.radians(angle + sweep / 2)
-        lx = int(cx + r_mid * math.cos(mid_a))
-        ly = int(cy + r_mid * math.sin(mid_a))
-        label = str(val)
-        tw = _tw(draw, label, fn)
-        th = _th(draw, label, fn)
-        # qora soya
-        draw.text((lx - tw//2 + 1, ly - th//2 + 1), label, font=fn, fill=(0,0,0,180))
-        draw.text((lx - tw//2,     ly - th//2),     label, font=fn, fill=(255,255,255))
-        angle += val / total * 360
-
-
-def _donut_label(draw, cx, cy, text1, text2, fn_big, fn_small):
-    tw1 = _tw(draw, text1, fn_big)
-    tw2 = _tw(draw, text2, fn_small)
-    th1 = _th(draw, text1, fn_big)
-    draw.text((cx - tw1//2, cy - th1//2 - 4), text1, font=fn_big, fill=TEXT_H)
-    draw.text((cx - tw2//2, cy + th1//2 + 2), text2, font=fn_small, fill=TEXT_S)
-
-
-# ── Bar chart ─────────────────────────────────────────────────────────────────
-def _bars(draw, x, y, w, h, values, labels, colors, max_val=None,
-          bar_gap=6, show_val=True, fn_label=None, fn_val=None):
-    """Horizontal bar chart."""
-    if not values: return
-    max_val = max_val or (max(values) or 1)
-    n = len(values)
-    bar_h = (h - bar_gap*(n-1)) // n
-    fn_label = fn_label or _font(10)
-    fn_val   = fn_val   or _font(10, bold=True)
-    for i, (val, label, col) in enumerate(zip(values, labels, colors)):
-        by = y + i * (bar_h + bar_gap)
-        bar_w = int(val / max_val * w)
-        # Track
-        draw.rounded_rectangle([x, by, x+w, by+bar_h], radius=bar_h//2,
-                                fill=(30,40,80), outline=(40,55,100), width=1)
-        # Fill
-        if bar_w > bar_h:
-            draw.rounded_rectangle([x, by, x+bar_w, by+bar_h], radius=bar_h//2, fill=col)
-        elif bar_w > 0:
-            draw.ellipse([x, by, x+bar_h, by+bar_h], fill=col)
-        # Label
-        lbl_y = by + (bar_h - _th(draw, label, fn_label)) // 2
-        draw.text((x - _tw(draw, label, fn_label) - 8, lbl_y), label,
-                  font=fn_label, fill=TEXT_S)
-        # Value
-        if show_val and val > 0:
-            val_str = str(val)
-            vx = x + bar_w + 6
-            vy = by + (bar_h - _th(draw, val_str, fn_val)) // 2
-            draw.text((vx, vy), val_str, font=fn_val, fill=TEXT_H)
-
-
-def _vbars(draw, x, y, w, h, values, labels, colors, max_val=None,
-           bar_gap=8, fn_label=None, fn_val=None):
-    """Vertical bar chart."""
-    if not values: return
-    max_val = max_val or (max(values) or 1)
-    n = len(values)
-    bar_w = (w - bar_gap*(n-1)) // n
-    fn_label = fn_label or _font(9)
-    fn_val   = fn_val   or _font(10, bold=True)
-    for i, (val, label, col) in enumerate(zip(values, labels, colors)):
-        bx = x + i * (bar_w + bar_gap)
-        bar_h_px = int(val / max_val * h) if max_val else 0
-        # Track
-        draw.rounded_rectangle([bx, y, bx+bar_w, y+h], radius=4,
-                                fill=(30,40,80), outline=(40,55,100), width=1)
-        # Fill
-        if bar_h_px > 0:
-            draw.rounded_rectangle([bx, y+h-bar_h_px, bx+bar_w, y+h],
-                                   radius=4, fill=col)
-        # Value
-        if val > 0:
-            vs = str(val)
-            vx = bx + (bar_w - _tw(draw, vs, fn_val)) // 2
-            draw.text((vx, y+h-bar_h_px-18), vs, font=fn_val, fill=TEXT_H)
-        # Label
-        lx = bx + (bar_w - _tw(draw, label, fn_label)) // 2
-        draw.text((lx, y+h+4), label, font=fn_label, fill=TEXT_S)
-
-
-def _section_title(draw, x, y, title, fn, accent_col=BLUE):
-    draw.rounded_rectangle([x-4, y+2, x+3, y+_th(draw,title,fn)-2],
-                            radius=2, fill=accent_col)
-    draw.text((x+8, y), title, font=fn, fill=TEXT_H)
-
-
-# ── Stat card (mini) ─────────────────────────────────────────────────────────
-def _stat_card(draw, canvas, x, y, w, h, value, label, icon, color, fn_big, fn_small):
-    _card(draw, x, y, w, h, r=12, fill=(16,24,58),
-          border=(*color[:3], 255) if len(color)==3 else color)
-    # Icon bg circle
-    draw.ellipse([x+10, y+10, x+42, y+42], fill=(*color, 40) if len(color)==3 else color)
-    fn_icon = _font(14)
-    draw.text((x+18, y+14), icon, font=fn_icon, fill=color)
-    # Value
-    vw = _tw(draw, value, fn_big)
-    draw.text((x + w//2 - vw//2, y+14), value, font=fn_big, fill=TEXT_H)
-    # Label
-    lw = _tw(draw, label, fn_small)
-    draw.text((x + w//2 - lw//2, y+h-22), label, font=fn_small, fill=TEXT_S)
-
-
-# ── Legend item ──────────────────────────────────────────────────────────────
-def _legend(draw, x, y, items, fn, gap=20):
-    for color, label in items:
-        draw.rounded_rectangle([x, y+2, x+12, y+14], radius=3, fill=color)
-        draw.text((x+16, y), label, font=fn, fill=TEXT_S)
-        x += _tw(draw, label, fn) + 32
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-#  RASM 1: Umumiy ko'rsatkichlar
-# ─────────────────────────────────────────────────────────────────────────────
-def render_overview(stats: dict) -> bytes:
-    S = 2
-    W, H = 900, 520
-    sw, sh = W*S, H*S
-    canvas = _bg(sw, sh)
-    draw   = ImageDraw.Draw(canvas)
-
-    fn_title = _font(22*S, bold=True)
-    fn_h     = _font(16*S, bold=True)
-    fn_m     = _font(13*S)
-    fn_s     = _font(11*S)
-    fn_num   = _font(28*S, bold=True)
-    fn_icon  = _font(18*S)
-
-    # Title
-    title = "📊  UMUMIY STATISTIKA"
-    _text(draw, title, 0, 28*S, fn_title, center_w=sw)
-
-    # ── Top stat cards ──────────────────────────────────────────────────────
-    cards = [
-        (str(stats['total']),     "Jami a'zolar",    '👨‍👩‍👧‍👦', BLUE),
-        (str(stats['alive']),     "Tirik",           '💚',    GREEN),
-        (str(stats['deceased']),  "Vafot etgan",     '🕯️',   GRAY),
-        (str(stats['with_photo']),"Rasmi bor",       '📸',    TEAL),
+def rekordlar(st) -> bytes:
+    c = Chizma('Oila rekordlari', 'kubok')
+    yoq = {'son': '—', 'ism': "ma'lumot yo'q"}
+    k, y, u, f = (st[x] or yoq for x in ('eng_katta', 'eng_yosh', 'uzoq_umr', 'kop_farzand'))
+    kartalar = [
+        ('toj', 'Eng keksa', k['son'], 'yosh', k['ism'], SARIQ, None),
+        ('chaqaloq', 'Eng kichik', y['son'], 'yosh', y['ism'], YASHIL, None),
+        ('sham', "Eng uzoq umr", u['son'], 'yil', u['ism'], BINAFSHA, None),
+        ('oila', "Eng ko'p farzand", f['son'], 'ta', f['ism'], TOQSARIQ, None),
+        ('kamera', 'Rasmi bor', _foiz(st['rasmli'], st['jami']), '', f"{st['rasmli']} / {st['jami']} kishi",
+         HAVO, st['rasmli'] / st['jami'] if st['jami'] else 0),
+        ('qumsoat', "O'rtacha yosh", st['ortacha'] if st['ortacha'] is not None else '—', 'yosh',
+         'hayotdagilar', PUSHTI, None),
     ]
-    cw, ch = 180*S, 90*S
-    cx_start = (sw - len(cards)*cw - (len(cards)-1)*14*S) // 2
-    for i, (val, lbl, icon, col) in enumerate(cards):
-        cx = cx_start + i*(cw + 14*S)
-        _card(draw, cx, 68*S, cw, ch, r=14*S, fill=(16,24,58), border=col)
-        # Top stripe
-        draw.rounded_rectangle([cx+2, 68*S+2, cx+cw-2, 68*S+5*S],
-                                radius=12*S, fill=col)
-        # Value
-        vw = _tw(draw, val, fn_num)
-        draw.text((cx+(cw-vw)//2, 72*S+6*S), val, font=fn_num, fill=col)
-        # Label
-        lw = _tw(draw, lbl, fn_s)
-        draw.text((cx+(cw-lw)//2, 72*S+42*S), lbl, font=fn_s, fill=TEXT_S)
-
-    # ── Jins donut ──────────────────────────────────────────────────────────
-    male = stats.get('male', 0)
-    female = stats.get('female', 0)
-    total = male + female or 1
-
-    d_cx, d_cy = 195*S, 330*S
-    d_r_out, d_r_in = 80*S, 50*S
-    _donut(draw, d_cx, d_cy, d_r_out, d_r_in,
-           [(male, BLUE), (female, PINK)], gap_deg=3)
-    # Markazda jami son
-    _donut_label(draw, d_cx, d_cy, f"{male+female}", "Jami", fn_h, fn_s)
-    # Segment ichida sonlar
-    _donut_segment_labels(draw, d_cx, d_cy, d_r_out, d_r_in,
-                          [(male, BLUE), (female, PINK)], fn_s)
-
-    # Legend
-    mp = f"{male/total*100:.0f}%"
-    fp = f"{female/total*100:.0f}%"
-    _legend(draw, d_cx-80*S, d_cy+95*S,
-            [(BLUE, f'👨 Erkak {male} ({mp})'), (PINK, f'👩 Ayol {female} ({fp})')], fn_s)
-    _section_title(draw, d_cx-80*S, d_cy-100*S, "JINS NISBATI", fn_m, BLUE)
-
-    # ── Hayot holati donut ───────────────────────────────────────────────────
-    alive    = stats.get('alive', 0)
-    deceased = stats.get('deceased', 0)
-    h_cx, h_cy = 490*S, 330*S
-    _donut(draw, h_cx, h_cy, d_r_out, d_r_in,
-           [(alive, GREEN), (deceased, GRAY)], gap_deg=3)
-    _donut_label(draw, h_cx, h_cy, f"{alive+deceased}", "Jami", fn_h, fn_s)
-    _donut_segment_labels(draw, h_cx, h_cy, d_r_out, d_r_in,
-                          [(alive, GREEN), (deceased, GRAY)], fn_s)
-
-    at = alive+deceased or 1
-    _legend(draw, h_cx-90*S, h_cy+95*S,
-            [(GREEN, f'🟢 Tirik {alive} ({alive/at*100:.0f}%)'),
-             (GRAY,  f'🔘 Vafot {deceased} ({deceased/at*100:.0f}%)')], fn_s)
-    _section_title(draw, h_cx-90*S, h_cy-100*S, "HAYOT HOLATI", fn_m, GREEN)
-
-    # ── Qo'shimcha ko'rsatkichlar (o'ng) ─────────────────────────────────────
-    ex = [
-        ("O'rtacha yosh",  f"{stats.get('avg_age_alive', 0):.0f} yosh", AMBER),
-        ("Eng katta",      stats.get('oldest_name', '—'),               PURPLE),
-        ("Eng yosh",       stats.get('youngest_name', '—'),             TEAL),
-        ("Ko'p farzandli", stats.get('most_children_name', '—'),        ORANGE),
-    ]
-    card_w   = 200*S
-    ex_x     = sw - card_w - 16*S
-    ex_y     = 175*S
-    pad_l    = 14*S          # chap ichki bo'shliq (chiziqdan keyin)
-    stripe_w = 4*S           # rangli chap chiziq
-    fn_lbl   = _font(10*S)
-    fn_val   = _font(12*S, bold=True)
-    line_h   = _th(draw, "A", fn_val) + 3*S  # bir qator balandligi
-
-    def _wrap(text, font, max_w):
-        """So'z chegarasida qatorga bo'lish."""
-        words = text.split()
-        lines, cur = [], ''
-        for w in words:
-            test = (cur + ' ' + w).strip()
-            if _tw(draw, test, font) <= max_w:
-                cur = test
-            else:
-                if cur:
-                    lines.append(cur)
-                cur = w
-        if cur:
-            lines.append(cur)
-        return lines or [text]
-
-    text_max_w = card_w - pad_l - stripe_w - 12*S
-
-    for label, value, col in ex:
-        val_lines = _wrap(value, fn_val, text_max_w)
-        lbl_h   = _th(draw, label, fn_lbl) + 4*S
-        val_area = len(val_lines) * line_h
-        card_h  = lbl_h + val_area + 20*S   # padding top+bot
-
-        _card(draw, ex_x, ex_y, card_w, card_h, r=10*S, fill=(14,20,50), border=col)
-        # Rangli chap chiziq
-        draw.rounded_rectangle([ex_x+2, ex_y+4, ex_x+2+stripe_w, ex_y+card_h-4],
-                                radius=3, fill=col)
-        tx = ex_x + stripe_w + pad_l
-        # Label
-        draw.text((tx, ex_y + 10*S), label, font=fn_lbl, fill=TEXT_S)
-        # Value qatorlari
-        vy = ex_y + lbl_h + 10*S
-        for line in val_lines:
-            draw.text((tx, vy), line, font=fn_val, fill=TEXT_H)
-            vy += line_h
-
-        ex_y += card_h + 8*S
-
-    rgb = canvas.convert('RGB')
-    out = rgb.resize((W, H), Image.LANCZOS)
-    buf = io.BytesIO()
-    out.save(buf, 'PNG', optimize=True)
-    buf.seek(0)
-    return buf.read()
+    w, h = 490, 384
+    for i, (ik, nom, son, birlik, izoh, rang, ulush) in enumerate(kartalar):
+        x, y0 = 40 + (i % 2) * 510, 140 + (i // 2) * 402
+        mx = x + w / 2
+        c.quti(x, y0 + 40, w, h - 40, 44, _aralash(FON_P, rang, .16), _aralash(FON_P, rang, .7), 4)
+        # Medal: tishli doira, kartaning chap yuqori burchagida
+        ox, oy, r = x + 98, y0 + 108, 82
+        if ulush is None:
+            for t in range(16):
+                b = t * math.pi / 8
+                c.doira(ox + r * math.cos(b), oy + r * math.sin(b), 15, rang)
+            c.doira(ox, oy, r, rang)
+        else:
+            c.doira(ox, oy, r + 12, (52, 64, 112))
+            c.d.pieslice(c._q(ox - r - 12, oy - r - 12, ox + r + 12, oy + r + 12), -90, -90 + 360 * ulush, rang)
+        c.doira(ox, oy, r - 10, (20, 28, 66))
+        c.ikonka(ik, ox, oy, 104)
+        # Raqam va birligi medal yonida
+        s = str(son)
+        px = 98 if len(s) < 3 else 76
+        c.matn(s, x + 206, y0 + 158, px, rang, 'ls')
+        if birlik and s != '—':
+            c.matn(birlik, x + 216 + c.eni(s, px), y0 + 158, 42, OQ, 'ls', max_eni=w - 236 - c.eni(s, px))
+        c.matn(nom, mx, y0 + 242, 46, OQ, max_eni=w - 40)
+        qat = _qatorlar(c, izoh, 40, w - 40)
+        for j, q in enumerate(qat):
+            c.matn(q, mx, y0 + (308 if len(qat) == 1 else 298 + j * 48), 40, XIRA, max_eni=w - 40)
+    return c.tayyor()
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-#  RASM 2: Oylar bo'yicha tug'ilganlar
-# ─────────────────────────────────────────────────────────────────────────────
-def render_monthly(monthly: list[int]) -> bytes:
-    """monthly = [jan_count, feb_count, ..., dec_count]  (12 ta)"""
-    S = 2
-    W, H = 900, 460
-    sw, sh = W*S, H*S
-    canvas = _bg(sw, sh)
-    draw   = ImageDraw.Draw(canvas)
-
-    fn_title = _font(20*S, bold=True)
-    fn_m     = _font(12*S)
-    fn_s     = _font(10*S)
-    fn_val   = _font(12*S, bold=True)
-
-    _text(draw, "📅  OYLAR BO'YICHA TUG'ILGANLAR", 0, 26*S, fn_title, center_w=sw)
-
-    # Vertical bars
-    bar_x = 70*S
-    bar_y = 70*S
-    bar_w = sw - 140*S
-    bar_h = sh - 160*S
-
-    max_val = max(monthly) if monthly else 1
-
-    # Month colors — gradient
-    month_colors = [BLUE, TEAL, GREEN, AMBER, ORANGE, PINK,
-                    PURPLE, RED, CYAN, BLUE, TEAL, GREEN]
-
-    _vbars(draw, bar_x, bar_y, bar_w, bar_h,
-           monthly, MONTHS_UZ, month_colors,
-           max_val=max_val, bar_gap=6*S,
-           fn_label=fn_s, fn_val=fn_val)
-
-    # Grid lines
-    for i in range(1, 4):
-        gy = bar_y + bar_h - int(bar_h * i / 4)
-        gv = int(max_val * i / 4)
-        draw.line([(bar_x, gy), (bar_x+bar_w, gy)],
-                  fill=(40, 55, 100, 120), width=1)
-        draw.text((bar_x-28*S, gy-8*S), str(gv), font=fn_s, fill=TEXT_DIM)
-
-    # Peak annotatsiya
-    peak_m = monthly.index(max(monthly))
-    _text(draw, f"📈 Eng ko'p: {MONTHS_UZ[peak_m]} ({max(monthly)} kishi)",
-          0, sh-30*S, fn_m, color=AMBER, center_w=sw)
-
-    rgb = canvas.convert('RGB')
-    out = rgb.resize((W, H), Image.LANCZOS)
-    buf = io.BytesIO()
-    out.save(buf, 'PNG', optimize=True)
-    buf.seek(0)
-    return buf.read()
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-#  RASM 3: Avlodlar + yosh guruhlari
-# ─────────────────────────────────────────────────────────────────────────────
-def render_generations(gen_data: list[tuple[str, int]],
-                       age_groups: list[tuple[str, int]]) -> bytes:
-    """
-    gen_data   = [('I avlod', 2), ('II avlod', 5), ...]
-    age_groups = [('0–18', 4), ('19–35', 6), ('36–60', 5), ('60+', 2)]
-    """
-    S = 2
-    W, H = 900, 500
-    sw, sh = W*S, H*S
-    canvas = _bg(sw, sh)
-    draw   = ImageDraw.Draw(canvas)
-
-    fn_title = _font(20*S, bold=True)
-    fn_h     = _font(14*S, bold=True)
-    fn_m     = _font(12*S)
-    fn_s     = _font(10*S)
-    fn_val   = _font(13*S, bold=True)
-    fn_lbl   = _font(11*S)
-
-    _text(draw, "🌳  AVLODLAR & YOSH GURUHLARI", 0, 26*S, fn_title, center_w=sw)
-
-    # ── Avlodlar (horizontal bars, chap) ─────────────────────────────────────
-    _section_title(draw, 40*S, 70*S, "AVLODLAR BO'YICHA", fn_m, PURPLE)
-
-    gen_colors = [BLUE, TEAL, GREEN, AMBER, ORANGE, PINK, PURPLE]
-    g_vals  = [v for _, v in gen_data]
-    g_lbls  = [l for l, _ in gen_data]
-    g_cols  = [gen_colors[i % len(gen_colors)] for i in range(len(gen_data))]
-    g_max   = max(g_vals) if g_vals else 1
-
-    bar_x = 140*S
-    bar_y = 95*S
-    bar_w = 280*S
-    bar_h = min(300*S, len(gen_data)*55*S)
-
-    _bars(draw, bar_x, bar_y, bar_w, bar_h,
-          g_vals, g_lbls, g_cols, max_val=g_max,
-          bar_gap=8*S, fn_label=fn_lbl, fn_val=fn_val)
-
-    # ── Yosh guruhlari (donut, o'rta) ────────────────────────────────────────
-    _section_title(draw, 480*S, 70*S, "YOSH GURUHLARI", fn_m, AMBER)
-
-    age_colors = [TEAL, BLUE, AMBER, RED]
-    a_vals = [v for _, v in age_groups]
-    a_lbls = [l for l, _ in age_groups]
-    a_cols = age_colors[:len(age_groups)]
-    a_total = sum(a_vals) or 1
-
-    d_cx, d_cy = 620*S, 290*S
-    d_r = 90*S
-    d_r_in = int(d_r * 0.55)
-    _donut(draw, d_cx, d_cy, d_r, d_r_in,
-           list(zip(a_vals, a_cols)), gap_deg=3)
-    _donut_label(draw, d_cx, d_cy, str(sum(a_vals)), "kishi", fn_h, fn_s)
-    _donut_segment_labels(draw, d_cx, d_cy, d_r, d_r_in,
-                          list(zip(a_vals, a_cols)), fn_s, gap_deg=3)
-
-    # Legend
-    leg_y = d_cy + d_r + 20*S
-    for i, (lbl, val) in enumerate(age_groups):
-        pct = val/a_total*100
-        col = a_cols[i]
-        row_x = d_cx - 80*S + (i%2)*90*S
-        row_y = leg_y + (i//2)*22*S
-        draw.rounded_rectangle([row_x, row_y+2, row_x+10, row_y+12],
-                                radius=3, fill=col)
-        draw.text((row_x+14, row_y), f"{lbl}: {val} ({pct:.0f}%)",
-                  font=fn_s, fill=TEXT_S)
-
-    rgb = canvas.convert('RGB')
-    out = rgb.resize((W, H), Image.LANCZOS)
-    buf = io.BytesIO()
-    out.save(buf, 'PNG', optimize=True)
-    buf.seek(0)
-    return buf.read()
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-#  RASM 4: Rekordlar & qiziqarli faktlar
-# ─────────────────────────────────────────────────────────────────────────────
-def render_records(records: list[dict]) -> bytes:
-    """
-    records = [
-      {'icon':'🎂', 'title':'Eng katta', 'name':'...', 'value':'95 yosh', 'color': AMBER},
-      ...
-    ]
-    """
-    S = 2
-    W, H = 900, 500
-    sw, sh = W*S, H*S
-    canvas = _bg(sw, sh)
-    draw   = ImageDraw.Draw(canvas)
-
-    fn_title = _font(20*S, bold=True)
-    fn_h     = _font(15*S, bold=True)
-    fn_m     = _font(12*S)
-    fn_s     = _font(10*S)
-    fn_icon  = _font(22*S)
-
-    _text(draw, "🏆  REKORDLAR & QIZIQARLI FAKTLAR", 0, 26*S, fn_title, center_w=sw)
-
-    # 2 qator, 3 ustun = 6 karta
-    cols, rows = 3, 2
-    cw = int((sw - 80*S - (cols-1)*16*S) / cols)
-    ch = int((sh - 100*S - (rows-1)*16*S) / rows)
-
-    for i, rec in enumerate(records[:cols*rows]):
-        col_i = i % cols
-        row_i = i // cols
-        cx = 40*S + col_i*(cw + 16*S)
-        cy = 80*S + row_i*(ch + 16*S)
-        color = rec.get('color', BLUE)
-
-        # Card
-        _card(draw, cx, cy, cw, ch, r=14*S, fill=(14,20,50), border=color)
-        # Top stripe
-        draw.rounded_rectangle([cx+2, cy+2, cx+cw-2, cy+5*S],
-                                radius=12*S, fill=color)
-
-        # Icon
-        draw.text((cx+14*S, cy+14*S), rec.get('icon','⭐'), font=fn_icon, fill=color)
-
-        # Title
-        draw.text((cx+52*S, cy+16*S), rec.get('title',''), font=fn_m, fill=TEXT_S)
-
-        # Value (big)
-        val = rec.get('value', '')
-        vw = _tw(draw, val, fn_h)
-        draw.text((cx + (cw-vw)//2, cy + ch//2 - 10*S), val,
-                  font=fn_h, fill=color)
-
-        # Name (small, bottom)
-        name = rec.get('name', '')
-        if name:
-            # Truncate if too long
-            while _tw(draw, name, fn_s) > cw - 20*S and len(name) > 3:
-                name = name[:-4] + '...'
-            nw = _tw(draw, name, fn_s)
-            draw.text((cx + (cw-nw)//2, cy + ch - 26*S), name,
-                      font=fn_s, fill=TEXT_S)
-
-    rgb = canvas.convert('RGB')
-    out = rgb.resize((W, H), Image.LANCZOS)
-    buf = io.BytesIO()
-    out.save(buf, 'PNG', optimize=True)
-    buf.seek(0)
-    return buf.read()
+CHIZMALAR = {'umumiy': umumiy, 'oylar': oylar, 'avlodlar': avlodlar, 'rekordlar': rekordlar}

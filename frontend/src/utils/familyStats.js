@@ -113,12 +113,25 @@ export function computeGenerations(persons) {
     })
   })
 
+  // a — b ning ajdodimi (halqa bo'lsa ham to'xtaydi)
+  const ancestorOf = (a, b) => {
+    const seen = new Set(), stack = [b]
+    while (stack.length) {
+      const p = pm[stack.pop()]
+      if (!p || seen.has(p.id)) continue
+      seen.add(p.id)
+      if (p.father_id === a || p.mother_id === a) return true
+      stack.push(p.father_id, p.mother_id)
+    }
+    return false
+  }
+
   // Shaxs → turmush o'rtoqlari xaritasi (families orqali)
   const spousesOf = {}
   persons.forEach(p => {
     ;(p.families || []).forEach(f => {
       if (!spousesOf[p.id]) spousesOf[p.id] = []
-      spousesOf[p.id].push(f.partner_id)
+      if (!ancestorOf(f.partner_id, p.id) && !ancestorOf(p.id, f.partner_id)) spousesOf[p.id].push(f.partner_id)
     })
   })
 
@@ -129,6 +142,11 @@ export function computeGenerations(persons) {
 
   while (queue.length) {
     const { id, gen } = queue.shift()
+
+    // Xato yozuv (masalan, odam o'z avlodiga turmush o'rtog'i qilib kiritilgan)
+    // halqa hosil qiladi: avlod raqami cheksiz o'sib, sahifa qotib qolardi.
+    // Eng uzun zanjir ham shaxslar sonidan uzun bo'la olmaydi.
+    if (gen > persons.length) continue
 
     // Faqat yangi gen KATTAROQ bo'lsa yangilash (eski kichik gen o'chiriladi)
     if (genMap[id] != null && genMap[id] >= gen) continue

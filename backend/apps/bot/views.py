@@ -232,8 +232,6 @@ def _register_handlers(app):
         get_add_person_conversation, addp_approve_callback, addp_reject_callback,
     )
     from apps.bot.handlers.menu import (
-        handle_stats, handle_dashboard, handle_persons, handle_my_profile,
-        handle_users, handle_web, handle_reminders, handle_tree,
         persons_page_callback, person_detail_callback,
         persons_filter_open_callback, persons_filter_callback, _persons_list_msg as persons_filter_list,
         edit_select_callback, edit_field_callback, edit_val_callback, edit_field_text_handler, edit_cancel_callback,
@@ -246,7 +244,6 @@ def _register_handlers(app):
     )
 
     from apps.bot.handlers.admin_tools import (
-        handle_backup, handle_roles,
         backup_make_callback, backup_restore_callback, backup_mode_callback,
         backup_document_handler, cancel_restore,
         role_open_callback, role_set_callback, role_back_callback,
@@ -293,6 +290,13 @@ def _register_handlers(app):
     app.add_handler(CallbackQueryHandler(role_back_callback,      pattern=r'^urole_back$'))
     app.add_handler(CallbackQueryHandler(role_open_callback,      pattern=r'^urole_\d+$'))
     app.add_handler(CallbackQueryHandler(role_set_callback,       pattern=r'^usetrole_\d+_'))
+
+    # Statistika bo'limlari va PDF hujjatlar
+    from apps.bot.handlers.hujjat import pdf_callback
+    from apps.bot.handlers.statistika import stat_callback
+    app.add_handler(CallbackQueryHandler(stat_callback, pattern=r'^st_'))
+    app.add_handler(CallbackQueryHandler(pdf_callback,  pattern=r'^pdf_(kitob|a4|a3)$'))
+
     app.add_handler(MessageHandler(filters.Document.ALL, backup_document_handler))
     app.add_handler(MessageHandler(filters.PHOTO, _dispatch_photo))
     app.add_handler(MessageHandler(
@@ -354,8 +358,6 @@ async def _dispatch_photo(update, context):
 
 async def _dispatch_text(update, context):
     from apps.bot.handlers.menu import (
-        handle_stats, handle_dashboard, handle_persons, handle_my_profile,
-        handle_users, handle_web, handle_reminders, handle_tree,
         _persons_list_msg as persons_filter_list,
         edit_field_text_handler, user_send_msg_text_handler,
     )
@@ -388,19 +390,8 @@ async def _dispatch_text(update, context):
         if text:
             context.user_data.setdefault('persons_filter', {})['search'] = text
         await persons_filter_list(update, context); return
-    from apps.bot.handlers.admin_tools import handle_roles, handle_backup
-    handlers = {
-        '👥 Shaxslar': handle_persons, '📈 Statistika': handle_stats,
-        '📊 Dashboard': handle_dashboard, '👤 Foydalanuvchilar': handle_users,
-        '🔔 Eslatmalar': handle_reminders, '🌳 Shajara daraxti': handle_tree,
-        "🌐 Veb saytga o'tish": handle_web,
-        '👤 Mening profilim': handle_my_profile,
-        '🎭 Rollar':              handle_roles,
-        '🛡️ Zahira nusxa':        handle_backup,
-    }
-    fn = handlers.get(text)
-    if fn:
-        await fn(update, context)
+    from apps.bot.handlers.tugmalar import tugma_bosildi
+    await tugma_bosildi(update, context, text)
 
 
 def _boshqaruv_ruxsati(request) -> bool:

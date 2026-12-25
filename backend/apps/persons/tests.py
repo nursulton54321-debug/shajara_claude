@@ -201,6 +201,16 @@ class RelationGenderRulesTests(TestCase):
         fam.refresh_from_db()
         self.assertEqual((fam.husband_id, fam.wife_id), (b.id, a.id))
 
+    def test_ajdod_avlod_nikohi_rad_etiladi(self):
+        from apps.persons.models import Person
+        from apps.persons.serializers import FamilySerializer
+        ota = Person.objects.create(first_name='Bobo', last_name='N', gender='male')
+        ogil = Person.objects.create(first_name='Ogil', last_name='N', gender='male', father=ota)
+        nevara = Person.objects.create(first_name='Nevara', last_name='N', gender='female', father=ogil)
+        kelin = Person.objects.create(first_name='Kelin', last_name='N', gender='female')
+        self.assertFalse(FamilySerializer(data={'husband': ota.id, 'wife': nevara.id}).is_valid())
+        self.assertTrue(FamilySerializer(data={'husband': ota.id, 'wife': kelin.id}).is_valid())
+
     def test_family_requires_male_husband_female_wife(self):
         from apps.persons.serializers import FamilySerializer
         bad = FamilySerializer(data={'husband': self.mom.id, 'wife': self.dad.id})

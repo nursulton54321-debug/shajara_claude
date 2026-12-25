@@ -148,3 +148,68 @@ describe('joylashuv', () => {
     expect(a3.namePt).toBeGreaterThan(a4.namePt)
   })
 })
+
+// ── Oila o'zgarganda bog'lanish buzilmasin ───────────────────────
+// Chiziq bo'laklari va qutilarni drawTree chizganidek yig'ib beradi
+function chizilgani(P) {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' })
+  const plan = planSheet(doc, P, [{ w: 277, h: 170 }])
+  const chiziq = []
+  const quti = []
+  const line = doc.line.bind(doc)
+  const rect = doc.roundedRect.bind(doc)
+  doc.line = (x1, y1, x2, y2, ...q) => {
+    chiziq.push({ x1, y1, x2, y2, w: doc.getLineWidth() })
+    return line(x1, y1, x2, y2, ...q)
+  }
+  doc.roundedRect = (x, y, w, h, ...q) => {
+    quti.push({ x, y, w, h })
+    return rect(x, y, w, h, ...q)
+  }
+  drawTree(doc, plan, 0, 0)
+  return { chiziq, quti }
+}
+
+describe('nikohlar', () => {
+  // Aynan shu joylashuvlarda chiziq ilgari kelinning qutisi ortidan o'tardi
+  it.each([[5, 14, 2], [7, 14, 3], [9, 4, 6], [11, 8, 8]])(
+    '%i ajdod, %i farzand: %i-ajdodga juft qo\'shilsa, chiziq qutini kesmaydi', (n, bolalar, i) => {
+      const k = (id, gender, o = {}) =>
+        ({ id, first_name: 'Ali', last_name: 'Karimov', gender, families: [], ...o })
+      const P = Array.from({ length: n }, (_, j) => k(j + 1, 'male', { father_id: j || null }))
+      for (let j = 0; j < bolalar; j++) {
+        P.push(k(50 + j, 'male', { father_id: n, birth_date: '1950-05-05' }))
+        P.push(k(80 + j, 'male', { father_id: 50 + j }))
+      }
+      P[i].families = [{ id: 1, partner_id: 100 }]
+      P.push(k(100, 'female', { families: [{ id: 1, partner_id: P[i].id }],
+        birth_date: '1950-05-05', death_date: '1990-01-01', deceased: true }))
+      const { chiziq, quti } = chizilgani(P)
+      const e = 0.05
+      const kesadi = chiziq.filter(c => c.w > 0.3 && Math.hypot(c.x2 - c.x1, c.y2 - c.y1) > 5 &&
+        quti.some(b => b.h > 2 &&
+          Math.max(c.x1, c.x2) > b.x + e && Math.min(c.x1, c.x2) < b.x + b.w - e &&
+          Math.max(c.y1, c.y2) > b.y + e && Math.min(c.y1, c.y2) < b.y + b.h - e))
+      expect(chiziq.length).toBeGreaterThan(0)
+      expect(kesadi).toEqual([])
+    })
+
+  it('qayta turmush: ikkala eridan farzandlar ham ona bilan ko\'rinadi, hech kim ikki marta sanalmaydi', () => {
+    const k = (id, gender, o = {}) => ({ id, first_name: 'Ali', last_name: 'Karimov', gender, families: [], ...o })
+    const P = [
+      k(1, 'male', { families: [{ id: 1, partner_id: 2 }] }),
+      k(2, 'female', { families: [{ id: 1, partner_id: 1 }, { id: 2, partner_id: 3 }] }),
+      k(3, 'male', { families: [{ id: 2, partner_id: 2 }] }),
+      k(4, 'male', { father_id: 1, mother_id: 2 }),
+      k(5, 'male', { father_id: 3, mother_id: 2 }),
+    ]
+    const units = buildUnits(P)
+    const hamma = []
+    const yur = u => { hamma.push(u); u.children.forEach(yur) }
+    units.forEach(yur)
+    for (const [otasi, bola] of [[1, 4], [3, 5]]) {
+      const u = hamma.find(x => x.children.some(c => c.people.some(p => p.id === bola)))
+      expect(u.people.map(p => p.id)).toEqual(expect.arrayContaining([otasi, 2]))
+    }
+  })
+})

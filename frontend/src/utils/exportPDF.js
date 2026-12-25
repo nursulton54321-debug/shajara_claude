@@ -1648,11 +1648,13 @@ function closingPage(doc, { title, today }) {
  * @param title     oila nomi (muqovaga chiqadi)
  * @param events    { [personId]: [{type, type_display, date, note}] } — ixtiyoriy
  * @param report    statistika bo'limi uchun raqamlar (ixtiyoriy)
+ * @param photos    Map(id → { dataUrl, w, h }) — berilsa tarmoqdan yuklanmaydi (bot)
  * @param onProgress(bosqich, qilingan, jami)
+ * @returns { doc, fileName }
  */
-export async function exportFamilyPDF({
+export async function buildFamilyPDF({
   persons = [], genStats = [], stats = {}, title, events = {},
-  report = {}, onProgress,
+  report = {}, photos: ready, onProgress,
 } = {}) {
   const bookTitle = title || 'Oila shajarasi'
   const today = shortDate(new Date().toISOString().slice(0, 10))
@@ -1660,7 +1662,7 @@ export async function exportFamilyPDF({
 
   // Rasmlarni oldindan yuklaymiz
   onProgress?.('photos', 0, persons.filter(p => p.photo_url).length)
-  const photos = await loadAllPhotos(persons, (d, total) =>
+  const photos = ready || await loadAllPhotos(persons, (d, total) =>
     onProgress?.('photos', d, total))
 
   // Tezkor qidiruv jadvallari
@@ -1797,5 +1799,11 @@ export async function exportFamilyPDF({
   tocRows.filter(r => r.kind !== 'person').forEach(r =>
     doc.outline.add(null, uz(r.title), { pageNumber: r.page }))
 
-  doc.save(`${safeName(bookTitle) || 'shajara'}-kitobi-${new Date().toISOString().slice(0, 10)}.pdf`)
+  return { doc, fileName: `${safeName(bookTitle) || 'shajara'}-kitobi-${new Date().toISOString().slice(0, 10)}.pdf` }
+}
+
+/** Kitobni tuzadi va yuklab beradi. */
+export async function exportFamilyPDF(opts) {
+  const { doc, fileName } = await buildFamilyPDF(opts)
+  doc.save(fileName)
 }

@@ -1,36 +1,35 @@
 from telegram import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
 
-WEB_URL = "https://shajara.uz"  # settings dan olinadi keyin
+
+def _menyu(qatorlar):
+    """Uchtadan ixcham qatorlar: hamma bo'lim bitta oynada ko'rinadi."""
+    return ReplyKeyboardMarkup(
+        [[KeyboardButton(nom) for nom in qator] for qator in qatorlar],
+        resize_keyboard=True,
+        one_time_keyboard=False,
+        is_persistent=True,
+    )
 
 
 def main_menu_keyboard():
     """Oddiy foydalanuvchi menyusi."""
-    return ReplyKeyboardMarkup(
-        [
-            [KeyboardButton("👥 Shaxslar"),    KeyboardButton("🌳 Shajara daraxti")],
-            [KeyboardButton("➕ Shaxs qo'shish"), KeyboardButton("📈 Statistika")],
-            [KeyboardButton("🔔 Eslatmalar"),   KeyboardButton("👤 Mening profilim")],
-            [KeyboardButton("🌐 Veb saytga o'tish")],
-        ],
-        resize_keyboard=True,
-        one_time_keyboard=False,
-    )
+    return _menyu([
+        ["👥 Shaxslar",   "🌳 Daraxt",    "➕ Shaxs"],
+        ["📈 Statistika", "🔔 Eslatma",   "👤 Profilim"],
+        ["📖 Kitob",      "📄 A4 varaq",  "🗺️ A3 varaq"],
+        ["🌐 Saytni ochish"],
+    ])
 
 
 def admin_menu_keyboard():
-    """Admin menyusi — qo'shimcha imkoniyatlar."""
-    return ReplyKeyboardMarkup(
-        [
-            [KeyboardButton("👥 Shaxslar"),      KeyboardButton("🌳 Shajara daraxti")],
-            [KeyboardButton("➕ Shaxs qo'shish"), KeyboardButton("📊 Dashboard")],
-            [KeyboardButton("📈 Statistika"),     KeyboardButton("🔔 Eslatmalar")],
-            [KeyboardButton("👤 Foydalanuvchilar"), KeyboardButton("🎭 Rollar")],
-            [KeyboardButton("🛡️ Zahira nusxa")],
-            [KeyboardButton("🌐 Veb saytga o'tish")],
-        ],
-        resize_keyboard=True,
-        one_time_keyboard=False,
-    )
+    """Admin menyusi: ustida umumiy bo'limlar, ostida boshqaruv."""
+    return _menyu([
+        ["👥 Shaxslar",   "🌳 Daraxt",    "➕ Shaxs"],
+        ["📈 Statistika", "🔔 Eslatma",   "👤 Profilim"],
+        ["📖 Kitob",      "📄 A4 varaq",  "🗺️ A3 varaq"],
+        ["📊 Dashboard",  "🔑 A'zolar",   "🎭 Rollar"],
+        ["🛡️ Zahira",     "🌐 Saytni ochish"],
+    ])
 
 
 def persons_list_keyboard(persons, page=0, page_size=8):

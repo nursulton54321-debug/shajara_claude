@@ -1095,7 +1095,7 @@ def get_add_person_conversation():
     txt = filters.TEXT & ~filters.COMMAND
     return ConversationHandler(
         entry_points=[
-            MessageHandler(filters.Regex(r"^➕ Shaxs qo'shish$"), add_person_start),
+            MessageHandler(filters.Regex(r"^➕ Shaxs( qo'shish)?$"), add_person_start),
         ],
         states={
             S_RESUME:       [CallbackQueryHandler(resume_choice_callback, pattern=r'^draft_(resume|new)$')],

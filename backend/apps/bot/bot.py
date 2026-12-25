@@ -22,8 +22,6 @@ from apps.bot.handlers.add_person import (
     addp_reject_callback,
 )
 from apps.bot.handlers.menu import (
-    handle_stats, handle_dashboard, handle_persons, handle_my_profile,
-    handle_users, handle_web, handle_reminders, handle_tree,
     persons_page_callback, person_detail_callback,
     persons_filter_open_callback, persons_filter_callback, _persons_list_msg as persons_filter_list,
     edit_select_callback, edit_field_callback, edit_field_text_handler, edit_cancel_callback,
@@ -35,8 +33,9 @@ from apps.bot.handlers.menu import (
     edit_photo_handler, edit_photo_delete_callback,
     reminders_filter_callback, reminders_person_callback,
 )
+from apps.bot.handlers.hujjat import pdf_callback
+from apps.bot.handlers.statistika import stat_callback
 from apps.bot.handlers.admin_tools import (
-    handle_backup, handle_roles,
     backup_make_callback, backup_restore_callback, backup_mode_callback,
     backup_document_handler, cancel_restore,
     role_open_callback, role_set_callback, role_back_callback,
@@ -139,6 +138,11 @@ def build_app():
     app.add_handler(CallbackQueryHandler(role_back_callback,      pattern=r'^urole_back$'))
     app.add_handler(CallbackQueryHandler(role_open_callback,      pattern=r'^urole_\d+$'))
     app.add_handler(CallbackQueryHandler(role_set_callback,       pattern=r'^usetrole_\d+_'))
+
+    # Statistika bo'limlari va PDF hujjatlar
+    app.add_handler(CallbackQueryHandler(stat_callback, pattern=r'^st_'))
+    app.add_handler(CallbackQueryHandler(pdf_callback,  pattern=r'^pdf_(kitob|a4|a3)$'))
+
     app.add_handler(MessageHandler(filters.Document.ALL, backup_document_handler))
 
     # Rasm yuborish — tahrirlash oqimida
@@ -200,22 +204,8 @@ async def _dispatch_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await persons_filter_list(update, context)
         return
 
-    # Menyu tugmalari
-    handlers = {
-        '👥 Shaxslar':            handle_persons,
-        '📈 Statistika':          handle_stats,
-        '📊 Dashboard':           handle_dashboard,
-        '👤 Foydalanuvchilar':    handle_users,
-        '🔔 Eslatmalar':          handle_reminders,
-        '🌳 Shajara daraxti':     handle_tree,
-        "🌐 Veb saytga o'tish":   handle_web,
-        '👤 Mening profilim':     handle_my_profile,
-        '🎭 Rollar':              handle_roles,
-        '🛡️ Zahira nusxa':        handle_backup,
-    }
-    fn = handlers.get(text)
-    if fn:
-        await fn(update, context)
+    from apps.bot.handlers.tugmalar import tugma_bosildi
+    await tugma_bosildi(update, context, text)
 
 
 def run_polling():
