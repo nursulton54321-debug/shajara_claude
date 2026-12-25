@@ -37,7 +37,7 @@ class Command(BaseCommand):
 
         # Yaqin tug'ilgan kunlar
         upcoming = []
-        for p in Person.objects.filter(birth_date__isnull=False, death_date__isnull=True):
+        for p in Person.objects.filter(birth_date__isnull=False, death_date__isnull=True, deceased=False):
             try:
                 bd = p.birth_date.replace(year=today.year)
             except ValueError:

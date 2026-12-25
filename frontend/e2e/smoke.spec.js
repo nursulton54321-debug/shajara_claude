@@ -97,7 +97,11 @@ test('Login sahifasi kirishsiz ham ochiladi', async ({ page }) => {
 // `vite build` dan muammosiz o'tgan edi: kitob faqat tugma
 // bosilganda tuziladi, shuning uchun sahifani ochishning o'zi
 // yetmaydi. Shu sababli tugma haqiqatan bosiladi.
-test('Shajara kitobi PDF tuziladi', async ({ page }) => {
+for (const [nomi, tugma] of [
+  ['Shajara kitobi PDF tuziladi', 'Shajara kitobi'],
+  ['Bir varaqli shajara A4 da tuziladi', 'Bir varaqda (A4)'],
+  ['Bir varaqli shajara A3 da tuziladi', 'Bir varaqda (A3)'],
+]) test(nomi, async ({ page }) => {
   const sessiya = await kirish()
   await page.addInitScript(([s]) => {
     localStorage.setItem('refresh', s.refresh)
@@ -117,7 +121,7 @@ test('Shajara kitobi PDF tuziladi', async ({ page }) => {
   await page.goto('/statistics', { waitUntil: 'domcontentloaded' })
 
   const yuklash = page.waitForEvent('download', { timeout: 90_000 })
-  await page.getByText('Shajara kitobi', { exact: false }).first().click()
+  await page.getByRole('button', { name: tugma }).click()
 
   const fayl = await yuklash
   expect(fayl.suggestedFilename()).toMatch(/\.pdf$/i)

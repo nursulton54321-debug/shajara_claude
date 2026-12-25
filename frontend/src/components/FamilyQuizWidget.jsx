@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useThemeStore from '../store/themeStore'
-import { calcAge } from '../utils/familyStats'
+import { calcAge, isDead } from '../utils/familyStats'
 
 // Oila a'zolari haqida interaktiv faktlar va savollar (Dashboard uchun)
 // Yosh hisobi bitta joyda — utils/familyStats.js (kalendar bo'yicha)
@@ -116,11 +116,12 @@ export default function FamilyQuizWidget({ stats, persons }) {
 
     const byBirth = all.filter(p=>p.birth_date).sort((a,b)=>new Date(a.birth_date)-new Date(b.birth_date))
     const oldest  = byBirth[0]
-    const youngest= all.filter(p=>p.birth_date&&!p.death_date).sort((a,b)=>new Date(b.birth_date)-new Date(a.birth_date))[0]
+    const youngest= all.filter(p=>p.birth_date&&!isDead(p)).sort((a,b)=>new Date(b.birth_date)-new Date(a.birth_date))[0]
     const topParent = all.map(p=>({...p,kc:(childrenOf[p.id]||[]).length})).sort((a,b)=>b.kc-a.kc)[0]
 
     if (oldest) {
-      const age = ageFrom(oldest.birth_date, oldest.death_date)
+      // Vafot etgan, sanasi noma'lum bo'lsa yoshi aytilmaydi
+      const age = isDead(oldest) && !oldest.death_date ? null : ageFrom(oldest.birth_date, oldest.death_date)
       res.push({ type:'fact', icon:'🧓', title:"Eng katta a'zo", accent:'#f59e0b',
         text:`${name(oldest)} — oilangizning eng katta a'zosi${age!=null?(oldest.death_date?`, ${age} yil yashagan`:`, ${age} yoshda`):''}!`,
         personId:oldest.id })

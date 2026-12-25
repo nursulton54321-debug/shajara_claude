@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom'
 import { shaxslarniOl } from '../api/personsCache'
 import useThemeStore from '../store/themeStore'
 import PhotoOrIcon from './PhotoOrIcon'
-import { ageLabel } from '../utils/familyStats'
+import { ageLabel, isDead } from '../utils/familyStats'
 import { useModalA11y } from '../hooks/useModalA11y'
 
 // ── Highlight matching text ─────────────────────────────────────
@@ -247,7 +247,7 @@ export default function GlobalSearch() {
                             📍 <Highlight text={p.birth_place} query={query} />
                           </span>
                         )}
-                        {p.death_date && <span style={{ marginLeft: 6, color: '#9ca3af' }}>🌿</span>}
+                        {isDead(p) && <span title="Vafot etgan" style={{ marginLeft: 6, color: '#9ca3af' }}>🌿</span>}
                       </div>
                     </div>
 

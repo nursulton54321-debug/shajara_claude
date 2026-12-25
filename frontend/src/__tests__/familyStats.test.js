@@ -49,11 +49,9 @@ describe('ageLabel', () => {
       .toBe('70 yil yashagan')
   })
 
-  it('sanasi yo\'q, lekin bayrog\'i bor bo\'lsa ham tirikdek yozilmaydi', () => {
-    // death_date yo'q, shuning uchun yosh bugungi kungacha hisoblanadi —
-    // lekin jumla baribir "yashagan" bo'lishi kerak
-    expect(ageLabel({ birth_date: '1930-01-01', deceased: true }))
-      .toMatch(/yil yashagan$/)
+  it('vafot sanasi noma\'lum bo\'lsa yosh to\'qib chiqarilmaydi', () => {
+    // Bugungi kungacha hisoblansa, umri aslidan uzun ko'rinib qolardi
+    expect(ageLabel({ birth_date: '1930-01-01', deceased: true })).toBeNull()
   })
 
   it('tirik odam uchun hozirgi zamon', () => {

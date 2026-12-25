@@ -1861,3 +1861,55 @@ class ImageKitYuklashTests(TestCase):
         url = async_to_sync(upload_tg_photo_to_imagekit)(bot, 'fayl', self.person.pk)
         Person.objects.filter(pk=self.person.pk).update(photo_url=url)
         self._tekshir()
+
+
+class VafotSanasizTests(TestCase):
+    """
+    Vafot etgani belgilangan, lekin sanasi noma'lum shaxs.
+
+    Faqat death_date ga qaraydigan joylar uni tirik deb hisoblardi:
+    ro'yxatda belgisi chiqmas, tug'ilgan kuniga tabrik yuborilardi.
+    """
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from django.utils import timezone
+        from rest_framework.test import APIClient
+        from apps.persons.models import Person
+        bugun = timezone.localdate()
+        tugilgan = datetime.date(1960, bugun.month, min(bugun.day, 28))
+        self.ota = Person.objects.create(
+            last_name='Sinov', first_name='Marhum', gender='male', child_number=1,
+            birth_date=tugilgan, deceased=True)
+        self.bola = Person.objects.create(
+            last_name='Sinov', first_name='Farzand', gender='male', child_number=1,
+            father=self.ota, deceased=True)
+        user = get_user_model().objects.create_user('sinovchi', password='sinov-parol-1')
+        self.client = APIClient()
+        self.client.force_authenticate(user)
+
+    def test_yosh_toqib_chiqarilmaydi(self):
+        self.assertIsNone(self.ota.age)
+
+    def test_royxatda_belgi_va_ism_alohida_keladi(self):
+        r = self.client.get('/api/persons/', {'page_size': 100}).json()
+        qator = {p['id']: p for p in (r if isinstance(r, list) else r['results'])}[self.ota.id]
+        self.assertTrue(qator['deceased'])
+        self.assertEqual((qator['last_name'], qator['first_name']), ('Sinov', 'Marhum'))
+
+    def test_profildagi_farzandda_belgi_bor(self):
+        r = self.client.get(f'/api/persons/{self.ota.id}/').json()
+        self.assertTrue(r['children'][0]['deceased'])
+
+    def test_tugilgan_kuniga_tabrik_yuborilmaydi(self):
+        r = self.client.post('/api/persons/push/send-birthdays/', {'days': 7}, format='json')
+        self.assertEqual(r.json()['upcoming'], [])
+
+    def test_botdagi_filtr(self):
+        from asgiref.sync import async_to_sync
+        from apps.bot.handlers.utils import load_persons
+        self.assertEqual(async_to_sync(load_persons)(alive='yes'), [])
+        # Qidiruvsiz ham ishlashi kerak
+        marhum = async_to_sync(load_persons)(alive='no')
+        self.assertEqual({p['id'] for p in marhum}, {self.ota.id, self.bola.id})
+        self.assertFalse(any(p['is_alive'] for p in marhum))

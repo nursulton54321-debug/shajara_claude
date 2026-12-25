@@ -3,11 +3,12 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { getPublicTree } from '../api/persons'
 import { personIcon } from '../utils/avatar'
 import PhotoOrIcon from '../components/PhotoOrIcon'
+import { isDead } from '../utils/familyStats'
 
 // ── Mini person card for public view ─────────────────────────────
 function PersonCard({ p }) {
   const male   = p.gender === 'male'
-  const dead   = !!p.death_date
+  const dead   = isDead(p)
   const accent = dead ? '#6b7280' : male ? '#6366f1' : '#ec4899'
 
   const fmtYear = (d) => d ? new Date(d + 'T00:00:00').getFullYear() : null
@@ -158,7 +159,7 @@ export default function PublicTreePage() {
   const gens = Object.keys(byGen).map(Number).sort((a, b) => a - b)
 
   const total  = persons.length
-  const alive  = persons.filter(p => !p.death_date).length
+  const alive  = persons.filter(p => !isDead(p)).length
   const males  = persons.filter(p => p.gender === 'male').length
   const females= persons.filter(p => p.gender === 'female').length
 

@@ -23,6 +23,7 @@ import { nodeTypes, edgeTypes } from './tree/TreeNodes'
 import {
   focusFilter, computeGenerations, centerRows, buildLayout,
 } from './tree/treeLayout'
+import { isDead } from '../../utils/familyStats'
 import { StatPanel } from './tree/StatPanel'
 import { PersonDetailModal } from './tree/PersonDetailModal'
 import { MobileListView } from './tree/MobileListView'
@@ -263,7 +264,7 @@ function TreeFlow({ rawPersons, stats }) {
 
     // 5.3 — Apply filters before focusFilter
     let pool = rawPersons
-    if (filterAlive)            pool = pool.filter(p => !p.death_date)
+    if (filterAlive)            pool = pool.filter(p => !isDead(p))
     if (filterGender !== 'all') pool = pool.filter(p => p.gender === filterGender)
     if (filterGen > 0) {
       // Avlod hisoblash

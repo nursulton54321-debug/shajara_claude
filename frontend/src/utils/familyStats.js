@@ -34,8 +34,11 @@ export const isDead = p => !!(p?.death_date || p?.deceased || p?.is_deceased)
  * Vafot etgan odam yonida "67 yosh" deb yozish uni tirikdek ko'rsatadi.
  * Shuning uchun o'tgan zamon ishlatiladi: "67 yil yashagan".
  * Yoshi noma'lum bo'lsa null qaytadi — chaqiruvchi hech narsa chizmaydi.
+ * Vafot etgan, lekin sanasi kiritilmagan odamning yoshi ham noma'lum:
+ * bugungi kungacha hisoblansa "126 yil yashagan" kabi yolg'on son chiqadi.
  */
 export const ageLabel = (p) => {
+  if (isDead(p) && !p.death_date) return null
   const age = calcAge(p?.birth_date, p?.death_date)
   if (age == null) return null
   return isDead(p) ? `${age} yil yashagan` : `${age} yosh`

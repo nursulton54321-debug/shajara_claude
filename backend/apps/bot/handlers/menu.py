@@ -1085,15 +1085,15 @@ async def handle_dashboard(update: Update, context: ContextTypes.DEFAULT_TYPE):
         # Tug'ilgan kunlar
         bday_today    = await Person.objects.filter(
             birth_date__month=today.month, birth_date__day=today.day,
-            death_date__isnull=True).acount()
+            death_date__isnull=True, deceased=False).acount()
         bday_tomorrow = await Person.objects.filter(
             birth_date__month=tomorrow.month, birth_date__day=tomorrow.day,
-            death_date__isnull=True).acount()
+            death_date__isnull=True, deceased=False).acount()
 
         # Yaqin 7 kunda tug'ilgan kunlar (yil mustaqil)
         bday_week = 0
         async for p in Person.objects.filter(
-            birth_date__isnull=False, death_date__isnull=True
+            birth_date__isnull=False, death_date__isnull=True, deceased=False
         ).only('birth_date'):
             du = _days_until(p.birth_date, today)
             if 1 <= du <= 7:

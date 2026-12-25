@@ -8,7 +8,7 @@
  *     ro'yxati sahifaga sig'may, "va yana 3 nafar" deb qisqargan.
  */
 import { describe, it, expect } from 'vitest'
-import { kidLayout, packPages } from '../utils/exportPDF'
+import { kidLayout, packPages, buildHouseholds } from '../utils/exportPDF'
 
 // jsPDF o'rniga: harf kengligi shriftga emas, belgilar soniga bog'liq.
 // Bu kidLayout ichidagi qarorlar uchun yetarli — u faqat
@@ -71,12 +71,12 @@ describe('kidLayout', () => {
 })
 
 // packPages dagi chegaralar (exportPDF.js bilan bir xil)
-const YUQORI_BIRINCHI = 68
-const YUQORI_KEYINGI  = 36
-const PAST            = 272
-const ORALIQ          = 8
+const YUQORI  = 33
+const PAST    = 272
+const ORALIQ  = 3
 
-const yozuv = (h, id) => ({ id, plan: { h } })
+const yozuv = (h, id) => ({ id, gap: ORALIQ, plan: { h } })
+const sarlavha = (h, id) => ({ id, gap: ORALIQ, keep: true, plan: { h } })
 
 describe('packPages', () => {
   it('bo\'sh ro\'yxatda bo\'sh natija', () => {
@@ -101,10 +101,10 @@ describe('packPages', () => {
       packPages(yozuvlar).forEach((sahifa, n) => {
         sahifa.forEach(it => {
           expect(it.y, `urug ${urug}, sahifa ${n + 1}`)
-            .toBeGreaterThanOrEqual(n === 0 ? YUQORI_BIRINCHI : YUQORI_KEYINGI)
+            .toBeGreaterThanOrEqual(YUQORI)
           // Yolg'iz ulkan yozuv sahifaga sig'masligi mumkin — u alohida
           // holat; qolgan hamma yozuv chegara ichida bo'lishi kerak
-          if (sahifa.length > 1 || it.plan.h <= PAST - YUQORI_BIRINCHI) {
+          if (sahifa.length > 1 || it.plan.h <= PAST - YUQORI) {
             expect(it.y + it.plan.h, `urug ${urug}, sahifa ${n + 1}, yozuv ${it.id}`)
               .toBeLessThanOrEqual(PAST)
           }
@@ -140,5 +140,44 @@ describe('packPages', () => {
     const past  = packPages(Array.from({ length: 12 }, (_, i) => yozuv(60, i))).length
     const baland = packPages(Array.from({ length: 12 }, (_, i) => yozuv(180, i))).length
     expect(baland).toBeGreaterThan(past)
+  })
+
+  it('sarlavha sahifa tagida yolg\'iz qolmaydi', () => {
+    for (let bosh = 100; bosh < 240; bosh += 7) {
+      const sahifalar = packPages([
+        yozuv(bosh, 'oldingi'), sarlavha(15, 'avlod'), sarlavha(7, 'guruh'), yozuv(40, 'xonadon'),
+      ])
+      const qayerda = id => sahifalar.findIndex(s => s.some(it => it.id === id))
+      expect(qayerda('avlod'), `oldingi blok ${bosh} mm`).toBe(qayerda('xonadon'))
+      expect(qayerda('guruh')).toBe(qayerda('xonadon'))
+    }
+  })
+
+  it('oxirida yolg\'iz sarlavha qolsa ham to\'xtab qolmaydi', () => {
+    expect(packPages([sarlavha(15, 'a')]).flat().map(it => it.id)).toEqual(['a'])
+  })
+})
+
+describe('buildHouseholds', () => {
+  const oila = [
+    { id: 1, full_name: 'Ota', gender: 'male', families: [{ partner_id: 2 }] },
+    { id: 2, full_name: 'Ona', gender: 'female', families: [{ partner_id: 1 }] },
+    { id: 5, full_name: 'Kelin', gender: 'female', families: [{ partner_id: 3 }] },
+    { id: 3, full_name: 'Birinchi', gender: 'male', father_id: 1, mother_id: 2, families: [{ partner_id: 5 }] },
+    { id: 4, full_name: 'Ikkinchi', gender: 'female', father_id: 1, mother_id: 2 },
+  ]
+  const byId = new Map(oila.map(p => [p.id, p]))
+
+  it('kelin juftining ota-onasi ostida turadi', () => {
+    // Kelin ro'yxatda oldin kelsa ham alohida guruh ochilmasligi kerak
+    const guruhlar = buildHouseholds(oila.slice(2), byId)
+    expect(guruhlar).toHaveLength(1)
+    expect(guruhlar[0].father.id).toBe(1)
+    expect(guruhlar[0].units.map(u => u.map(p => p.id))).toEqual([[3, 5], [4]])
+  })
+
+  it('hech kim tushib qolmaydi va takrorlanmaydi', () => {
+    const ids = buildHouseholds(oila, byId).flatMap(g => g.units.flat().map(p => p.id))
+    expect([...ids].sort()).toEqual([1, 2, 3, 4, 5])
   })
 })

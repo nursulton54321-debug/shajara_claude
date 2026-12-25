@@ -158,10 +158,10 @@ async def load_persons(
     birth_year: str = '',
     birth_place: str = '',
 ):
+    from django.db.models import Q
     from apps.persons.models import Person
     qs = Person.objects.all()
     if search:
-        from django.db.models import Q
         qs = qs.filter(
             Q(last_name__icontains=search) |
             Q(first_name__icontains=search) |
@@ -171,9 +171,9 @@ async def load_persons(
     if gender in ('male', 'female'):
         qs = qs.filter(gender=gender)
     if alive == 'yes':
-        qs = qs.filter(death_date__isnull=True)
+        qs = qs.filter(death_date__isnull=True, deceased=False)
     elif alive == 'no':
-        qs = qs.filter(death_date__isnull=False)
+        qs = qs.filter(Q(death_date__isnull=False) | Q(deceased=True))
     if birth_year:
         try:
             qs = qs.filter(birth_date__year=int(birth_year))
@@ -191,7 +191,7 @@ async def load_persons(
             'birth_date':  fmt_date(p.birth_date),
             'birth_year':  p.birth_date.year if p.birth_date else None,
             'birth_place': p.birth_place or '',
-            'is_alive':    p.death_date is None,
+            'is_alive':    not p.is_deceased,
         })
     return persons
 

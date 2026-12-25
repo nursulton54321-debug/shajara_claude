@@ -9,7 +9,7 @@ import ErrorCard from '../../components/ErrorCard'
 import AnimCount from '../../components/AnimCount'
 import LeafletMap from '../../components/charts/LeafletMap'
 import { fs, C, useChartTheme, Panel, KpiTile, ChartTip, LegendRow, Donut, EmptyState , SegLabel } from '../../components/charts/ChartKit'
-import { calcAge, getCoords, getPlaceLabel, computeGenerations, orderByLineage } from '../../utils/familyStats'
+import { calcAge, isDead, getCoords, getPlaceLabel, computeGenerations, orderByLineage } from '../../utils/familyStats'
 import BirthdayBoard from '../../components/charts/BirthdayBoard'
 import PhotoOrIcon from '../../components/PhotoOrIcon'
 import {
@@ -22,7 +22,6 @@ const MONTH_NAMES = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul',
 const MONTH_SHORT = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyn', 'Iyl', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek']
 const AGE_GROUPS = ['0–9', '10–19', '20–29', '30–39', '40–49', '50–59', '60–69', '70–79', '80+']
 
-const isDead = p => !!(p.death_date || p.deceased || p.is_deceased)
 const avg = arr => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null
 
 function daysUntil(str) {
@@ -85,6 +84,7 @@ export default function StatisticsPage() {
   const [loadErr, setLoadErr] = useState(null)
   const [activeTab, setActiveTab] = useState('overview')
   const [pdfLoading, setPdfLoading] = useState(false)
+  const [sheetLoading, setSheetLoading] = useState(null)   // 'a4' | 'a3' | null
   const [zipLoading, setZipLoading] = useState(false)
   const navigate = useNavigate()
   const t = useChartTheme()
@@ -330,6 +330,28 @@ export default function StatisticsPage() {
     }
   }
 
+  // Butun shajara bitta varaqda: ism, familiya bosh harfi, sanalar, yosh
+  const handleExportSheet = async (format) => {
+    if (sheetLoading) return
+    setSheetLoading(format)
+    const nomi = format.toUpperCase()
+    const tid = toast.loading(`🌳 ${nomi} shajara tayyorlanmoqda...`)
+    try {
+      const { exportTreeSheet } = await import('../../utils/treeSheetPDF.js')
+      const { namePt } = exportTreeSheet({ persons, title: FAMILY_TITLE, format })
+      // 6 pt dan mayda yozuvni qog'ozda o'qish qiyin
+      const mayda = namePt < 6
+      toast.success(mayda && format === 'a4'
+        ? "🌳 A4 yuklandi. Yozuv mayda chiqdi, A3 qulayroq bo'ladi"
+        : `🌳 ${nomi} shajara yuklandi!`, { id: tid })
+    } catch (e) {
+      logger.error('Bir varaqli shajara xatosi:', e)
+      toast.error('❌ Shajara tuzilmadi: ' + (e?.message || e), { id: tid })
+    } finally {
+      setSheetLoading(null)
+    }
+  }
+
   const handleExportBackup = async () => {
     setZipLoading(true)
     const tid = toast.loading('📦 Zahira nusxa tayyorlanmoqda...')
@@ -404,6 +426,8 @@ export default function StatisticsPage() {
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             {[
               { onClick: handleExportPDF, busy: pdfLoading, icon: '📖', label: 'Shajara kitobi' },
+              { onClick: () => handleExportSheet('a4'), busy: sheetLoading === 'a4', icon: '🌳', label: 'Bir varaqda (A4)' },
+              { onClick: () => handleExportSheet('a3'), busy: sheetLoading === 'a3', icon: '🌳', label: 'Bir varaqda (A3)' },
               { onClick: handleExportBackup, busy: zipLoading, icon: '📦', label: 'Zahira (ZIP)' },
             ].map(b => (
               <button key={b.label} onClick={b.onClick} disabled={b.busy} style={{

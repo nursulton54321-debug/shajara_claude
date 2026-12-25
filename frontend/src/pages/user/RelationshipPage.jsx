@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom'
 import { getPersons, aiExplain } from '../../api/persons'
 import useThemeStore from '../../store/themeStore'
 import { personIcon } from '../../utils/avatar'
+import { isDead } from '../../utils/familyStats'
 import PhotoOrIcon from '../../components/PhotoOrIcon'
 
 // ─── Yordamchi funksiyalar ────────────────────────────────────
@@ -238,7 +239,7 @@ function PersonCard({ person, label, accent, onClick, selected }) {
   )
 
   const male = person.gender === 'male'
-  const dead = !!person.death_date
+  const dead = isDead(person)
 
   return (
     <div onClick={onClick} style={{
@@ -269,7 +270,7 @@ function PersonCard({ person, label, accent, onClick, selected }) {
       {person.birth_date && (
         <div style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', color: isDark ? '#64748b' : '#94a3b8', marginTop: 2 }}>
           {new Date(person.birth_date + 'T00:00:00').getFullYear()}
-          {dead ? `–${new Date(person.death_date + 'T00:00:00').getFullYear()}` : ''}
+          {person.death_date ? `–${new Date(person.death_date + 'T00:00:00').getFullYear()}` : ''}
         </div>
       )}
     </div>
@@ -907,7 +908,7 @@ export default function RelationshipPage() {
                         const isLast   = i === result.path.length - 1
                         const isLCA    = node.id === lcaId && i === turningIdx && turningIdx > 0 && turningIdx < result.path.length - 1
                         const male     = p.gender === 'male'
-                        const dead     = !!p.death_date
+                        const dead     = isDead(p)
 
                         // Direction color
                         const dirColor = node.dir === 'up' ? '#7c3aed'
@@ -1022,7 +1023,7 @@ export default function RelationshipPage() {
                               {p.birth_date && (
                                 <div style={{ fontSize: 'max(10.5px, calc(9px * var(--fs, 1)))', color: isDark ? '#64748b' : '#94a3b8' }}>
                                   {new Date(p.birth_date + 'T00:00:00').getFullYear()}
-                                  {dead ? `–${new Date(p.death_date + 'T00:00:00').getFullYear()}` : ''}
+                                  {p.death_date ? `–${new Date(p.death_date + 'T00:00:00').getFullYear()}` : ''}
                                 </div>
                               )}
 

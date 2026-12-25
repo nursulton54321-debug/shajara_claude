@@ -38,7 +38,7 @@ class PushSendBirthdaysView(APIView):
         days_ahead = int(request.data.get('days', 7))
         today = timezone.localdate()
         upcoming = []
-        for p in Person.objects.filter(birth_date__isnull=False, death_date__isnull=True):
+        for p in Person.objects.filter(birth_date__isnull=False, death_date__isnull=True, deceased=False):
             try:
                 bd = p.birth_date.replace(year=today.year)
             except ValueError:
@@ -85,7 +85,7 @@ class CronBirthdayPushView(APIView):
         days_ahead = int(request.data.get('days', 3))
         today = timezone.localdate()
         upcoming = []
-        for p in Person.objects.filter(birth_date__isnull=False, death_date__isnull=True):
+        for p in Person.objects.filter(birth_date__isnull=False, death_date__isnull=True, deceased=False):
             try:
                 bd = p.birth_date.replace(year=today.year)
             except ValueError:

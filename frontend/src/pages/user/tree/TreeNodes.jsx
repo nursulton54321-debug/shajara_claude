@@ -34,7 +34,7 @@ function PersonNode({ data }) {
   const gTo     = isDark ? '#0f172a' : '#ffffff'
 
   const ageNow     = calcAge(data.birth_date, null)
-  const ageAtDeath = dead ? calcAge(data.birth_date, data.death_date) : null
+  const ageAtDeath = data.death_date ? calcAge(data.birth_date, data.death_date) : null
   const PHOTO      = 48
 
   // Name: split to first+last

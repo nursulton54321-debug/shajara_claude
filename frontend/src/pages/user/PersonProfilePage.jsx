@@ -7,16 +7,16 @@ import useThemeStore from '../../store/themeStore'
 import { fmtDate } from '../../utils/date'
 import { personIcon } from '../../utils/avatar'
 import PhotoOrIcon from '../../components/PhotoOrIcon'
-import { calcAge } from '../../utils/familyStats'
+import { calcAge, isDead } from '../../utils/familyStats'
 
 // ── Helpers ────────────────────────────────────────────────────
 // Yosh hisobi bitta joyda — utils/familyStats.js (kalendar bo'yicha)
 
 // ── Mini person card (oila a'zolari uchun) ─────────────────────
-function FamilyCard({ id, name, gender, birthDate, deathDate, photo, avatar, role, basePath, onClick }) {
+function FamilyCard({ id, name, gender, birthDate, deathDate, deceased, photo, avatar, role, basePath, onClick }) {
   if (!id && !name) return null
   const male = gender === 'male'
-  const dead = !!deathDate
+  const dead = !!deathDate || !!deceased
   const accent = dead ? '#6b7280' : male ? '#6366f1' : '#ec4899'
   const age = calcAge(birthDate, deathDate)
   const { isDark } = useThemeStore()
@@ -59,7 +59,7 @@ function FamilyCard({ id, name, gender, birthDate, deathDate, photo, avatar, rol
           <div style={{ fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8', marginTop: 1 }}>
             {birthDate ? new Date(birthDate + 'T00:00:00').getFullYear() : '?'}
             {deathDate ? ` – ${new Date(deathDate + 'T00:00:00').getFullYear()}` : ''}
-            {age != null && !deathDate ? ` · ${age} yosh` : ''}
+            {age != null && !dead ? ` · ${age} yosh` : ''}
             {/* Vafot etgan odam yonida "67 yosh" tirikdek tuyuladi */}
             {dead && age != null ? ` · ${age} yil yashagan` : ''}
           </div>
@@ -396,10 +396,11 @@ export default function PersonProfilePage() {
   if (!person) return null
 
   const male    = person.gender === 'male'
-  const dead    = !!person.death_date
+  const dead    = isDead(person)
   const accent  = dead ? '#6b7280' : male ? '#6366f1' : '#ec4899'
   const ageNow  = calcAge(person.birth_date, null)
-  const ageDied = dead ? calcAge(person.birth_date, person.death_date) : null
+  // Vafot sanasi kiritilmagan bo'lsa necha yil yashagani ham noma'lum
+  const ageDied = person.death_date ? calcAge(person.birth_date, person.death_date) : null
 
   // Hero gradient
   const heroGrad = dead
@@ -770,7 +771,7 @@ export default function PersonProfilePage() {
                   { icon: '📅', label: "Tug'ilgan", value: fmtDate(person.birth_date) },
                   { icon: dead ? '🌿' : '🎂', label: dead ? 'Vafot' : 'Yoshi',
                     value: dead
-                      ? `${fmtDate(person.death_date)}${ageDied != null ? ` · ${ageDied} yosh yashadi` : ''}${ageNow != null ? ` · ${ageNow} yosh bo'lar edi` : ''}`
+                      ? `${person.death_date ? fmtDate(person.death_date) : "Sanasi kiritilmagan"}${ageDied != null ? ` · ${ageDied} yosh yashadi` : ''}${ageNow != null ? ` · ${ageNow} yosh bo'lar edi` : ''}`
                       : (ageNow != null ? `${ageNow} yosh` : null) },
                   { icon: '📍', label: 'Joyi', value: person.birth_place },
                   { icon: '📞', label: 'Telefon', value: person.phone },
@@ -803,6 +804,7 @@ export default function PersonProfilePage() {
                       gender={c.gender}
                       birthDate={c.birth_date}
                       deathDate={c.death_date}
+                      deceased={c.deceased}
                       photo={c.photo_url}
                       role={c.child_number ? `${c.child_number}-farzand` : null}
                       onClick={goToProfile}

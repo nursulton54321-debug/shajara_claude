@@ -8,13 +8,12 @@ import FamilyQuizWidget, { QUIZ_KEYFRAMES } from '../../components/FamilyQuizWid
 import { SkeletonDashboard } from '../../components/Skeleton'
 import ErrorCard from '../../components/ErrorCard'
 import { fmtDate } from '../../utils/date'
-import { calcAge, computeGenerations, ageLabel } from '../../utils/familyStats'
+import { calcAge, computeGenerations, ageLabel, isDead } from '../../utils/familyStats'
 import { fs, C, useChartTheme, Panel, KpiTile, ChartTip, Donut, EmptyState } from '../../components/charts/ChartKit'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LabelList } from 'recharts'
 import { personIcon } from '../../utils/avatar'
 import PhotoOrIcon from '../../components/PhotoOrIcon'
 
-const isDead = p => !!(p.death_date || p.deceased || p.is_deceased)
 const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr']
 const WEEKDAYS = ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba']
 

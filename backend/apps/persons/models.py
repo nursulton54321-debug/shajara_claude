@@ -63,6 +63,9 @@ class Person(models.Model):
         """Vafot etgan bo'lsa — vafotdagi yosh; tirik bo'lsa — hozirgi yosh."""
         if not self.birth_date:
             return None
+        if self.deceased and not self.death_date:
+            # Vafot sanasi noma'lum — bugungi kungacha sanash yolg'on yosh beradi
+            return None
         from django.utils import timezone
         end = self.death_date or timezone.localdate()
         return yosh_hisobla(self.birth_date, end)

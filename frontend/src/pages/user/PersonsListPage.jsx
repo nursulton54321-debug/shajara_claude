@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { getPersons, deletePerson } from '../../api/persons'
+import { isDead } from '../../utils/familyStats'
 import toast from 'react-hot-toast'
 import ConfirmModal from '../../components/ConfirmModal'
 import useAuthStore from '../../store/authStore'
@@ -295,12 +296,12 @@ export default function PersonsListPage() {
                     </span>
                     {/* Year range */}
                     <span style={{ fontSize: 'calc(11px * var(--fs, 1))', color: muted }}>
-                      {birthYear || '—'}{deathYear ? `–${deathYear}` : p.age != null ? ` · ${p.age}y` : ''}
+                      {birthYear || '—'}{deathYear ? `–${deathYear}` : !isDead(p) && p.age != null ? ` · ${p.age}y` : ''}
                     </span>
-                    {p.death_date && (
+                    {isDead(p) && (
                       <span style={{ fontSize: 'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight: 700, color: isDark ? '#94a3b8' : '#6b7280',
                         background: isDark ? '#1f2937' : '#f3f4f6', padding: '1px 7px', borderRadius: 20 }}>
-                        Vafot
+                        Vafot etgan
                       </span>
                     )}
                     {p.birth_place && (

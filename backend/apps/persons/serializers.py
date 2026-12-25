@@ -83,7 +83,10 @@ class PersonShortSerializer(serializers.ModelSerializer):
 
     class Meta:
         model  = Person
-        fields = ['id', 'full_name', 'gender', 'birth_date', 'death_date',
+        # Ism va familiya alohida ham kerak: bir varaqli shajarada familiyaning
+        # faqat bosh harfi yoziladi, full_name dan esa ularni ajratib bo'lmaydi.
+        fields = ['id', 'full_name', 'first_name', 'last_name',
+                  'gender', 'birth_date', 'death_date',
                   'deceased', 'age', 'age_would_be', 'photo', 'photo_url', 'avatar', 'child_number',
                   'father_id', 'mother_id', 'birth_place', 'phone', 'families']
 
@@ -293,6 +296,7 @@ class PersonSerializer(serializers.ModelSerializer):
                     'gender':       c.gender,
                     'birth_date':   str(c.birth_date)  if c.birth_date  else None,
                     'death_date':   str(c.death_date)  if c.death_date  else None,
+                    'deceased':     c.is_deceased,
                     'child_number': c.child_number,
                     'photo_url':    _photo_url(c, request),
                     'mother_id':    c.mother_id,
