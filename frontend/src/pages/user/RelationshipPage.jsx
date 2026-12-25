@@ -4,9 +4,9 @@
  * Ikki shaxs o'rtasidagi qarindoshlik munosabatini aniqlaydi.
  * Algoritm:
  *  1. Barcha shaxslarni yuklaydi va graf quradi
- *  2. LCA (Lowest Common Ancestor) orqali munosabat darajasini hisoblaydi
- *  3. BFS orqali oila zanjiri yo'lini topadi
- *  4. Yo'lni vizual tarzda ko'rsatadi
+ *  2. Umumiy ajdod yoki nikohlar orqali yo'lni topadi va undan aniq nom yasaydi
+ *     (utils/kinship.js)
+ *  3. Yo'lni vizual tarzda ko'rsatadi
  */
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -14,215 +14,8 @@ import { getPersons, aiExplain } from '../../api/persons'
 import useThemeStore from '../../store/themeStore'
 import { personIcon } from '../../utils/avatar'
 import { isDead } from '../../utils/familyStats'
+import { buildGraph, munosabat, qadamNomi, qisqaIsmlar } from '../../utils/kinship'
 import PhotoOrIcon from '../../components/PhotoOrIcon'
-
-// ─── Yordamchi funksiyalar ────────────────────────────────────
-
-/** ID ni raqamga o'tkazadi (null-safe) */
-const toInt = (v) => (v != null && v !== '' ? parseInt(v) : null)
-
-/** Shaxsning otasi/onasi/juftini oladi */
-const fatherId  = (p) => toInt(p.father ?? p.father_id)
-const motherId  = (p) => toInt(p.mother ?? p.mother_id)
-// Ko'p oila: families[] massivdan barcha partner_id lar
-const spouseIds = (p) => (p.families || []).map(f => f.partner_id).filter(Boolean)
-
-/** Grafni quradi: shaxs xaritasi + bolalar xaritasi */
-function buildGraph(persons) {
-  const map = {}           // id → person
-  const childrenOf = {}    // parentId → [childId, ...]
-
-  persons.forEach((p) => {
-    map[p.id] = p
-    childrenOf[p.id] = childrenOf[p.id] || []
-  })
-
-  persons.forEach((p) => {
-    const dad = fatherId(p)
-    const mom = motherId(p)
-    if (dad) { childrenOf[dad] = childrenOf[dad] || []; if (!childrenOf[dad].includes(p.id)) childrenOf[dad].push(p.id) }
-    if (mom) { childrenOf[mom] = childrenOf[mom] || []; if (!childrenOf[mom].includes(p.id)) childrenOf[mom].push(p.id) }
-  })
-
-  return { map, childrenOf }
-}
-
-/** Barcha ajdodlarni (o'zi ham kiritilgan holda) va ularning chuqurligini qaytaradi */
-function getAncestors(startId, map) {
-  const result = {}
-  const queue = [{ id: startId, depth: 0 }]
-  while (queue.length) {
-    const { id, depth } = queue.shift()
-    if (result[id] !== undefined) continue
-    result[id] = depth
-    const p = map[id]
-    if (!p) continue
-    const dad = fatherId(p)
-    const mom = motherId(p)
-    if (dad) queue.push({ id: dad, depth: depth + 1 })
-    if (mom) queue.push({ id: mom, depth: depth + 1 })
-  }
-  return result
-}
-
-/** LCA (eng yaqin umumiy ajdod) ni topadi */
-function findLCA(idA, idB, map) {
-  const ancA = getAncestors(idA, map)
-  const ancB = getAncestors(idB, map)
-  let best = null
-
-  for (const id in ancA) {
-    const numId = parseInt(id)
-    if (ancB[numId] !== undefined) {
-      const total = ancA[numId] + ancB[numId]
-      if (!best || total < best.total)
-        best = { id: numId, depthA: ancA[numId], depthB: ancB[numId], total }
-    }
-  }
-  return best
-}
-
-/**
- * BFS orqali ikki shaxs orasidagi to'liq yo'lni topadi.
- * Yo'l elementlari: { id, dir: 'up'|'down'|'spouse'|'start' }
- */
-function findPath(startId, endId, map, childrenOf) {
-  if (startId === endId) return [{ id: startId, dir: 'start' }]
-
-  const visited = new Set([startId])
-  const queue = [[{ id: startId, dir: 'start' }]]
-
-  while (queue.length) {
-    const path = queue.shift()
-    const curId = path[path.length - 1].id
-    const cur = map[curId]
-    if (!cur) continue
-
-    const neighbors = []
-    const dad = fatherId(cur)
-    const mom = motherId(cur)
-
-    if (dad) neighbors.push({ id: dad,   dir: 'up' })
-    if (mom) neighbors.push({ id: mom,   dir: 'up' })
-    spouseIds(cur).forEach(sp => neighbors.push({ id: sp, dir: 'spouse' }))
-    ;(childrenOf[curId] || []).forEach((cid) => neighbors.push({ id: cid, dir: 'down' }))
-
-    for (const nb of neighbors) {
-      if (visited.has(nb.id)) continue
-      const newPath = [...path, nb]
-      if (nb.id === endId) return newPath
-      visited.add(nb.id)
-      queue.push(newPath)
-    }
-  }
-  return null
-}
-
-// ─── Munosabat nomi (O'zbekcha, jinsga mos) ──────────────────
-
-function getRelInfo(depthA, depthB, genderA, genderB) {
-  const mA = genderA === 'male'
-  const mB = genderB === 'male'
-
-  // Bir xil shaxs
-  if (depthA === 0 && depthB === 0)
-    return { label: 'Bir xil shaxs', detail: 'Tanlangan ikkala shaxs bir xil', emoji: '🪞', color: '#6366f1', grade: 0 }
-
-  // A — B ning to'g'ridan-to'g'ri ajdodi
-  if (depthA === 0) {
-    if (depthB === 1) return { label: mA ? "Otasi" : "Onasi", detail: "To'g'ridan-to'g'ri ota-ona", emoji: mA ? '👨' : '👩', color: '#7c3aed', grade: 1 }
-    if (depthB === 2) return { label: mA ? "Bobosi" : "Buvisi", detail: "Ikkinchi avlod ajdodi", emoji: mA ? '👴' : '👵', color: '#6d28d9', grade: 2 }
-    if (depthB === 3) return { label: mA ? "Qari bobosi" : "Qari buvisi", detail: "Uchinchi avlod ajdodi", emoji: mA ? '🧓' : '👵', color: '#5b21b6', grade: 3 }
-    return { label: `${depthB}-avlod ajdodi`, detail: `${depthB} pog'ona yuqorida`, emoji: '🌿', color: '#4c1d95', grade: depthB }
-  }
-
-  // B — A ning to'g'ridan-to'g'ri ajdodi
-  if (depthB === 0) {
-    if (depthA === 1) return { label: mA ? "O'g'li" : "Qizi", detail: "To'g'ridan-to'g'ri farzand", emoji: mA ? '👦' : '👧', color: '#059669', grade: 1 }
-    if (depthA === 2) return { label: mA ? "O'g'il nabirasi" : "Qiz nabirasi", detail: "Ikkinchi avlod nasl", emoji: '👶', color: '#047857', grade: 2 }
-    if (depthA === 3) return { label: mA ? "O'g'il evarasi" : "Qiz evarasi", detail: "Uchinchi avlod nasl", emoji: '🌱', color: '#065f46', grade: 3 }
-    return { label: `${depthA}-avlod naslidan`, detail: `${depthA} pog'ona pastda`, emoji: '🌱', color: '#064e3b', grade: depthA }
-  }
-
-  // Aka-uka / Opa-singil
-  if (depthA === 1 && depthB === 1) {
-    const same = (mA && mB) || (!mA && !mB)
-    return {
-      label: mA ? (mB ? "Akasi / Ukasi" : "Opasining akasi") : (mB ? "Singlisining akasi" : "Opasi / Singlisi"),
-      detail: "Bir ajdoddan tug'ilgan, bir avlod",
-      emoji: '👨‍👩‍👦', color: '#2563eb', grade: 2
-    }
-  }
-
-  // Amaki / Tog'a / Amma / Xola  (A chuqurligi 1, B chuqurligi 2)
-  if (depthA === 1 && depthB === 2)
-    return {
-      label: mA ? "Amakisi / Tog'asi" : "Ammassi / Xolasi",
-      detail: mA ? "Otaning akasi/ukasi yoki onaning akasi" : "Otaning singlisi yoki onaning singlisi",
-      emoji: mA ? '👨' : '👩', color: '#d97706', grade: 3
-    }
-
-  // Jiyan  (A chuqurligi 2, B chuqurligi 1)
-  if (depthA === 2 && depthB === 1)
-    return {
-      label: mA ? "Jiyani (o'g'il)" : "Jiyani (qiz)",
-      detail: "Aka-uka yoki opa-singlining farzandi",
-      emoji: mA ? '👦' : '👧', color: '#d97706', grade: 3
-    }
-
-  // 1-darajali amakivachcha  (2,2)
-  if (depthA === 2 && depthB === 2)
-    return {
-      label: "Amakivachchasi (1-darajali)",
-      detail: "Ota yoki onaning aka-ukasi / opa-singlisining farzandi",
-      emoji: '🤝', color: '#0891b2', grade: 4
-    }
-
-  // Katta amaki/xola  (A=1, B=3)
-  if (depthA === 1 && depthB === 3)
-    return {
-      label: mA ? "Katta amakisi / Tog'asining otasi" : "Katta ammasi / Xolasining onasi",
-      detail: "Bobo yoki buvining akasi/singlisi",
-      emoji: mA ? '👴' : '👵', color: '#7c3aed', grade: 4
-    }
-
-  // (A=3, B=1)
-  if (depthA === 3 && depthB === 1)
-    return {
-      label: mA ? "Katta jiyanining o'g'li" : "Katta jiyanining qizi",
-      detail: "Uchinchi avlod jiyan",
-      emoji: '👶', color: '#7c3aed', grade: 4
-    }
-
-  // 2-darajali amakivachcha  (3,3)
-  if (depthA === 3 && depthB === 3)
-    return {
-      label: "2-darajali qarindosh",
-      detail: "Bobo/buvining aka-ukasi/opa-singlisining nabirasi",
-      emoji: '🔗', color: '#64748b', grade: 5
-    }
-
-  // Umumiy holat
-  const diff = Math.abs(depthA - depthB)
-  const base = Math.min(depthA, depthB)
-  if (diff === 0)
-    return { label: `${base}-avlod qarindoshi`, detail: `${base} pog'ona umumiy ajdodgacha`, emoji: '🔗', color: '#94a3b8', grade: base + 3 }
-  return {
-    label: `Uzoq qarindosh (${depthA}/${depthB})`,
-    detail: `Umumiy ajdoddan ${depthA} va ${depthB} pog'ona uzoqda`,
-    emoji: '🔗', color: '#94a3b8', grade: depthA + depthB
-  }
-}
-
-// ─── Yo'l qadam yorlig'i ──────────────────────────────────────
-
-function stepLabel(dir, person) {
-  const male = person?.gender === 'male'
-  if (dir === 'up')    return male ? '↑ Otasi' : '↑ Onasi'
-  if (dir === 'down')  return male ? "↓ O'g'li" : '↓ Qizi'
-  if (dir === 'spouse') return '↔ Juft'
-  return ''
-}
 
 // ─── Kichik komponentlar ──────────────────────────────────────
 
@@ -457,10 +250,8 @@ export default function RelationshipPage() {
 
 
   const { isDark } = useThemeStore()
-  const { map, childrenOf } = useMemo(() => {
-    if (!persons.length) return { map: {}, childrenOf: {} }
-    return buildGraph(persons)
-  }, [persons])
+  const graf = useMemo(() => buildGraph(persons), [persons])
+  const { map } = graf
 
   // Barcha shaxslarni faqat hisoblash kerak bo'lganda yuklaymiz (lazy).
   // Selector o'zi server-side qidiruv ishlatadi — mount'da hech narsa yuklanmaydi.
@@ -496,41 +287,20 @@ export default function RelationshipPage() {
       const pB = map[b]
       if (!pA || !pB) { setResult({ error: 'Shaxs topilmadi' }); setCalc(false); return }
 
-      // To'g'ridan-to'g'ri juft tekshiruvi (ko'p oila)
-      if (spouseIds(pA).includes(b)) {
-        const rel = {
-          label: pA.gender === 'male' ? "Xotini" : "Eri",
-          detail: "To'g'ridan-to'g'ri turmush o'rtog'i",
-          emoji: '💍', color: '#f43f5e', grade: 1
-        }
-        const path = [{ id: a, dir: 'start' }, { id: b, dir: 'spouse' }]
-        setResult({ rel, path, pA, pB })
-        addHistory(pA, pB, rel)
+      if (a === b) {
+        setResult({ error: 'Ikkala tanlov bitta shaxs. Boshqa shaxsni tanlang.' })
         setCalc(false)
         return
       }
-
-      // LCA orqali munosabat
-      const lca = findLCA(a, b, map)
-      if (!lca) {
-        // Oila bog'lanishi yo'q — lekin yo'l bor bo'lishi mumkin (spouse orqali)
-        const path = findPath(a, b, map, childrenOf)
-        if (!path) {
-          setResult({ error: 'Bu ikki shaxs orasida hech qanday oila aloqasi topilmadi.' })
-          setCalc(false)
-          return
-        }
-        const rel = { label: 'Nikoh orqali qarindosh', detail: 'Turmush o\'rtog\'lari orqali bog\'langan', emoji: '💍', color: '#f43f5e', grade: 5 }
-        setResult({ rel, path, pA, pB })
-        addHistory(pA, pB, rel)
+      const m = munosabat(a, b, graf)
+      if (!m) {
+        setResult({ error: 'Bu ikki shaxs orasida hech qanday oila aloqasi topilmadi.' })
         setCalc(false)
         return
       }
-
-      const rel = getRelInfo(lca.depthA, lca.depthB, pA.gender, pB.gender)
-      const path = findPath(a, b, map, childrenOf)
-      setResult({ rel, lca, path, pA, pB })
-      addHistory(pA, pB, rel)
+      const ismlar = qisqaIsmlar(m.path.map(n => map[n.id]))
+      setResult({ ...m, pA, pB, ismlar, ismA: ismlar[0], ismB: ismlar[ismlar.length - 1] })
+      addHistory(pA, pB, m.rel)
       setCalc(false)
     }, 300)
   }
@@ -569,14 +339,11 @@ export default function RelationshipPage() {
     setAiLoading(true)
     setAiText('')
     try {
+      const { path, lca, ab, ba, ismlar } = result
       const payload = {
-        name_a:         result.pA?.full_name || '',
-        name_b:         result.pB?.full_name || '',
-        relation_label: result.rel?.label || '',
-        lca_name:       result.lca ? (map[result.lca.id]?.full_name || '') : '',
-        depth_a:        result.lca?.depthA ?? 0,
-        depth_b:        result.lca?.depthB ?? 0,
-        path_names:     (result.path || []).map(n => map[n.id]?.full_name).filter(Boolean),
+        ab, ba,
+        zanjir: path.map((n, i) => ({ ism: ismlar[i], jins: map[n.id].gender, dir: n.dir })),
+        ajdod: lca ? path.findIndex(n => n.id === lca.id) : null,
       }
       const r = await aiExplain(payload)
       setAiText(r.data.text)
@@ -798,7 +565,7 @@ export default function RelationshipPage() {
                     </div>
                     <div className="rel-result-title" style={{ fontSize: 'calc(20px * var(--fs, 1))', fontWeight: 900, color: isDark ? '#f1f5f9' : '#0f172a', lineHeight: 1.2, marginBottom: 6,
                       overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {result.pA?.full_name?.split(' ')[0]} — {result.pB?.full_name?.split(' ')[0]}
+                      {result.ismA} — {result.ismB}
                     </div>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                       <span style={{
@@ -825,13 +592,11 @@ export default function RelationshipPage() {
                     wordBreak: 'break-word', overflowWrap: 'break-word' }}>
                     <strong style={{ color: result.rel.color }}>{result.pA?.full_name}</strong>
                     {' '}—{' '}
-                    <strong style={{ color: '#ec4899' }}>{result.pB?.full_name}</strong>
-                    {' '}ning{' '}
-                    <strong style={{ color: result.rel.color }}>{result.rel.label.toLowerCase()}</strong>
-                    {' '}hisoblanadi.
+                    <strong style={{ color: '#ec4899' }}>{result.pB?.full_name}</strong>ning{' '}
+                    <strong style={{ color: result.rel.color }}>{result.ab}</strong>.
                   </div>
                   <div style={{ fontSize: 'calc(12px * var(--fs, 1))', color: '#64748b', marginTop: 4 }}>
-                    💡 {result.rel.detail}
+                    🔁 {result.ismB} — {result.ismA}ning <strong>{result.ba}</strong>.
                   </div>
                 </div>
               </div>
@@ -935,10 +700,8 @@ export default function RelationshipPage() {
                           : (isDark ? '#334155' : '#e2e8f0')
 
                         // Direction label + arrow for connector
-                        const dirLabel = node.dir === 'up'     ? 'otasi/onasi ↑'
-                          : node.dir === 'down'   ? '↓ farzandi'
-                          : node.dir === 'spouse' ? '↔ juft'
-                          : ''
+                        const strelka = { up: '↑', down: '↓', spouse: '↔' }[node.dir] || ''
+                        const dirLabel = `${qadamNomi(node.dir, p)} ${strelka}`
 
                         return (
                           <div key={`${node.id}-${i}`} className="rel-qadam" style={{ display: 'flex', alignItems: 'center' }}>
@@ -1095,7 +858,7 @@ export default function RelationshipPage() {
                     <div style={{ fontSize: 'calc(11px * var(--fs, 1))', color: isDark ? '#64748b' : '#94a3b8' }}>
                       {aiSource
                         ? (aiSource === 'template'
-                            ? '📝 Shablon javob (AI kalit yo\'q)'
+                            ? '📝 Dastur hisobi'
                             : aiSource.startsWith('groq')
                               ? `⚡ Groq · ${aiSource.split('/')[1] || ''}`
                               : `✨ Gemini · ${aiSource}`)

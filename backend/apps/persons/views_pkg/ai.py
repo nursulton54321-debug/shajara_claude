@@ -1,4 +1,5 @@
 import logging
+import re
 import time
 from ._base import *
 
@@ -11,20 +12,17 @@ AI_JAMI = 40
 
 # ── Gemini / Groq helpers ─────────────────────────────────────────
 
+# Bepul kvota har model uchun alohida: birinchisi tugasa keyingisi ishlaydi.
 GEMINI_MODELS_PRIORITY = [
-    'gemini-2.5-flash',
-    'gemini-2.5-flash-lite-preview-06-17',
-    'gemini-2.0-flash',
-    'gemini-2.0-flash-lite',
+    'gemini-3.8-flash',
+    'gemini-3.6-flash',
+    'gemini-3.5-flash-lite',
     'gemini-flash-latest',
 ]
 
 GROQ_MODELS_PRIORITY = [
-    'llama-3.3-70b-versatile',
-    'llama-3.1-70b-versatile',
-    'llama3-70b-8192',
-    'llama-3.1-8b-instant',
-    'gemma2-9b-it',
+    'openai/gpt-oss-120b',
+    'openai/gpt-oss-20b',
 ]
 
 
@@ -144,6 +142,18 @@ def _gemini_chat(client, system_prompt, history, message):
     raise last_err
 
 
+def _groq_javob(client, model, messages):
+    # gpt-oss avval o'ylaydi va o'ylagani ham max_tokens ga kiradi:
+    # chegara kichik bo'lsa javobning o'zi bo'sh qaytadi.
+    resp = client.chat.completions.create(
+        model=model, messages=messages, max_tokens=2048, temperature=0.7,
+        reasoning_effort='low')
+    text = (resp.choices[0].message.content or '').strip()
+    if not text:
+        raise Exception(f"{model}: bo'sh javob")
+    return text
+
+
 def _groq_call(prompt, system_prompt=None):
     from groq import Groq
     api_key = getattr(settings, 'GROQ_API_KEY', '')
@@ -157,8 +167,7 @@ def _groq_call(prompt, system_prompt=None):
     last_err = None
     for model in _vaqt_ichida(GROQ_MODELS_PRIORITY):
         try:
-            resp = client.chat.completions.create(model=model, messages=messages, max_tokens=1024, temperature=0.7)
-            return resp.choices[0].message.content.strip(), f'groq/{model}'
+            return _groq_javob(client, model, messages), f'groq/{model}'
         except Exception as e:
             last_err = e
             continue
@@ -178,8 +187,7 @@ def _groq_chat(system_prompt, history, message):
     last_err = None
     for model in _vaqt_ichida(GROQ_MODELS_PRIORITY):
         try:
-            resp = client.chat.completions.create(model=model, messages=messages, max_tokens=1024, temperature=0.7)
-            return resp.choices[0].message.content.strip(), f'groq/{model}'
+            return _groq_javob(client, model, messages), f'groq/{model}'
         except Exception as e:
             last_err = e
             continue
@@ -257,38 +265,94 @@ def _ai_chat(system_prompt, history, message):
     raise Exception("Hech qanday AI xizmati ishlamadi — GROQ_API_KEY yo'q")
 
 
-def _rel_template(name_a, name_b, relation_label, lca_name, depth_a, depth_b, path_names):
-    parts = []
-    if lca_name and depth_a > 0 and depth_b > 0:
-        if depth_a == 1 and depth_b == 1:
-            parts.append(
-                f"{name_a} va {name_b} ikkalasi ham {lca_name}ning bevosita farzandlari. "
-                f"Bu degani ular aka-uka yoki opa-singil bo'lishadi."
-            )
-        elif depth_a == 0:
-            parts.append(
-                f"{name_a} — {name_b}ning to'g'ridan-to'g'ri ajdodi. "
-                f"Ular orasida {depth_b} avlod farqi mavjud."
-            )
-        elif depth_b == 0:
-            parts.append(
-                f"{name_b} — {name_a}ning to'g'ridan-to'g'ri avlodi. "
-                f"Ular orasida {depth_a} avlod farqi mavjud."
-            )
-        else:
-            parts.append(
-                f"{name_a} va {name_b}ning umumiy ajdodi — {lca_name}. "
-                f"{name_a} bu ajdoddan {depth_a} pog'ona, {name_b} esa {depth_b} pog'ona pastda turadi."
-            )
-    elif lca_name:
-        parts.append(f"Ularning oilaviy bog'lanishi {lca_name} orqali o'tadi.")
+# ── Munosabatni tushuntirish ─────────────────────────────────────
+#
+# Qarindoshlikni sayt hisoblaydi, AI faqat ravon gap tuzadi. Tashqi xizmatga
+# ismlar ketmaydi: odamlar [A], [B], [O1] belgilari bilan yuboriladi, ismlar
+# javob kelgach shu yerda qo'yiladi. Javob tekshiruvdan o'tmasa, dasturning
+# o'z matni qaytadi.
 
-    parts.append(f"Xulosa qilib aytganda: {name_a} — {name_b}ning {relation_label.lower()} hisoblanadi.")
+_QADAM = {
+    'up':     {'male': 'otasi', 'female': 'onasi'},
+    'down':   {'male': "o'g'li", 'female': 'qizi'},
+    'spouse': {'male': 'eri', 'female': 'xotini'},
+}
+_ZANJIR_MAX = 40
+_MUROJAAT = re.compile(
+    r"salom|hurmatli|qadrli|\b(?:men|biz|siz|sen)(?:ning|lar\w*|ga|ni|dan|da)?\b"
+    r"|\b(?:mening|menga|meni|mendan)\b", re.I)
 
-    if path_names and len(path_names) >= 3:
-        parts.append(f"Oila zanjiri bo'yicha yo'l: {' → '.join(path_names)}.")
 
-    return ' '.join(parts)
+class _Munosabat:
+    """So'rovdagi zanjir. Noto'g'ri bo'lsa ValueError."""
+
+    def __init__(self, d):
+        zanjir = d.get('zanjir')
+        if not isinstance(zanjir, list) or not 2 <= len(zanjir) <= _ZANJIR_MAX:
+            raise ValueError('zanjir')
+        self.ab, self.ba = (str(d.get(k) or '').strip()[:200] for k in ('ab', 'ba'))
+        if not self.ab or not self.ba:
+            raise ValueError('nom')
+        oxiri = len(zanjir) - 1
+        self.belgilar = ['[A]', *(f'[O{i}]' for i in range(1, oxiri)), '[B]']
+        self.ismlar, self.qadamlar = {}, []
+        for i, z in enumerate(zanjir):
+            if not isinstance(z, dict) or z.get('jins') not in ('male', 'female'):
+                raise ValueError('shaxs')
+            self.ismlar[self.belgilar[i]] = str(z.get('ism') or '').strip()[:120] or "Noma'lum"
+            if i:
+                if z.get('dir') not in _QADAM:
+                    raise ValueError('qadam')
+                self.qadamlar.append(
+                    f"{self.belgilar[i]} — {self.belgilar[i - 1]}ning "
+                    f"{_QADAM[z['dir']][z['jins']]}.")
+        ajdod = d.get('ajdod')
+        # Umumiy ajdod faqat ikkalasidan boshqa odam bo'lsa aytiladi
+        self.ajdod = ajdod if type(ajdod) is int and 0 < ajdod < oxiri else None
+
+    def asosiy(self):
+        gaplar = [f"[B] — [A]ning {self.ba}.", f"[A] esa [B]ning {self.ab}."]
+        if self.ajdod is not None:
+            gaplar.append(
+                f"Ularning eng yaqin umumiy ajdodi — {self.belgilar[self.ajdod]}: "
+                f"[A] undan {self.ajdod} avlod, "
+                f"[B] esa {len(self.belgilar) - 1 - self.ajdod} avlod keyin turadi.")
+        return gaplar
+
+    def sorov(self):
+        faktlar = '\n'.join(f'- {g}' for g in self.asosiy() + self.qadamlar)
+        return (
+            "Shajaradagi ikki qarindosh, [A] va [B], qanday bog'langanini o'zbek tilida "
+            "(lotin yozuvida) 2-3 ta sodda gapda tushuntir.\n\n"
+            f"Aniq ma'lumotlar:\n{faktlar}\n\n"
+            "Qoidalar:\n"
+            f"1. Birinchi gap so'zma-so'z shunday bo'lsin: [B] — [A]ning {self.ba}.\n"
+            "2. Keyin bu qarindoshlik qaysi oraliq odamlar orqali kelib chiqqanini ayt.\n"
+            "3. Odamlarni faqat [A], [B], [O1] kabi belgilar bilan yoz. Belgini o'zgartirma, "
+            "ism to'qima.\n"
+            "4. Faqat uchinchi shaxsda yoz. Salomlashma, hech kimga murojaat qilma, "
+            "\"men\", \"biz\", \"siz\" so'zlarini ishlatma.\n"
+            "5. Yuqorida yo'q ma'lumotni qo'shma. Emoji, sarlavha va ro'yxat bo'lmasin."
+        )
+
+    def ismli(self, matn):
+        return re.sub(r'\[(?:A|B|O\d+)\]', lambda m: self.ismlar[m[0]], matn)
+
+    def shablon(self):
+        return self.ismli(' '.join(self.asosiy()))
+
+    def tekshir(self, matn):
+        """AI javobi yaroqli bo'lsa ismlar qo'yilgan matn, aks holda None."""
+        matn = re.sub(r"[ʻʼ‘’`´]", "'", (matn or '').replace('*', ''))
+        matn = re.sub(r'\]\s*-?(ning|ni|ga|dan|da)\b', r']\1', re.sub(r'\s+', ' ', matn)).strip()
+        belgilar = set(re.findall(r'\[[^\]]*\]', matn))
+        if (not {'[A]', '[B]'} <= belgilar or not belgilar <= set(self.ismlar)
+                or len(matn) > 1200 or _MUROJAAT.search(matn)):
+            return None
+        # Asosiy da'vo so'zma-so'z turishi shart: yo'nalish ham shunda saqlanadi
+        if f'[A]ning {self.ba}' not in matn and f'[B]ning {self.ab}' not in matn:
+            return None
+        return self.ismli(matn)
 
 
 # ── Views ─────────────────────────────────────────────────────────
@@ -300,46 +364,21 @@ class AiExplainView(APIView):
     throttle_scope = 'ai'
 
     def post(self, request):
-        d = request.data
-        name_a         = d.get('name_a') or 'Shaxs A'
-        name_b         = d.get('name_b') or 'Shaxs B'
-        relation_label = d.get('relation_label') or ''
-        lca_name       = d.get('lca_name') or ''
         try:
-            depth_a = int(d.get('depth_a') or 0)
-        except (TypeError, ValueError):
-            depth_a = 0
-        try:
-            depth_b = int(d.get('depth_b') or 0)
-        except (TypeError, ValueError):
-            depth_b = 0
-        path_names = d.get('path_names') or []
+            m = _Munosabat(request.data)
+        except ValueError:
+            return Response({'error': "Munosabat ma'lumoti noto'g'ri. Sahifani yangilang."}, status=400)
 
-        gemini_key = getattr(settings, 'GEMINI_API_KEY', '')
-        groq_key   = getattr(settings, 'GROQ_API_KEY', '')
-        if gemini_key or groq_key:
+        if getattr(settings, 'GEMINI_API_KEY', '') or getattr(settings, 'GROQ_API_KEY', ''):
             try:
-                chain_str = ' → '.join(str(n) for n in path_names) if path_names else '—'
-                prompt = (
-                    f"O'zbek tilida 2-3 ta qisqa, do'stona gap yoz (emoji ishlatma):\n"
-                    f"Ikki shaxs: {name_a} va {name_b}.\n"
-                    f"Munosabat: {relation_label}.\n"
-                    f"Umumiy ajdod: {lca_name or 'mavjud emas'}.\n"
-                    f"{name_a} ajdodgacha: {depth_a} pog'ona, {name_b} ajdodgacha: {depth_b} pog'ona.\n"
-                    f"Oila zanjiri: {chain_str}.\n"
-                    f"Oddiy, tushunarli tarzda tushuntir. Faqat asosiy ma'lumot."
-                )
-                text, used_model = _ai_call(prompt)
+                javob, used_model = _ai_call(m.sorov())
+                text = m.tekshir(javob)
                 if text:
                     return Response({'text': text, 'source': used_model})
+                log.warning(f"[AiExplain] {used_model} javobi tekshiruvdan o'tmadi")
             except Exception as e:
-                log.warning(f"[AiExplain] AI xato, template ga tushadi: {e}")
-
-        try:
-            text = _rel_template(name_a, name_b, relation_label, lca_name, depth_a, depth_b, path_names)
-        except Exception:
-            text = f"{name_a} va {name_b} o'rtasida '{relation_label}' munosabati aniqlandi."
-        return Response({'text': text, 'source': 'template'})
+                log.warning(f"[AiExplain] AI xato, dastur matni beriladi: {e}")
+        return Response({'text': m.shablon(), 'source': 'template'})
 
 
 class AiExplainGptView(APIView):
@@ -348,37 +387,20 @@ class AiExplainGptView(APIView):
     throttle_scope = 'ai'
 
     def post(self, request):
-        d = request.data
-        name_a         = d.get('name_a') or 'Shaxs A'
-        name_b         = d.get('name_b') or 'Shaxs B'
-        relation_label = d.get('relation_label') or ''
-        lca_name       = d.get('lca_name') or ''
         try:
-            depth_a = int(d.get('depth_a') or 0)
-        except (TypeError, ValueError):
-            depth_a = 0
-        try:
-            depth_b = int(d.get('depth_b') or 0)
-        except (TypeError, ValueError):
-            depth_b = 0
-        path_names = d.get('path_names') or []
+            m = _Munosabat(request.data)
+        except ValueError:
+            return Response({'error': "Munosabat ma'lumoti noto'g'ri."}, status=400)
 
         openai_key = getattr(settings, 'OPENAI_API_KEY', '')
         if not openai_key:
             return Response({'error': 'OPENAI_API_KEY sozlanmagan', 'source': 'no_key'}, status=503)
 
         try:
-            chain_str = ' → '.join(str(n) for n in path_names) if path_names else '—'
-            prompt = (
-                f"O'zbek tilida 2-3 ta qisqa, do'stona gap yoz (emoji ishlatma):\n"
-                f"Ikki shaxs: {name_a} va {name_b}.\n"
-                f"Munosabat: {relation_label}.\n"
-                f"Umumiy ajdod: {lca_name or 'mavjud emas'}.\n"
-                f"{name_a} ajdodgacha: {depth_a} pog'ona, {name_b} ajdodgacha: {depth_b} pog'ona.\n"
-                f"Oila zanjiri: {chain_str}.\n"
-                f"Oddiy, tushunarli tarzda tushuntir. Faqat asosiy ma'lumot."
-            )
-            text, used_model = _openai_call(prompt)
+            javob, used_model = _openai_call(m.sorov())
+            text = m.tekshir(javob)
+            if not text:
+                return Response({'text': m.shablon(), 'source': 'template'})
             return Response({'text': text, 'source': used_model})
         except Exception as e:
             err_str = str(e)

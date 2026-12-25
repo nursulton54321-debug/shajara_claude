@@ -2002,3 +2002,82 @@ class TakrorOilaMigratsiyasiTests(TransactionTestCase):
         f = F.objects.get(pk=asosiy.pk)
         self.assertEqual((f.wedding_date, f.note), (datetime.date(2001, 5, 6), 'izoh'))
         self.assertEqual(R.objects.get().family_id, asosiy.pk)
+
+
+class AiTushuntirishTests(TestCase):
+    """Munosabat bo'limi: AI faqat gap tuzadi, ma'noni dastur belgilaydi."""
+
+    URL = '/api/persons/ai/explain/'
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from django.core.cache import cache
+        from rest_framework.test import APIClient
+        cache.clear()
+        self.c = APIClient()
+        self.c.force_authenticate(get_user_model().objects.create_user('ai_sinov', password='x'))
+        # Nabira -> ota -> bobo -> boboning ukasi
+        self.sorov = {
+            'ab': 'akasining nabirasi', 'ba': 'otasining amakisi', 'ajdod': 3,
+            'zanjir': [
+                {'ism': 'Anvar', 'jins': 'male', 'dir': 'start'},
+                {'ism': 'Botir', 'jins': 'male', 'dir': 'up'},
+                {'ism': 'Davron', 'jins': 'male', 'dir': 'up'},
+                {'ism': 'Eshmat', 'jins': 'male', 'dir': 'up'},
+                {'ism': 'Farhod', 'jins': 'male', 'dir': 'down'},
+            ],
+        }
+
+    def _javob(self, ai_matni):
+        with self.settings(GEMINI_API_KEY='sinov'), patch(
+                'apps.persons.views_pkg.ai._ai_call', return_value=(ai_matni, 'model')) as m:
+            res = self.c.post(self.URL, self.sorov, format='json')
+        self.assertEqual(res.status_code, 200)
+        return res.data, m.call_args[0][0]
+
+    def test_togri_javobga_ismlar_qoyiladi(self):
+        data, sorov = self._javob(
+            '**[B]** — [A] ning otasining amakisi. [O2] — [A]ning bobosi, [B] esa uning ukasi.')
+        self.assertEqual(data['source'], 'model')
+        self.assertEqual(
+            data['text'],
+            'Farhod — Anvarning otasining amakisi. Davron — Anvarning bobosi, Farhod esa uning ukasi.')
+        # Tashqi xizmatga birorta ham ism ketmaydi
+        for z in self.sorov['zanjir']:
+            self.assertNotIn(z['ism'], sorov)
+
+    def test_yaroqsiz_javob_ornida_dastur_matni(self):
+        for yomon in (
+            # Skrinshotdagi holat: xat, birinchi shaxs
+            "Salom [B] aka! [A] bilan qarindosh ekanmiz. [B] — [A]ning otasining amakisi.",
+            "[B] — [A]ning otasining amakisi, siz esa uning avlodisiz, bizning faxrimiz.",
+            "[B] — [A]ning tog'asi.",                       # noto'g'ri qarindoshlik
+            "[A] — [B]ning otasining amakisi.",             # teskari yo'nalish
+            "[B] — [A]ning otasining amakisi. [O9] ham.",   # o'ylab topilgan odam
+            "Ular uzoq qarindosh.", '',
+        ):
+            with self.subTest(yomon):
+                data, _ = self._javob(yomon)
+                self.assertEqual(data['source'], 'template')
+                self.assertEqual(
+                    data['text'],
+                    'Farhod — Anvarning otasining amakisi. Anvar esa Farhodning akasining nabirasi. '
+                    'Ularning eng yaqin umumiy ajdodi — Eshmat: Anvar undan 3 avlod, '
+                    'Farhod esa 1 avlod keyin turadi.')
+
+    def test_ai_kalitsiz_ham_ishlaydi(self):
+        with self.settings(GEMINI_API_KEY='', GROQ_API_KEY=''):
+            res = self.c.post(self.URL, {
+                'ab': 'eri', 'ba': 'xotini', 'ajdod': None,
+                'zanjir': [{'ism': 'Anvar', 'jins': 'male', 'dir': 'start'},
+                           {'ism': 'Gulnora', 'jins': 'female', 'dir': 'spouse'}],
+            }, format='json')
+        self.assertEqual(res.data['text'], 'Gulnora — Anvarning xotini. Anvar esa Gulnoraning eri.')
+
+    def test_notogri_sorov_400(self):
+        from django.core.cache import cache
+        for buzuq in ({}, {**self.sorov, 'zanjir': []}, {**self.sorov, 'ab': ''},
+                      {**self.sorov, 'zanjir': ['x', 'y']},
+                      {'name_a': 'A', 'name_b': 'B', 'relation_label': 'Jiyani'}):
+            cache.clear()
+            self.assertEqual(self.c.post(self.URL, buzuq, format='json').status_code, 400)

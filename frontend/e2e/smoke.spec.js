@@ -703,3 +703,47 @@ for (const [qurilma, eni] of [['kompyuterda', 1280], ['telefonda', 390]]) {
     expect(await page.evaluate(() => !!JSON.parse(localStorage.getItem('auth')).state.user)).toBe(true)
   })
 }
+
+// ── Munosabat: aniq nom va tushuntirish ──────────────────────────
+// Ilgari uzoq qarindosh "Uzoq qarindosh (4/1)" deb chiqar, AI esa
+// tushuntirish o'rniga ikkinchi shaxsga salom-xat yozar edi.
+test("Munosabat ikki tomonga aniq nomlanadi va uchinchi shaxsda tushuntiriladi", async ({ browser }) => {
+  // Service worker so'rovlarni o'zi yuboradi va soxta ro'yxatni chetlab o'tadi
+  const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 800 } })
+  const page = await ctx.newPage()
+  const s = await kirish()
+  const shaxs = (id, first_name, father_id, yil) => ({
+    id, first_name, last_name: 'Sinovov', full_name: `Sinovov ${first_name}`, gender: 'male',
+    father_id, mother_id: null, families: [], child_number: 0,
+    birth_date: yil ? `${yil}-01-01` : null, death_date: null,
+  })
+  const oila = [
+    shaxs(1, 'Eshmat', null), shaxs(2, 'Davron', 1, 1930), shaxs(3, 'Farhod', 1, 1935),
+    shaxs(4, 'Botir', 2, 1960), shaxs(5, 'Celol', 4, 1985), shaxs(6, 'Anvar', 5, 2010),
+  ]
+  await page.route(/\/api\/persons\/\?/, r => r.fulfill({ json: { count: oila.length, results: oila } }))
+  await page.goto('/login')
+  await page.evaluate(s => {
+    localStorage.setItem('refresh', s.refresh)
+    localStorage.setItem('auth', JSON.stringify({ state: { user: s.user, token: s.access }, version: 0 }))
+    localStorage.setItem('onboarding_done', '1')
+    sessionStorage.setItem('pin_expires_at', String(Date.now() + 36e5))
+  }, s)
+  await page.goto('/relationship')
+  for (const [i, ism] of [[0, 'Anvar'], [1, 'Farhod']]) {
+    await page.locator('.rel-search-wrap').nth(i).click()
+    await page.getByText(`Sinovov ${ism}`, { exact: true }).last().click()
+  }
+  const natija = page.locator('.rel-result-left')
+  await expect(natija).toContainText('Sinovov Anvar — Sinovov Farhodning akasining evarasi.')
+  await expect(natija).toContainText('Farhod — Anvarning bobosining amakisi.')
+
+  await page.getByRole('button', { name: /AI orqali tushuntir/ }).click()
+  await expect(page.locator('.rel-result-right')).toContainText(
+    'Farhod — Anvarning bobosining amakisi. Anvar esa Farhodning akasining evarasi. ' +
+    "Ularning eng yaqin umumiy ajdodi — Eshmat: Anvar undan 4 avlod, Farhod esa 1 avlod keyin turadi.",
+    { timeout: 20000 })
+  // Uzun nom telefonda sahifani yon tomonga cho'zmasin
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await ctx.close()
+})
