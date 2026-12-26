@@ -103,6 +103,14 @@ else:
 
 AUTH_USER_MODEL = 'users.User'
 
+# Ro'yxat bo'sh bo'lsa validate_password() hech narsani tekshirmaydi
+# va "12345678" ham o'tib ketadi. Uzunlikni serializerning o'zi tekshiradi.
+AUTH_PASSWORD_VALIDATORS = [
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+]
+
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'apps.users.auth.MehmonJWTAuthentication',

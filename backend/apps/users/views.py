@@ -1,4 +1,5 @@
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.db.models import Q
 from rest_framework import generics, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -7,22 +8,23 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import authenticate
 from decouple import config as env_config
 from .models import User, SiteSetting, OTPCode
-from .serializers import RegisterSerializer, LoginSerializer, UserSerializer, ChangePasswordSerializer
+from .serializers import RegisterSerializer, LoginSerializer, UserSerializer, ChangePasswordSerializer, MeSerializer
 from .permissions import IsAdmin
 from .auth import MEHMON
+from .royxat import javob_togri, savol_yarat, yangi_azo_xabari
 from apps.persons.models import Invite, Person
 from .telegram_otp import send_otp as _send_telegram_otp
 from .sms_otp import send_sms
 from apps.persons.audit import log_action
 
-# Ochiq ro'yxatdan o'tish yopildi: ilgari istalgan odam o'zini qo'shib,
-# token olib, shajarani tahrirlay olardi. Oilaga qo'shilish yo'li —
-# taklif havolasi (InviteRegisterView). Kerak bo'lsa muhit o'zgaruvchisi
-# REGISTRATION_OPEN=True bilan qaytarib ochiladi.
+# Ro'yxatdan o'tish faqat saytga kira olganlarga ochiq: PIN to'g'ri bo'lganda
+# berilgan mehmon tokeni talab qilinadi. PIN'siz ochilsa, istalgan odam API
+# orqali hisob ochib, butun oila ma'lumotini o'qib olardi.
+# REGISTRATION_OPEN=True bu talabni ham olib tashlaydi.
 REGISTRATION_OPEN = env_config('REGISTRATION_OPEN', default=False, cast=bool)
 
 _YOPIQ = {
-    'detail': "Ro'yxatdan o'tish yopiq. Hisob ochish uchun adminga murojaat qiling.",
+    'detail': "Ro'yxatdan o'tish uchun avval sayt PIN kodini kiriting.",
     'code': 'registration_closed',
 }
 
@@ -35,17 +37,46 @@ class RegisterView(generics.CreateAPIView):
     def create(self, request, *args, **kwargs):
         # Admin paneli yangi hisobni shu manzil orqali ochadi — unga ruxsat.
         admin = request.user.is_authenticated and request.user.is_admin
-        if not REGISTRATION_OPEN and not admin:
+        mehmon = request.user.is_authenticated and request.user.username == MEHMON
+        if not (admin or mehmon or REGISTRATION_OPEN):
             return Response(_YOPIQ, status=status.HTTP_403_FORBIDDEN)
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = serializer.save()
+        # Savol oxirida tekshiriladi: login band chiqsa, to'g'ri javob bekor ketmasin
+        if not admin and not javob_togri(request.data.get('kalit'), request.data.get('javob')):
+            return Response({'javob': ["Hisob noto'g'ri. Yangi misolni yeching."]},
+                            status=status.HTTP_400_BAD_REQUEST)
+        try:
+            with transaction.atomic():
+                user = serializer.save(yangi=not admin)
+        except IntegrityError:      # bir vaqtda ikkita bir xil login
+            return Response({'username': ["Bu login band. Boshqasini tanlang."]},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if not admin:
+            yangi_azo_xabari(user)
         refresh = RefreshToken.for_user(user)
         return Response({
             'access':  str(refresh.access_token),
             'refresh': str(refresh),
             'user':    UserSerializer(user).data,
         }, status=status.HTTP_201_CREATED)
+
+class HisobSavoliView(APIView):
+    """Ro'yxatdan o'tishdagi kichik misol."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(savol_yarat())
+
+
+class MehmonTokenView(APIView):
+    """Akkauntdan chiqqan odam mehmon bo'lib qolsin — PIN qayta so'ralmaydi."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        refresh = RefreshToken.for_user(_mehmon_hisobi())
+        return Response({'access': str(refresh.access_token), 'refresh': str(refresh)})
+
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
@@ -59,24 +90,24 @@ class LoginView(APIView):
         return Response({
             'access': str(refresh.access_token),
             'refresh': str(refresh),
-            'user': UserSerializer(user).data
+            'user': UserSerializer(user, context={'request': request}).data
         })
 
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response(UserSerializer(request.user).data)
+        return Response(UserSerializer(request.user, context={'request': request}).data)
 
 class UserListView(generics.ListAPIView):
-    queryset = User.objects.select_related('linked_person').order_by('-is_superuser', 'role', 'username')
+    queryset = User.objects.select_related('linked_person', 'sorov_shaxs').order_by('-is_superuser', 'role', 'username')
     serializer_class = UserSerializer
     permission_classes = [IsAdmin]
 
 
 class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
     """Foydalanuvchini ko'rish / tahrirlash / o'chirish — himoya qoidalari bilan."""
-    queryset = User.objects.select_related('linked_person')
+    queryset = User.objects.select_related('linked_person', 'sorov_shaxs')
     serializer_class = UserSerializer
     permission_classes = [IsAdmin]
 
@@ -128,6 +159,8 @@ class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
             target.share_links.update(created_by=request.user)
             target.invites_sent.update(created_by=request.user)
             log_action(request, 'delete', model_name='User', changes={'repr': target.username})
+            if target.avatar:
+                target.avatar.delete(save=False)
             return super().destroy(request, *args, **kwargs)
 
 
@@ -152,13 +185,45 @@ class MeUpdateView(APIView):
     permission_classes = [IsAuthenticated]
 
     def patch(self, request):
-        user = request.user
-        allowed = ['first_name', 'last_name', 'email', 'phone']
-        for k in allowed:
-            if k in request.data:
-                setattr(user, k, request.data[k])
-        user.save()
-        return Response(UserSerializer(user).data)
+        serializer = MeSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        return Response(UserSerializer(user, context={'request': request}).data)
+
+
+class YangiAzolarView(APIView):
+    """Admin e'tiborini kutayotganlar: yangi hisoblar va shaxsga bog'lash so'rovlari."""
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        return Response({'soni': User.objects.filter(
+            Q(yangi=True) | Q(sorov_shaxs__isnull=False)).count()})
+
+    def post(self, request):
+        User.objects.filter(yangi=True).update(yangi=False)
+        return Response({'ok': True})
+
+
+class ShaxsSorovView(APIView):
+    """Admin foydalanuvchining "bu — men" so'rovini tasdiqlaydi yoki rad etadi."""
+    permission_classes = [IsAdmin]
+
+    def post(self, request, pk):
+        user = User.objects.select_related('sorov_shaxs').filter(pk=pk).first()
+        if not user or not user.sorov_shaxs:
+            return Response({'detail': "So'rov topilmadi."}, status=404)
+        shaxs = user.sorov_shaxs
+        with transaction.atomic():
+            if request.data.get('tasdiq') is True:
+                if shaxs.linked_user_id and shaxs.linked_user_id != user.pk:
+                    return Response({'detail': "Bu shaxs boshqa hisobga bog'langan."}, status=409)
+                Person.objects.filter(linked_user=user).update(linked_user=None)
+                Person.objects.filter(pk=shaxs.pk).update(linked_user=user)
+                log_action(request, 'update', shaxs, changes={'linked_user': [None, user.username]})
+            user.sorov_shaxs = None
+            user.save(update_fields=['sorov_shaxs'])
+        user = User.objects.select_related('linked_person').get(pk=pk)
+        return Response(UserSerializer(user, context={'request': request}).data)
 
 
 class ChangePasswordView(APIView):
@@ -219,6 +284,8 @@ class InviteRegisterView(APIView):
         invite.used    = True
         invite.used_by = user
         invite.save(update_fields=['used', 'used_by'])
+        User.objects.filter(pk=user.pk).update(yangi=True)
+        yangi_azo_xabari(user)
 
         refresh = RefreshToken.for_user(user)
         return Response({

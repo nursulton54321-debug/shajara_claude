@@ -18,13 +18,17 @@ class SafeTokenRefreshView(TokenRefreshView):
 
 urlpatterns = [
     path('register/', views.RegisterView.as_view()),
+    path('hisob-savoli/', views.HisobSavoliView.as_view()),
+    path('mehmon/', views.MehmonTokenView.as_view()),
     path('login/', views.LoginView.as_view()),
     path('refresh/', SafeTokenRefreshView.as_view()),
     path('me/', views.MeView.as_view()),
     path('me/update/', views.MeUpdateView.as_view()),
     path('me/change-password/', views.ChangePasswordView.as_view()),
     path('users/', views.UserListView.as_view()),
+    path('users/yangi/', views.YangiAzolarView.as_view()),
     path('users/<int:pk>/', views.UserDetailView.as_view()),
+    path('users/<int:pk>/shaxs/', views.ShaxsSorovView.as_view()),
     path('roles/', views.UserRolesView.as_view()),
     # 4.1 Invite register
     path('invite-register/', views.InviteRegisterView.as_view()),

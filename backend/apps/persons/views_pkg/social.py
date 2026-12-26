@@ -182,17 +182,27 @@ class MyProfileView(APIView):
         person_id = request.data.get('person_id')
         if not person_id:
             Person.objects.filter(linked_user=request.user).update(linked_user=None)
+            type(request.user).objects.filter(pk=request.user.pk).update(sorov_shaxs=None)
             return Response({'detail': "Bog'liqlik uzildi"})
-        # Bog'langan odam botda shu shaxsni tahrirlay va o'chira oladi,
-        # shuning uchun o'zini istalgan shaxsga bog'lash — huquqni oshirish.
-        if not request.user.can_edit:
-            return Response({'error': "Profilni bog'lash uchun adminga murojaat qiling."}, status=403)
         try:
             person = Person.objects.get(pk=person_id)
         except Person.DoesNotExist:
             return Response({'error': 'Shaxs topilmadi'}, status=404)
         if person.linked_user_id and person.linked_user_id != request.user.pk:
             return Response({'error': "Bu shaxs boshqa hisobga bog'langan."}, status=409)
+        # Bog'langan odam botda shu shaxsni tahrirlay va o'chira oladi, ya'ni
+        # bu huquq beradi. Shuning uchun oddiy a'zoning tanlovi — faqat so'rov.
+        if not request.user.can_edit:
+            from apps.users.royxat import adminga_xabar
+            azo = request.user
+            if person.linked_user_id != azo.pk and azo.sorov_shaxs_id != person.pk:
+                azo.sorov_shaxs = person
+                azo.save(update_fields=['sorov_shaxs'])
+                adminga_xabar("🧬 Shaxsga bog'lash so'rovi",
+                              f"@{azo.username} shajarada o'zini tanladi: {person.full_name}. "
+                              "Foydalanuvchilar bo'limida tasdiqlang.")
+            return Response({'kutilmoqda': person.linked_user_id != azo.pk,
+                             'shaxs': person.full_name})
         Person.objects.filter(linked_user=request.user).update(linked_user=None)
         person.linked_user = request.user
         person.save(update_fields=['linked_user'])

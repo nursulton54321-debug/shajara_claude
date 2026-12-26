@@ -53,11 +53,10 @@ class AdminManagesAccountsTests(TestCase):
 
 class RoyxatdanOtishYopiqTests(TestCase):
     """
-    Ochiq ro'yxatdan o'tish yopiq.
+    PIN kiritilmagan bo'lsa ro'yxatdan o'tib bo'lmaydi.
 
-    Ilgari istalgan odam `/api/auth/register/` orqali o'ziga hisob
-    ochib, token olib, shajarani ko'ra olardi. Endi oilaga qo'shilish
-    faqat taklif havolasi orqali.
+    Aks holda istalgan odam `/api/auth/register/` orqali o'ziga hisob
+    ochib, token olib, shajarani ko'ra olardi.
     """
 
     def test_register_403(self):
@@ -258,3 +257,211 @@ class BoshAdminniOchirishTests(TestCase):
         from apps.users.models import User
         self.c.force_authenticate(User.objects.create_user('oddiy', password='x', role='admin'))
         self.assertEqual(self._ochir(self.eski), 403)
+
+
+def _yech(savol):
+    a, amal, b = savol.split()
+    a, b = int(a), int(b)
+    return {'+': a + b, '-': a - b, '×': a * b}[amal]
+
+
+class MustaqilRoyxatTests(TestCase):
+    """PIN ni bilgan odam o'zi hisob ochadi, admin xabar oladi."""
+
+    URL = '/api/auth/register/'
+
+    def setUp(self):
+        from django.core.cache import cache
+        from rest_framework.test import APIClient
+        from apps.users.models import User
+        from apps.users.views import _mehmon_hisobi
+        cache.clear()
+        self.User = User
+        self.admin = User.objects.create_user('bosh_admin', password='x', role='admin')
+        self.c = APIClient()
+        self.c.force_authenticate(_mehmon_hisobi())
+
+    def _tana(self, **qoshimcha):
+        from django.core.cache import cache
+        cache.clear()       # tezlik cheklovi testga xalal bermasin
+        s = self.c.get('/api/auth/hisob-savoli/').data
+        return {'username': 'Yangi_Azo', 'password': 'Olmazor-tog2', 'first_name': 'Yangi',
+                'kalit': s['kalit'], 'javob': str(_yech(s['savol'])), **qoshimcha}
+
+    def test_royxatdan_otadi_va_adminga_xabar_boradi(self):
+        from unittest.mock import patch
+        with patch('apps.users.royxat._fonda', side_effect=lambda ish: ish()), \
+                patch('apps.users.royxat._telegram') as tg, \
+                patch('apps.persons.push.hammaga_yubor') as push, \
+                self.captureOnCommitCallbacks(execute=True):
+            res = self.c.post(self.URL, self._tana(role='admin', is_superuser=True), format='json')
+        self.assertEqual(res.status_code, 201, res.data)
+        azo = self.User.objects.get(username='Yangi_Azo')
+        self.assertEqual((azo.role, azo.is_superuser, azo.yangi), ('user', False, True))
+        self.assertTrue(res.data['access'])
+        self.assertIn('@Yangi_Azo', tg.call_args[0][1])
+        self.assertEqual(push.call_args[1]['user'], self.admin)
+        self.assertEqual(push.call_count, 1)        # faqat adminga
+
+    def test_telegram_xabari_faqat_adminga_va_html_xavfsiz(self):
+        from unittest.mock import patch
+        from apps.bot.models import TelegramUser
+        from apps.users import royxat
+        oddiy = self.User.objects.create_user('oddiy_tg', password='x')
+        for tg_id, user in ((111, self.admin), (222, oddiy)):
+            TelegramUser.objects.create(telegram_id=tg_id, user=user, status='approved')
+        with self.settings(TELEGRAM_BOT_TOKEN='sinov'), patch('requests.post') as post:
+            royxat._telegram('Sarlavha', '<b>ism</b>', '/admin/users')
+        self.assertEqual(post.call_count, 1)
+        tana = post.call_args[1]['json']
+        self.assertEqual(tana['chat_id'], 111)
+        self.assertIn('&lt;b&gt;ism&lt;/b&gt;', tana['text'])
+
+    def test_notogri_yoki_ishlatilgan_javob_otmaydi(self):
+        tana = self._tana()
+        togri = tana['javob']
+        for javob, kalit in (('999', tana['kalit']),
+                             (togri, tana['kalit']),        # kalit endi sarflangan
+                             (togri, 'soxta'), ('', None)):
+            res = self.c.post(self.URL, {**tana, 'javob': javob, 'kalit': kalit}, format='json')
+            self.assertEqual(res.status_code, 400)
+            self.assertIn('javob', res.data)
+        self.assertFalse(self.User.objects.filter(username='Yangi_Azo').exists())
+
+    def test_kalitda_javob_korinmaydi(self):
+        from django.core import signing
+        from apps.users.royxat import _TUZ, savol_yarat
+        s = savol_yarat()
+        nonce, imzo = signing.loads(s['kalit'], salt=_TUZ)
+        self.assertEqual((len(nonce), len(imzo)), (16, 40))
+
+    def test_takror_login_otmaydi_va_togri_javob_bekor_ketmaydi(self):
+        tana = self._tana(username='BOSH_ADMIN')
+        res = self.c.post(self.URL, tana, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('username', res.data)
+        res = self.c.post(self.URL, {**tana, 'username': 'boshqa'}, format='json')
+        self.assertEqual(res.status_code, 201, res.data)
+
+    def test_yaroqsiz_login_va_parol(self):
+        for qosh, maydon in (({'username': 'ab'}, 'username'), ({'username': 'bo sh'}, 'username'),
+                             ({'username': 'Mehmon'}, 'username'), ({'password': '12345678'}, 'password'),
+                             ({'password': 'password'}, 'password'),
+                             ({'password': 'yangi_azo'}, 'password')):
+            with self.subTest(qosh):
+                res = self.c.post(self.URL, self._tana(**qosh), format='json')
+                self.assertEqual(res.status_code, 400)
+                self.assertIn(maydon, res.data)
+
+    def test_pinsiz_savol_ham_berilmaydi(self):
+        from rest_framework.test import APIClient
+        self.assertEqual(APIClient().get('/api/auth/hisob-savoli/').status_code, 401)
+
+    def test_yangilar_soni_faqat_adminga(self):
+        azo = self.User.objects.create_user('kutmoqda', password='x', yangi=True)
+        self.c.force_authenticate(azo)
+        self.assertEqual(self.c.get('/api/auth/users/yangi/').status_code, 403)
+        self.c.force_authenticate(self.admin)
+        self.assertEqual(self.c.get('/api/auth/users/yangi/').data['soni'], 1)
+        self.c.post('/api/auth/users/yangi/')
+        self.assertEqual(self.c.get('/api/auth/users/yangi/').data['soni'], 0)
+
+
+class ProfilTests(TestCase):
+    URL = '/api/auth/me/update/'
+
+    def setUp(self):
+        from rest_framework.test import APIClient
+        from apps.persons.models import Person
+        from apps.users.models import User
+        self.User = User
+        self.azo = User.objects.create_user('azo', password='x')
+        self.admin = User.objects.create_user('adm', password='x', role='admin',
+                                              phone='+998 90 111 22 33', telegram='@Band_nom')
+        self.shaxs = Person.objects.create(first_name='Sinov', last_name='Sinovov', gender='male')
+        self.c = APIClient()
+        self.c.force_authenticate(self.azo)
+
+    def test_telefon_va_telegram_bir_xil_saqlanadi(self):
+        for kirdi, chiqdi in (('90 123 45 67', '+998901234567'), ('+998901234567', '+998901234567'), ('', '')):
+            res = self.c.patch(self.URL, {'phone': kirdi}, format='json')
+            self.assertEqual((res.status_code, res.data['phone']), (200, chiqdi))
+        for kirdi, chiqdi in (('nomim_1', '@nomim_1'), ('https://t.me/nomim_1', '@nomim_1'), ('123456789', '123456789')):
+            res = self.c.patch(self.URL, {'telegram': kirdi}, format='json')
+            self.assertEqual((res.status_code, res.data['telegram']), (200, chiqdi))
+
+    def test_yaroqsiz_va_takror_qiymat_400(self):
+        for maydon, qiymat in (('phone', 'nurimron'), ('phone', '123'), ('phone', '901112233'),
+                               ('telegram', '@ab'), ('telegram', '@band_NOM'), ('email', 'xato')):
+            with self.subTest(qiymat):
+                res = self.c.patch(self.URL, {maydon: qiymat}, format='json')
+                self.assertEqual(res.status_code, 400)
+                self.assertIn(maydon, res.data)
+
+    def test_huquqni_ozi_oshira_olmaydi(self):
+        self.c.patch(self.URL, {'role': 'admin', 'is_superuser': True, 'first_name': 'Ali'}, format='json')
+        self.azo.refresh_from_db()
+        self.assertEqual((self.azo.role, self.azo.is_superuser, self.azo.first_name), ('user', False, 'Ali'))
+
+    def test_rasm_yuklash_almashtirish_ochirish(self):
+        import io
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        from apps.persons.models import MediaFile
+
+        def rasm():
+            b = io.BytesIO()
+            Image.new('RGB', (900, 500), 'red').save(b, 'PNG')
+            return SimpleUploadedFile('a.png', b.getvalue(), 'image/png')
+        for _ in range(2):          # ikkinchisi birinchisini almashtiradi
+            res = self.c.patch(self.URL, {'avatar': rasm()}, format='multipart')
+            self.assertEqual(res.status_code, 200, res.data)
+            self.assertEqual(MediaFile.objects.filter(name__startswith='avatars/').count(), 1)
+        fayl = self.c.get(res.data['avatar_url'].replace('http://testserver', ''))
+        self.assertEqual(Image.open(io.BytesIO(fayl.content)).size, (400, 400))
+        res = self.c.patch(self.URL, {'avatar': SimpleUploadedFile('a.png', b'rasm emas', 'image/png')},
+                           format='multipart')
+        self.assertEqual(res.status_code, 400)
+        res = self.c.patch(self.URL, {'clear_avatar': True}, format='json')
+        self.assertIsNone(res.data['avatar_url'])
+        self.assertFalse(MediaFile.objects.filter(name__startswith='avatars/').exists())
+
+    def test_shaxs_sorovi_admin_tasdiqlagach_boglanadi(self):
+        from unittest.mock import patch
+        with patch('apps.users.royxat.adminga_xabar') as xabar:
+            for _ in range(2):      # takror bosilsa admin ikki marta bezovta qilinmaydi
+                self.c.post('/api/persons/my-profile/', {'person_id': self.shaxs.pk}, format='json')
+        self.assertEqual(xabar.call_count, 1)
+        self.shaxs.refresh_from_db()
+        self.assertIsNone(self.shaxs.linked_user)
+
+        yol = f'/api/auth/users/{self.azo.pk}/shaxs/'
+        self.assertEqual(self.c.post(yol, {'tasdiq': True}, format='json').status_code, 403)
+        self.c.force_authenticate(self.admin)
+        res = self.c.post(yol, {'tasdiq': True}, format='json')
+        self.assertEqual(res.data['linked_person_id'], self.shaxs.pk)
+        self.assertIsNone(res.data['sorov_shaxs'])
+        self.assertEqual(self.c.post(yol, {'tasdiq': True}, format='json').status_code, 404)
+
+    def test_shaxs_sorovi_rad_etiladi(self):
+        self.azo.sorov_shaxs = self.shaxs
+        self.azo.save()
+        self.c.force_authenticate(self.admin)
+        res = self.c.post(f'/api/auth/users/{self.azo.pk}/shaxs/', {'tasdiq': False}, format='json')
+        self.assertEqual((res.data['linked_person_id'], res.data['sorov_shaxs']), (None, None))
+
+    def test_zahirada_rasm_va_telegram_bor(self):
+        import io
+        import zipfile
+        from django.core.files.base import ContentFile
+        from apps.persons.backup import build_backup_zip, restore_backup_zip
+        self.azo.telegram, self.azo.sorov_shaxs = '@nomim_1', self.shaxs
+        self.azo.avatar.save('x.webp', ContentFile(b'rasm'))
+        data, _ = build_backup_zip()
+        self.assertIn('photos/avatars/x.webp', zipfile.ZipFile(io.BytesIO(data)).namelist())
+        self.azo.delete()
+        self.shaxs.delete()
+        restore_backup_zip(io.BytesIO(data))
+        azo = self.User.objects.get(username='azo')
+        self.assertEqual((azo.telegram, azo.avatar.name, azo.sorov_shaxs),
+                         ('@nomim_1', 'avatars/x.webp', None))

@@ -1,257 +1,342 @@
 /**
- * Mening profilim — hisob ma'lumotlari va parol almashtirish
+ * Mening profilim — rasm, aloqa ma'lumotlari, shajaradagi o'rni va parol
  */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { updateMe, changePassword } from '../../api/users'
+import { getPersons, linkMyProfile, unlinkMyProfile } from '../../api/persons'
 import useAuthStore from '../../store/authStore'
 import useThemeStore from '../../store/themeStore'
-import AuthModal from '../../components/AuthModal'
+import ParolKuchi from '../../components/PasswordStrength'
 import toast from 'react-hot-toast'
 
+const fz = n => `calc(${n}px * var(--fs, 1))`
+
+/** Serverdagi maydon xatolari → { maydon: matn } */
+function xatolar(err) {
+  const d = err?.response?.data
+  if (!d || typeof d !== 'object') return { umumiy: "Saqlab bo'lmadi. Qayta urinib ko'ring." }
+  return Object.fromEntries(Object.entries(d).map(([k, v]) => [k, Array.isArray(v) ? v[0] : String(v)]))
+}
+
+const raqamlar = (s) => (s || '').replace(/\D/g, '').slice(0, 15)
+
 export default function MyProfilePage() {
-  const { user, login } = useAuthStore()
-  const { isDark }      = useThemeStore()
-  const [showAuth, setShowAuth] = useState(false)
+  const user = useAuthStore(s => s.user)
+  const setUser = useAuthStore(s => s.setUser)
+  const refreshUser = useAuthStore(s => s.refreshUser)
+  // Sahifa faqat kirganlarga ochiladi (App.jsx, PrivateRoute). Chiqish
+  // tugmasi bosilgan lahzada esa user hali shu sahifa turganda yo'qoladi.
+  if (!user) return null
+  return <Profil key={user.id} user={user} setUser={setUser} refreshUser={refreshUser} />
+}
 
-  if (!user) return (
-    <>
-      {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
-      <div style={{
-        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-        minHeight: '60vh', gap: 20, padding: 24,
-      }}>
-        <div style={{ fontSize: 'calc(64px * var(--fs, 1))' }}>🔒</div>
-        <div style={{ fontSize: 'calc(20px * var(--fs, 1))', fontWeight: 800, color: isDark ? '#f1f5f9' : '#1e293b' }}>
-          Kirish talab etiladi
-        </div>
-        <div style={{ fontSize: 'calc(14px * var(--fs, 1))', color: isDark ? '#94a3b8' : '#64748b', textAlign: 'center', maxWidth: 320 }}>
-          Profilingizni ko'rish uchun akkauntga kiring yoki ro'yxatdan o'ting
-        </div>
-        <button
-          onClick={() => setShowAuth(true)}
-          style={{
-            padding: '12px 32px', borderRadius: 14, border: 'none', cursor: 'pointer',
-            background: 'linear-gradient(135deg,#6366f1,#7c3aed)', color: 'white',
-            fontSize: 'calc(15px * var(--fs, 1))', fontWeight: 700, boxShadow: '0 4px 16px rgba(99,102,241,0.4)',
-          }}>
-          🔑 Kirish
-        </button>
-      </div>
-    </>
-  )
+function Profil({ user, setUser, refreshUser }) {
+  const { isDark } = useThemeStore()
+  const s = uslublar(isDark)
+  // Admin so'rovni tasdiqlagan bo'lishi mumkin
+  useEffect(() => { refreshUser() }, [refreshUser])
 
-  const [form, setForm] = useState({
-    first_name: user?.first_name || '',
-    last_name:  user?.last_name  || '',
-    email:      user?.email      || '',
-    phone:      user?.phone      || '',
-  })
-  const [pw, setPw] = useState({ old_password: '', password: '', password2: '' })
-  const [saving, setSaving] = useState(false)
-  const [pwSaving, setPwSaving] = useState(false)
-
-  const card = {
-    background: isDark ? '#1e293b' : '#ffffff',
-    borderRadius: 20,
-    border: `1px solid ${isDark ? '#334155' : '#f1f5f9'}`,
-    boxShadow: isDark ? '0 4px 24px rgba(0,0,0,0.3)' : '0 4px 24px rgba(0,0,0,0.06)',
-  }
-  const inputStyle = {
-    width: '100%', padding: '10px 13px', fontSize: 'calc(14px * var(--fs, 1))',
-    borderRadius: 11, outline: 'none',
-    background: isDark ? '#0f172a' : '#f8fafc',
-    border: `1.5px solid ${isDark ? '#334155' : '#e2e8f0'}`,
-    color: 'var(--text-primary)',
-    boxSizing: 'border-box',
-  }
-  const labelStyle = {
-    fontSize: 'calc(11px * var(--fs, 1))', fontWeight: 700, color: 'var(--text-secondary)',
-    display: 'block', marginBottom: 5,
-  }
-
-  const handleSave = async () => {
-    setSaving(true)
-    try {
-      const res = await updateMe(form)
-      login(res.data, useAuthStore.getState().token)
-      toast.success('✅ Ma\'lumotlar saqlandi!')
-    } catch { toast.error('Xato yuz berdi') }
-    finally { setSaving(false) }
-  }
-
-  const handlePwSave = async () => {
-    if (!pw.old_password) { toast.error('Eski parolni kiriting'); return }
-    if (!pw.password) { toast.error('Yangi parol kiriting'); return }
-    if (pw.password !== pw.password2) { toast.error('Parollar mos emas'); return }
-    if (pw.password.length < 6) { toast.error('Parol kamida 6 ta belgi'); return }
-    setPwSaving(true)
-    try {
-      await changePassword({ old_password: pw.old_password, new_password: pw.password })
-      setPw({ old_password: '', password: '', password2: '' })
-      toast.success('🔒 Parol yangilandi!')
-    } catch (e) {
-      const msg = e?.response?.data?.old_password?.[0] || e?.response?.data?.detail || 'Xato yuz berdi'
-      toast.error(msg)
-    }
-    finally { setPwSaving(false) }
-  }
-
+  const ism = `${user.first_name || ''} ${user.last_name || ''}`.trim()
   return (
-    <div style={{
-      padding: '20px 16px', paddingBottom: 88,
-      maxWidth: 560, margin: '0 auto',
-      color: 'var(--text-primary)',
-    }}>
-
-      {/* ── Avatar + ismi ── */}
-      <div style={{ display:'flex', alignItems:'center', gap:16, marginBottom:24 }}>
-        <div style={{
-          width:60, height:60, borderRadius:'50%', flexShrink:0,
-          background:'linear-gradient(135deg,#6366f1,#7c3aed)',
-          display:'flex', alignItems:'center', justifyContent:'center',
-          fontSize:'calc(26px * var(--fs, 1))', color:'white', fontWeight:800,
-          boxShadow:'0 4px 16px rgba(99,102,241,0.4)',
-        }}>
-          {user?.first_name?.[0]?.toUpperCase() || user?.username?.[0]?.toUpperCase() || 'U'}
-        </div>
-        <div>
-          <div style={{ fontSize:'calc(20px * var(--fs, 1))', fontWeight:900, letterSpacing:'-0.3px' }}>
-            {user?.first_name || ''} {user?.last_name || ''}
-          </div>
-          <div style={{ fontSize:'calc(13px * var(--fs, 1))', color:'var(--text-secondary)', marginTop:2 }}>
-            @{user?.username}
-            {user?.is_staff && (
-              <span style={{ marginLeft:8, fontSize:'max(10.5px, calc(10px * var(--fs, 1)))', fontWeight:800, color:'#6366f1',
-                background: isDark?'#1e1b4b':'#eef2ff', padding:'2px 8px', borderRadius:20 }}>
-                Admin
-              </span>
-            )}
+    <div className="prof">
+      <style>{CSS}</style>
+      <div style={{ ...s.card, display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap', marginBottom: 16 }}>
+        <Rasm user={user} setUser={setUser} s={s} />
+        <div style={{ minWidth: 0, flex: '1 1 200px' }}>
+          <h1 style={{ margin: 0, fontSize: fz(22), fontWeight: 900, overflowWrap: 'anywhere' }}>{ism || user.username}</h1>
+          <div style={{ fontSize: fz(13), color: 'var(--text-secondary)', marginTop: 3 }}>
+            @{user.username} · {user.role_label || 'Foydalanuvchi'}
           </div>
         </div>
       </div>
 
-      {/* ── Asosiy ma'lumotlar ── */}
-      <div style={{ ...card, padding:20, marginBottom:16 }}>
-        <div style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:800, marginBottom:16, display:'flex', alignItems:'center', gap:8 }}>
-          <span style={{
-            width:28, height:28, borderRadius:8,
-            background:'linear-gradient(135deg,#3b82f6,#6366f1)',
-            display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(13px * var(--fs, 1))',
-          }}>👤</span>
-          Shaxsiy ma'lumotlar
+      <div className="prof-grid">
+        <Malumotlar user={user} setUser={setUser} s={s} />
+        <div className="prof-ustun">
+          <Shajaradagi user={user} refreshUser={refreshUser} s={s} />
+          <Parol user={user} s={s} />
         </div>
-
-        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
-          {[
-            ['first_name', 'Ism'],
-            ['last_name',  'Familiya'],
-          ].map(([k, label]) => (
-            <div key={k}>
-              <label style={labelStyle}>{label}</label>
-              <input
-                type="text" value={form[k]}
-                onChange={e => setForm(f => ({ ...f, [k]: e.target.value }))}
-                style={inputStyle}
-                placeholder={label}
-              />
-            </div>
-          ))}
-        </div>
-
-        <div style={{ marginTop:12 }}>
-          <label style={labelStyle}>Email</label>
-          <input
-            type="email" value={form.email}
-            onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-            style={inputStyle}
-            placeholder="email@example.com"
-          />
-        </div>
-
-        <div style={{ marginTop:12 }}>
-          <label style={labelStyle}>Telefon</label>
-          <input
-            type="tel" value={form.phone}
-            onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
-            style={inputStyle}
-            placeholder="+998 90 000 00 00"
-          />
-        </div>
-
-        <button
-          onClick={handleSave} disabled={saving}
-          style={{
-            marginTop:16, width:'100%', padding:'11px', borderRadius:12, border:'none',
-            background: saving ? '#a5b4fc' : 'linear-gradient(135deg,#4f46e5,#7c3aed)',
-            color:'white', fontWeight:800, fontSize:'calc(14px * var(--fs, 1))', cursor: saving ? 'default' : 'pointer',
-            boxShadow:'0 4px 14px rgba(99,102,241,0.35)',
-          }}>
-          {saving ? '⏳ Saqlanmoqda...' : '💾 Saqlash'}
-        </button>
-      </div>
-
-      {/* ── Parol almashtirish ── */}
-      <div style={{ ...card, padding:20 }}>
-        <div style={{ fontSize:'calc(14px * var(--fs, 1))', fontWeight:800, marginBottom:16, display:'flex', alignItems:'center', gap:8 }}>
-          <span style={{
-            width:28, height:28, borderRadius:8,
-            background:'linear-gradient(135deg,#ef4444,#dc2626)',
-            display:'flex', alignItems:'center', justifyContent:'center', fontSize:'calc(13px * var(--fs, 1))',
-          }}>🔒</span>
-          Parolni almashtirish
-        </div>
-
-        <div style={{ marginBottom:12 }}>
-          <label style={labelStyle}>Eski parol</label>
-          <input
-            type="password" value={pw.old_password}
-            onChange={e => setPw(p => ({ ...p, old_password: e.target.value }))}
-            style={inputStyle}
-            placeholder="Joriy parolingiz"
-          />
-        </div>
-
-        <div style={{ marginBottom:12 }}>
-          <label style={labelStyle}>Yangi parol</label>
-          <input
-            type="password" value={pw.password}
-            onChange={e => setPw(p => ({ ...p, password: e.target.value }))}
-            style={inputStyle}
-            placeholder="Kamida 6 ta belgi"
-          />
-        </div>
-
-        <div>
-          <label style={labelStyle}>Parolni tasdiqlang</label>
-          <input
-            type="password" value={pw.password2}
-            onChange={e => setPw(p => ({ ...p, password2: e.target.value }))}
-            style={{
-              ...inputStyle,
-              borderColor: pw.password2 && pw.password !== pw.password2
-                ? '#ef4444'
-                : (isDark ? '#334155' : '#e2e8f0'),
-            }}
-            placeholder="Parolni qayta kiriting"
-          />
-          {pw.password2 && pw.password !== pw.password2 && (
-            <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:'#ef4444', marginTop:4 }}>
-              ⚠️ Parollar mos emas
-            </div>
-          )}
-        </div>
-
-        <button
-          onClick={handlePwSave} disabled={pwSaving}
-          style={{
-            marginTop:16, width:'100%', padding:'11px', borderRadius:12, border:'none',
-            background: pwSaving ? '#fca5a5' : 'linear-gradient(135deg,#ef4444,#dc2626)',
-            color:'white', fontWeight:800, fontSize:'calc(14px * var(--fs, 1))', cursor: pwSaving ? 'default' : 'pointer',
-            boxShadow:'0 4px 14px rgba(239,68,68,0.35)',
-          }}>
-          {pwSaving ? '⏳ Yangilanmoqda...' : '🔒 Parolni yangilash'}
-        </button>
       </div>
     </div>
   )
 }
+
+// ─── Rasm ─────────────────────────────────────────────────────
+function Rasm({ user, setUser, s }) {
+  const fayl = useRef(null)
+  const [band, setBand] = useState(false)
+  const [buzuq, setBuzuq] = useState(false)
+  useEffect(() => setBuzuq(false), [user.avatar_url])
+
+  async function saqla(tana, xabar) {
+    setBand(true)
+    try {
+      setUser((await updateMe(tana)).data)
+      toast.success(xabar)
+    } catch (err) {
+      const x = xatolar(err)
+      toast.error(x.avatar || x.detail || x.umumiy || "Rasm saqlanmadi")
+    } finally { setBand(false) }
+  }
+  function tanlandi(e) {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    if (f.size > 10 * 1024 * 1024) { toast.error("Rasm 10 MB dan kichik bo'lsin."); return }
+    const fd = new FormData()
+    fd.append('avatar', f)
+    saqla(fd, 'Rasm yangilandi')
+  }
+
+  const bor = user.avatar_url && !buzuq
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div style={{
+        width: 92, height: 92, borderRadius: '50%', flexShrink: 0, overflow: 'hidden', opacity: band ? 0.5 : 1,
+        background: 'linear-gradient(135deg,#6366f1,#7c3aed)', color: 'white', fontWeight: 800, fontSize: fz(36),
+        display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 16px rgba(99,102,241,0.4)',
+      }}>
+        {bor
+          ? <img src={user.avatar_url} alt="Profil rasmi" onError={() => setBuzuq(true)}
+              style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          : (user.first_name?.[0] || user.username?.[0] || 'U').toUpperCase()}
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <input ref={fayl} type="file" accept="image/*" hidden onChange={tanlandi} data-testid="avatar-fayl" />
+        <button type="button" onClick={() => fayl.current.click()} disabled={band} style={s.kichik}>
+          {band ? '⏳ Saqlanmoqda…' : bor ? '📷 Almashtirish' : '📷 Rasm yuklash'}
+        </button>
+        {user.avatar_url && (
+          <button type="button" onClick={() => saqla({ clear_avatar: true }, "Rasm o'chirildi")} disabled={band}
+            style={{ ...s.kichik, color: '#ef4444' }}>🗑 O'chirish</button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ─── Shaxsiy ma'lumotlar ──────────────────────────────────────
+function Malumotlar({ user, setUser, s }) {
+  const [form, setForm] = useState({
+    first_name: user.first_name || '', last_name: user.last_name || '',
+    phone: raqamlar(user.phone), email: user.email || '', telegram: user.telegram || '',
+  })
+  const [xato, setXato] = useState({})
+  const [band, setBand] = useState(false)
+  const yoz = (k, v) => { setForm(f => ({ ...f, [k]: v })); setXato(x => ({ ...x, [k]: '', umumiy: '' })) }
+
+  async function saqla(e) {
+    e.preventDefault()
+    setBand(true)
+    try {
+      const { data } = await updateMe({ ...form, phone: form.phone ? `+${form.phone}` : '' })
+      setUser(data)
+      setForm(f => ({ ...f, phone: raqamlar(data.phone), telegram: data.telegram }))
+      setXato({})
+      toast.success("Ma'lumotlar saqlandi")
+    } catch (err) { setXato(xatolar(err)) } finally { setBand(false) }
+  }
+
+  const maydon = (k, nomi, atr = {}) => (
+    <Maydon nomi={nomi} xato={xato[k]} s={s}>
+      <input value={form[k]} onChange={e => yoz(k, e.target.value)} style={s.input(xato[k])} {...atr} />
+    </Maydon>
+  )
+  return (
+    <form onSubmit={saqla} style={s.card} noValidate>
+      <Sarlavha belgi="👤">Shaxsiy ma'lumotlar</Sarlavha>
+      <div className="prof-juft">
+        {maydon('first_name', 'Ism', { autoComplete: 'given-name', maxLength: 150 })}
+        {maydon('last_name', 'Familiya', { autoComplete: 'family-name', maxLength: 150 })}
+        <Maydon nomi="Telefon" xato={xato.phone} s={s}>
+          <span style={{ position: 'relative', display: 'block' }}>
+            <span aria-hidden="true" style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)', fontSize: fz(14) }}>+</span>
+            <input value={form.phone} onChange={e => yoz('phone', raqamlar(e.target.value))}
+              type="tel" inputMode="numeric" name="phone" autoComplete="tel" placeholder="998901234567"
+              style={{ ...s.input(xato.phone), paddingLeft: 26 }} />
+          </span>
+        </Maydon>
+        {maydon('email', 'Email', { type: 'email', autoComplete: 'email', placeholder: 'email@example.com' })}
+      </div>
+      {maydon('telegram', 'Telegram: @username yoki ID raqam', {
+        autoComplete: 'off', autoCapitalize: 'none', spellCheck: false, maxLength: 60, placeholder: '@username yoki 123456789' })}
+      {xato.umumiy && <div role="alert" style={s.xato}>{xato.umumiy}</div>}
+      <button type="submit" disabled={band} style={s.asosiy('#4f46e5,#7c3aed', band)}>
+        {band ? '⏳ Saqlanmoqda…' : '💾 Saqlash'}
+      </button>
+    </form>
+  )
+}
+
+// ─── Shajaradagi o'zi ─────────────────────────────────────────
+function Shajaradagi({ user, refreshUser, s }) {
+  const [q, setQ] = useState('')
+  const [topildi, setTopildi] = useState(null)   // null — hali qidirilmagan
+  const [band, setBand] = useState(false)
+  const [almashtir, setAlmashtir] = useState(false)
+  const tanlash = almashtir || (!user.linked_person_id && !user.sorov_shaxs)
+
+  useEffect(() => {
+    const matn = q.trim()
+    if (!tanlash || matn.length < 2) { setTopildi(null); return }
+    let eskirdi = false
+    const t = setTimeout(() => {
+      getPersons({ search: matn, page_size: 8 })
+        .then(r => { if (!eskirdi) setTopildi((r.data.results || r.data).slice(0, 8)) })
+        .catch(() => { if (!eskirdi) setTopildi([]) })
+    }, 300)
+    return () => { eskirdi = true; clearTimeout(t) }
+  }, [q, tanlash])
+
+  async function bajar(ish, xabar) {
+    setBand(true)
+    try {
+      const { data } = await ish()
+      await refreshUser()
+      setQ(''); setAlmashtir(false)
+      toast.success(data?.kutilmoqda ? "So'rov yuborildi. Admin tasdiqlagach bog'lanadi." : xabar)
+    } catch (err) {
+      toast.error(err?.response?.data?.error || "Saqlab bo'lmadi")
+    } finally { setBand(false) }
+  }
+
+  return (
+    <section style={s.card}>
+      <Sarlavha belgi="🧬">Shajaradagi o'zim</Sarlavha>
+      {user.linked_person_id && (
+        <div style={{ fontSize: fz(14), marginBottom: 10 }}>
+          ✅ <Link to={`/persons/${user.linked_person_id}`} style={{ color: '#6366f1', fontWeight: 800 }}>{user.linked_person_name}</Link>
+        </div>
+      )}
+      {user.sorov_shaxs && (
+        <div style={{ fontSize: fz(13), marginBottom: 10, padding: '9px 12px', borderRadius: 11, background: '#f59e0b1f', border: '1px solid #f59e0b55' }}>
+          ⏳ <strong>{user.sorov_shaxs_name}</strong> — admin tasdig'i kutilmoqda
+        </div>
+      )}
+      {tanlash ? (
+        <>
+          <Maydon nomi="Ismingizni qidirib, ro'yxatdan o'zingizni tanlang" s={s}>
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="🔍 Kamida 2 ta harf" autoComplete="off" style={s.input()} />
+          </Maydon>
+          {topildi && (
+            <div className="prof-royxat" style={{ border: `1px solid ${s.chiziq}` }}>
+              {topildi.length === 0 && <div style={{ padding: 12, color: 'var(--text-secondary)', fontSize: fz(13) }}>Topilmadi</div>}
+              {topildi.map(p => (
+                <button key={p.id} type="button" disabled={band}
+                  onClick={() => bajar(() => linkMyProfile(p.id), "Shajaraga bog'landi")}
+                  style={{ borderBottom: `1px solid ${s.chiziq}` }}>
+                  <span>{p.gender === 'female' ? '👩' : '👨'} {p.full_name}</span>
+                  {p.birth_date && <span style={{ color: 'var(--text-secondary)' }}>{p.birth_date.slice(0, 4)}</span>}
+                </button>
+              ))}
+            </div>
+          )}
+          {almashtir && <button type="button" onClick={() => { setAlmashtir(false); setQ('') }} style={s.kichik}>Bekor qilish</button>}
+        </>
+      ) : (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" onClick={() => setAlmashtir(true)} disabled={band} style={s.kichik}>🔄 Boshqasini tanlash</button>
+          <button type="button" onClick={() => bajar(unlinkMyProfile, "Bog'liqlik uzildi")} disabled={band}
+            style={{ ...s.kichik, color: '#ef4444' }}>{user.linked_person_id ? '✕ Uzish' : "✕ So'rovni bekor qilish"}</button>
+        </div>
+      )}
+    </section>
+  )
+}
+
+// ─── Parol ────────────────────────────────────────────────────
+function Parol({ user, s }) {
+  const BOSH = { old_password: '', new_password: '', takror: '' }
+  const [pw, setPw] = useState(BOSH)
+  const [xato, setXato] = useState({})
+  const [band, setBand] = useState(false)
+  const yoz = (k, v) => { setPw(p => ({ ...p, [k]: v })); setXato(x => ({ ...x, [k]: '', umumiy: '' })) }
+
+  async function saqla(e) {
+    e.preventDefault()
+    const x = {}
+    if (!pw.old_password) x.old_password = 'Eski parolni kiriting.'
+    if (pw.new_password.length < 8) x.new_password = 'Parol kamida 8 ta belgi.'
+    if (pw.new_password !== pw.takror) x.takror = 'Parollar mos emas.'
+    if (Object.keys(x).length) { setXato(x); return }
+    setBand(true)
+    try {
+      await changePassword({ old_password: pw.old_password, new_password: pw.new_password })
+      setPw(BOSH); setXato({})
+      toast.success('Parol yangilandi')
+    } catch (err) { setXato(xatolar(err)) } finally { setBand(false) }
+  }
+
+  const maydon = (k, nomi, auto) => (
+    <Maydon nomi={nomi} xato={xato[k]} s={s}>
+      <input type="password" value={pw[k]} onChange={e => yoz(k, e.target.value)} autoComplete={auto} style={s.input(xato[k])} />
+    </Maydon>
+  )
+  return (
+    <form onSubmit={saqla} style={s.card} noValidate>
+      <Sarlavha belgi="🔒">Parolni almashtirish</Sarlavha>
+      {/* Brauzer loginni shu yerga yozadi; usiz u "Telefon" maydonini to'ldirardi */}
+      <input type="text" name="username" autoComplete="username" value={user.username} readOnly hidden />
+      {maydon('old_password', 'Eski parol', 'current-password')}
+      <div className="prof-juft">
+        <div>
+          {maydon('new_password', 'Yangi parol (kamida 8 belgi)', 'new-password')}
+          <div style={{ margin: '-6px 0 12px' }}>
+            <ParolKuchi parol={pw.new_password} shaxsiy={[user.username, user.first_name, user.last_name]} />
+          </div>
+        </div>
+        {maydon('takror', 'Yangi parolni takrorlang', 'new-password')}
+      </div>
+      {(xato.umumiy || xato.detail) && <div role="alert" style={s.xato}>{xato.umumiy || xato.detail}</div>}
+      <button type="submit" disabled={band} style={s.asosiy('#ef4444,#dc2626', band)}>
+        {band ? '⏳ Yangilanmoqda…' : '🔒 Parolni yangilash'}
+      </button>
+    </form>
+  )
+}
+
+// ─── Umumiy bo'laklar ─────────────────────────────────────────
+function Sarlavha({ belgi, children }) {
+  return <h2 style={{ margin: '0 0 14px', fontSize: fz(15), fontWeight: 800 }}>{belgi} {children}</h2>
+}
+
+function Maydon({ nomi, xato, s, children }) {
+  return (
+    <label style={{ display: 'block', marginBottom: 12, minWidth: 0 }}>
+      <span style={{ display: 'block', marginBottom: 5, fontSize: fz(12), fontWeight: 700, color: 'var(--text-secondary)' }}>{nomi}</span>
+      {children}
+      {xato && <span role="alert" style={{ ...s.xato, display: 'block', marginTop: 4 }}>{xato}</span>}
+    </label>
+  )
+}
+
+function uslublar(isDark) {
+  const chiziq = isDark ? '#334155' : '#e2e8f0'
+  return {
+    chiziq,
+    card: { background: isDark ? '#1e293b' : '#fff', borderRadius: 20, border: `1px solid ${chiziq}`, padding: 20, minWidth: 0,
+      boxShadow: isDark ? '0 4px 24px rgba(0,0,0,0.3)' : '0 4px 24px rgba(0,0,0,0.06)' },
+    input: (xato) => ({ width: '100%', padding: '11px 13px', fontSize: fz(14), borderRadius: 11, outline: 'none', boxSizing: 'border-box',
+      background: isDark ? '#0f172a' : '#f8fafc', color: 'var(--text-primary)', border: `1.5px solid ${xato ? '#ef4444' : chiziq}` }),
+    xato: { color: isDark ? '#f87171' : '#dc2626', fontSize: fz(12), fontWeight: 600 },
+    kichik: { padding: '8px 13px', borderRadius: 10, border: `1.5px solid ${chiziq}`, background: 'transparent', cursor: 'pointer',
+      color: 'var(--text-primary)', fontSize: fz(13), fontWeight: 700 },
+    asosiy: (ranglar, band) => ({ marginTop: 6, width: '100%', padding: 12, borderRadius: 12, border: 'none', color: 'white', fontWeight: 800,
+      background: `linear-gradient(135deg,${ranglar})`, fontSize: fz(14), cursor: band ? 'wait' : 'pointer', opacity: band ? 0.6 : 1 }),
+  }
+}
+
+const CSS = `
+.prof { width: 100%; max-width: 1400px; margin: 0 auto; padding: 24px 24px 88px; box-sizing: border-box; color: var(--text-primary); }
+.prof-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.prof-ustun { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.prof-juft { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); column-gap: 14px; }
+.prof-royxat { border-radius: 11px; overflow: hidden; margin-bottom: 10px; }
+.prof-royxat button { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 11px 13px; border: none; background: transparent;
+  color: var(--text-primary); text-align: left; cursor: pointer; font: inherit; font-size: calc(13px * var(--fs, 1)); }
+.prof-royxat button:last-child { border-bottom: none !important; }
+.prof-royxat button:hover { background: rgba(99,102,241,0.12); }
+@media (max-width: 1000px) { .prof-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .prof { padding: 14px 12px 88px; } }
+`

@@ -4,7 +4,7 @@ import toast from 'react-hot-toast'
 import { fmtDate } from '../../utils/date'
 import useThemeStore from '../../store/themeStore'
 import useAuthStore from '../../store/authStore'
-import { getRoles, listUsers, updateUserRole, deleteUser, updateUser } from '../../api/users'
+import { getRoles, listUsers, updateUserRole, deleteUser, updateUser, azolarKorildi, shaxsSorovi } from '../../api/users'
 import { useBreakpoints } from '../../hooks/useMediaQuery'
 import { useModalA11y } from '../../hooks/useModalA11y'
 
@@ -50,8 +50,8 @@ function AddUserModal({ onClose, onAdded, isDark, roles }) {
     try {
       const res = await api.post('/auth/register/', form)
       // Register rolni o'rnatmaydi — alohida patch qilamiz
-      if (form.role !== 'user' && res.data?.id) {
-        await updateUserRole(res.data.id, form.role)
+      if (form.role !== 'user' && res.data?.user?.id) {
+        await updateUserRole(res.data.user.id, form.role)
       }
       toast.success(`✅ ${form.username} qo'shildi`)
       onAdded()
@@ -349,8 +349,11 @@ export default function AdminUsers() {
 
   const load = () => listUsers().then(r => setUsers(r.data)).catch(err => toast.error(errText(err)))
 
+  // Ro'yxat ko'rilgach menyudagi belgi o'chadi; "Yangi" yozuvi esa shu
+  // ochilishda ko'rinib turadi — ro'yxat belgidan oldin yuklangan.
   useEffect(() => {
-    load()
+    load().then(azolarKorildi)
+      .then(() => window.dispatchEvent(new Event('azolar-yangilandi'))).catch(() => {})
     getRoles().then(r => { if (Array.isArray(r.data) && r.data.length) setRoles(r.data) }).catch(() => {})
   }, [])
 
@@ -405,6 +408,18 @@ export default function AdminUsers() {
     }
   }
 
+  const sorovJavobi = async (u, tasdiq) => {
+    setSaving(u.id)
+    try {
+      await shaxsSorovi(u.id, tasdiq)
+      toast.success(tasdiq ? `${u.sorov_shaxs_name} — @${u.username} ga bog'landi` : "So'rov rad etildi")
+      window.dispatchEvent(new Event('azolar-yangilandi'))
+      load()
+    } catch (err) {
+      toast.error(errText(err, "Saqlab bo'lmadi"))
+    } finally { setSaving(null) }
+  }
+
   const bg      = isDark ? '#1e293b' : '#ffffff'
   const bgSubtle= isDark ? '#0f172a' : '#f8fafc'
   const border  = isDark ? '#334155' : '#f1f5f9'
@@ -456,9 +471,40 @@ export default function AdminUsers() {
       display:'flex', alignItems:'center', justifyContent:'center',
       color:'white', fontSize:`calc(${size*0.38}px * var(--fs, 1))`, fontWeight:800,
     }}>
-      {u.first_name?.[0] || u.username?.[0]?.toUpperCase() || '?'}
+      {u.avatar_url
+        ? <img src={u.avatar_url} alt="" style={{ width:'100%', height:'100%', borderRadius:'50%', objectFit:'cover' }} />
+        : (u.first_name?.[0] || u.username?.[0]?.toUpperCase() || '?')}
     </div>
   )
+
+  const YangiBelgi = ({ u }) => u.yangi ? (
+    <span style={{ marginLeft:6, padding:'1px 7px', borderRadius:8, background:'#10b981', color:'white',
+      fontSize:'calc(10.5px * var(--fs, 1))', fontWeight:800 }}>Yangi</span>
+  ) : null
+
+  const Aloqa = ({ u }) => (u.phone || u.telegram) ? (
+    <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:text3 }}>
+      {u.phone && <a href={`tel:${u.phone}`} style={{ color:'inherit' }}>{u.phone}</a>}
+      {u.phone && u.telegram && ' · '}
+      {u.telegram && (u.telegram.startsWith('@')
+        ? <a href={`https://t.me/${u.telegram.slice(1)}`} target="_blank" rel="noreferrer" style={{ color:'#229ED9' }}>{u.telegram}</a>
+        : `TG ID ${u.telegram}`)}
+    </div>
+  ) : null
+
+  /* Shajaradan o'zini tanlagan a'zo — admin tasdiqlaguncha bog'lanmaydi */
+  const ShaxsSorovi = ({ u }) => u.sorov_shaxs ? (
+    <div style={{ marginTop:4, whiteSpace:'normal', color:text2, fontSize:'calc(12px * var(--fs, 1))' }}>
+      <div>🧬 O'zini tanladi: <strong>{u.sorov_shaxs_name}</strong></div>
+      <div style={{ display:'flex', gap:6, marginTop:5 }}>
+        {[[true, '✓ Tasdiqlash', '#10b981'], [false, '✕ Rad etish', '#ef4444']].map(([t, nomi, rang]) => (
+          <button key={nomi} onClick={() => sorovJavobi(u, t)} disabled={saving === u.id} style={{
+            padding:'6px 10px', borderRadius:9, border:'none', cursor:'pointer', color:'white', background:rang,
+            fontSize:'calc(12px * var(--fs, 1))', fontWeight:700 }}>{nomi}</button>
+        ))}
+      </div>
+    </div>
+  ) : null
 
   const fullName = u => (u.first_name || u.last_name)
     ? `${u.first_name || ''} ${u.last_name || ''}`.trim() : '—'
@@ -596,16 +642,19 @@ export default function AdminUsers() {
                     overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
                     {fullName(u)}
                     {u.is_superuser && <span style={{ color:'#f59e0b', marginLeft:5 }}>★</span>}
+                    <YangiBelgi u={u} />
                   </div>
                   <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', color:text3 }}>
                     @{u.username} {u.id === me?.id ? '· siz' : ''}
                   </div>
+                  <Aloqa u={u} />
                 </div>
               </div>
               <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', color:text2 }}>
                 {u.linked_person_name ? `🧬 ${u.linked_person_name} · ` : ''}
                 Qo'shilgan: {fmtDate(u.date_joined)}
               </div>
+              <ShaxsSorovi u={u} />
               <RoleSelect u={u} />
               <EditBtn u={u} wide />
               <DeleteBtn u={u} wide />
@@ -655,13 +704,15 @@ export default function AdminUsers() {
                                 fontSize:'calc(11px * var(--fs, 1))' }}>(siz)</span>
                             )}
                           </div>
-                          <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:text3 }}>@{u.username}</div>
+                          <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:text3 }}>@{u.username}<YangiBelgi u={u} /></div>
+                          <Aloqa u={u} />
                         </div>
                       </div>
                     </td>
 
                     <td style={{ padding:'12px 16px', color:text2 }}>
-                      {u.linked_person_name || '—'}
+                      {u.linked_person_name || (u.sorov_shaxs ? '' : '—')}
+                      <ShaxsSorovi u={u} />
                     </td>
 
                     <td style={{ padding:'12px 16px' }}><RoleSelect u={u} /></td>

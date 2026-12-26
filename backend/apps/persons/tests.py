@@ -1596,7 +1596,11 @@ class BirinchiSakkiztaTuzatishTests(TestCase):
 
     def test_birovning_profili_egallanmaydi(self):
         yol, tana = '/api/persons/my-profile/', {'person_id': self.ota.pk}
-        self.assertEqual(self._c(self.azo).post(yol, tana, format='json').status_code, 403)
+        # Oddiy a'zoning tanlovi — faqat so'rov, bog'lanish emas
+        res = self._c(self.azo).post(yol, tana, format='json')
+        self.assertTrue(res.data['kutilmoqda'])
+        self.ota.refresh_from_db()
+        self.assertIsNone(self.ota.linked_user)
         self.ota.linked_user = self.azo
         self.ota.save()
         self.assertEqual(self._c(self.admin).post(yol, tana, format='json').status_code, 409)

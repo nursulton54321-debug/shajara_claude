@@ -1,11 +1,16 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import toast from 'react-hot-toast'
 import useAuthStore from '../store/authStore'
 import useThemeStore from '../store/themeStore'
 import { useModalA11y } from '../hooks/useModalA11y'
+import RoyxatForm from './RoyxatForm'
 
 export default function AuthModal({ onClose }) {
   const { login } = useAuthStore()
   const { isDark } = useThemeStore()
+  const navigate = useNavigate()
+  const [royxat, setRoyxat] = useState(false)
 
   const [form, setForm] = useState({ username: '', password: '' })
   const [showPass, setShowPass] = useState(false)
@@ -50,7 +55,7 @@ export default function AuthModal({ onClose }) {
   }
 
   // Escape bilan yopiladi, Tab oyna ichida qoladi (hooks/useModalA11y.js)
-  const oynaAtr = useModalA11y(true, onClose, 'Tizimga kirish')
+  const oynaAtr = useModalA11y(true, onClose, royxat ? "Ro'yxatdan o'tish" : 'Tizimga kirish')
 
   return (
     <div
@@ -83,15 +88,37 @@ export default function AuthModal({ onClose }) {
             fontSize: 'calc(26px * var(--fs, 1))', boxShadow: '0 8px 24px rgba(99,102,241,0.4)',
           }}>🌳</div>
           <div style={{ fontSize: 'calc(19px * var(--fs, 1))', fontWeight: 900, color: txt, marginBottom: 3 }}>
-            Shajara tizimiga kirish
+            {royxat ? "Ro'yxatdan o'tish" : 'Shajara tizimiga kirish'}
           </div>
           <div style={{ fontSize: 'calc(12.5px * var(--fs, 1))', color: muted }}>
-            Daraxtni to'liq boshqarish uchun kiring
+            {royxat ? "O'zingizga hisob oching" : "Daraxtni to'liq boshqarish uchun kiring"}
           </div>
         </div>
 
+        {/* Kirish / Ro'yxatdan o'tish */}
+        <div role="tablist" style={{ display: 'flex', gap: 4, margin: '14px 24px 0', padding: 4, borderRadius: 12, background: bg2, border: `1px solid ${brd}` }}>
+          {[[false, 'Kirish'], [true, "Ro'yxatdan o'tish"]].map(([qiymat, nomi]) => (
+            <button key={nomi} type="button" role="tab" aria-selected={royxat === qiymat}
+              onClick={() => setRoyxat(qiymat)}
+              style={{
+                flex: 1, padding: '8px 6px', borderRadius: 9, border: 'none', cursor: 'pointer',
+                fontSize: 'calc(13px * var(--fs, 1))', fontWeight: 800,
+                background: royxat === qiymat ? 'linear-gradient(135deg,#6366f1,#8b5cf6)' : 'transparent',
+                color: royxat === qiymat ? 'white' : muted,
+              }}>{nomi}</button>
+          ))}
+        </div>
+
+        {royxat && (
+          <RoyxatForm onTayyor={(azo) => {
+            toast.success(`Xush kelibsiz, ${azo.first_name || azo.username}! Profilingizni to'ldiring.`)
+            onClose()
+            navigate('/my-profile')
+          }} />
+        )}
+
         {/* Form */}
-        <form
+        {!royxat && <form
           onSubmit={handleLogin}
           style={{ padding: '16px 24px 0' }}
         >
@@ -162,11 +189,7 @@ export default function AuthModal({ onClose }) {
             }}>
             {loading ? 'Yuklanmoqda...' : '→ Kirish'}
           </button>
-        </form>
-
-        <div style={{ padding: '12px 24px 0', textAlign: 'center', fontSize: 'calc(11.5px * var(--fs, 1))', color: muted }}>
-          Hisobingiz yo'qmi? Uni admin ochib beradi.
-        </div>
+        </form>}
 
         {/* Footer */}
         <div style={{ padding: '14px 24px 0', display: 'flex', alignItems: 'center', gap: 12 }}>

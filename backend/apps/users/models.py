@@ -69,6 +69,15 @@ class User(AbstractUser):
     phone = models.CharField(max_length=20, blank=True)
     # 4.1 — qaysi invite orqali ro'yxatdan o'tgan
     invite_token = models.CharField(max_length=64, blank=True)
+    # Aloqa uchun: @username yoki raqamli ID. Egasi o'zi yozadi va tekshirilmaydi,
+    # shuning uchun huquq berish yoki maxfiy xabar yuborishda ishlatilmasin.
+    telegram = models.CharField(max_length=40, blank=True, default='')
+    avatar = models.ImageField(upload_to='avatars/', blank=True, default='')
+    # Shajaradan o'zini tanlagan, admin hali tasdiqlamagan shaxs
+    sorov_shaxs = models.ForeignKey('persons.Person', null=True, blank=True,
+                                    on_delete=models.SET_NULL, related_name='egalik_sorovlari')
+    # O'zi ro'yxatdan o'tgan va admin hali ro'yxatda ko'rmagan
+    yangi = models.BooleanField(default=False)
 
     @property
     def is_admin(self):

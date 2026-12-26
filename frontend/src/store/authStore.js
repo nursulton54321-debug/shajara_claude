@@ -32,6 +32,18 @@ const useAuthStore = create(persist(
       brauzerKeshiniTozala()
     },
 
+    /**
+     * Foydalanuvchi o'zi chiqqanda: PIN allaqachon kiritilgan, shuning uchun
+     * mehmon tokeni olinadi. Usiz shajara ham, ro'yxatdan o'tish ham ishlamay qolardi.
+     */
+    chiqish: async () => {
+      const mehmon = await api.get('/auth/mehmon/').then(r => r.data).catch(() => null)
+      get().logout()
+      if (!mehmon) return
+      api.defaults.headers.Authorization = `Bearer ${mehmon.access}`
+      sessionStorage.setItem('refresh', mehmon.refresh)
+    },
+
     setUser: (user) => set({ user }),
 
     isAdmin: () => {

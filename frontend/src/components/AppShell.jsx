@@ -66,7 +66,7 @@ function Tip({ show, label, left }) {
 }
 
 export default function AppShell({ navGroups, mobileItems, badge }) {
-  const { user, logout, isAdmin } = useAuthStore()
+  const { user, chiqish, isAdmin } = useAuthStore()
   const { isDark, toggle, init } = useThemeStore()
   const { isMobile, isTablet } = useBreakpoints()
   const navigate = useNavigate()
@@ -305,8 +305,10 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
                     width: 34, height: 34, borderRadius: '50%', flexShrink: 0,
                     background: 'linear-gradient(135deg,#3b82f6,#6366f1)', color: '#fff',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: fz(13), fontWeight: 800,
-                  }}>{(user.first_name || user.username || 'U')[0].toUpperCase()}</div>
+                    fontSize: fz(13), fontWeight: 800, overflow: 'hidden',
+                  }}>{user.avatar_url
+                      ? <img src={user.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      : (user.first_name || user.username || 'U')[0].toUpperCase()}</div>
                   {!collapsed && (
                     <div style={{ minWidth: 0, animation: 'shellLabelIn .2s ease both' }}>
                       <div style={{
@@ -326,7 +328,7 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
 
               {user && (
                 <FootBtn id="logout" icon="🚪" label="Akkauntdan chiqish"
-                  onClick={() => { logout(); portretlarniTozala(); navigate('/') }} />
+                  onClick={async () => { await chiqish(); portretlarniTozala(); navigate('/') }} />
               )}
 
               <FootBtn id="bot" icon="✈️" label="Telegram bot" color="#229ED9" href={BOT_URL} />
@@ -451,7 +453,7 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
                   fontFamily: 'inherit',
                 }}>{isDark ? "☀️ Yorug'" : '🌙 Tungi'}</button>
                 {user
-                  ? <button onClick={() => { setFabOpen(false); logout(); portretlarniTozala(); navigate('/') }} style={{
+                  ? <button onClick={async () => { setFabOpen(false); await chiqish(); portretlarniTozala(); navigate('/') }} style={{
                     flex: '1 1 120px', padding: '11px', borderRadius: 12, border: 'none',
                     background: '#64748b', color: '#fff', fontSize: fz(13), fontWeight: 700,
                     cursor: 'pointer', fontFamily: 'inherit',

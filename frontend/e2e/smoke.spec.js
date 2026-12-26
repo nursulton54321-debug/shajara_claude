@@ -747,3 +747,107 @@ test("Munosabat ikki tomonga aniq nomlanadi va uchinchi shaxsda tushuntiriladi",
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await ctx.close()
 })
+
+// ── Mustaqil ro'yxatdan o'tish va profil ─────────────────────────
+// Yangi odam: PIN kiritilgan (mehmon), hisob ochadi, profilini to'ldiradi,
+// o'zini tanlaydi; admin yangi a'zoni ko'radi va so'rovni tasdiqlaydi.
+test("Yangi odam ro'yxatdan o'tadi, profilini to'ldiradi, admin tasdiqlaydi", async ({ browser }) => {
+  test.setTimeout(90000)
+  const s = await kirish()
+  const api = await apiRequest.newContext({ extraHTTPHeaders: { Authorization: `Bearer ${s.access}` } })
+  const mehmon = await (await api.get(`${API}/api/auth/mehmon/`)).json()
+  const login = `azo_${Date.now().toString(36)}`
+  const raqam = `99890${String(Date.now()).slice(-7)}`
+
+  const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } })
+  const page = await ctx.newPage()
+  await page.goto('/login')
+  await page.evaluate(r => {
+    localStorage.setItem('onboarding_done', '1')
+    sessionStorage.setItem('refresh', r)
+    sessionStorage.setItem('pin_expires_at', String(Date.now() + 36e5))
+  }, mehmon.refresh)
+  await page.goto('/login')
+
+  await page.getByRole('tab', { name: "Ro'yxatdan o'tish" }).click()
+  const oyna = page.getByRole('dialog')
+  await oyna.getByLabel('Ism', { exact: true }).fill('Sinovchi')
+  await oyna.getByLabel('Login').fill(login)
+  const kuch = oyna.getByTestId('parol-kuchi')
+  const parol = oyna.getByLabel('Parol (kamida 8 belgi)')
+  await parol.fill('12345678')
+  await expect(kuch).toContainText('Juda oddiy')
+  await parol.fill('Daryolar7')
+  await expect(kuch).toContainText("O'rta")
+  await parol.fill('Daryo-tog7-Olmazor')
+  await expect(kuch).toContainText('Juda kuchli')
+  await oyna.getByLabel('Parolni takrorlang').fill('Daryo-tog7-Olmazor')
+
+  const misol = oyna.getByTestId('misol')
+  const yech = async () => {
+    await expect(misol).toHaveText(/\d+ [+×-] \d+ =/)
+    const [, a, amal, b] = (await misol.textContent()).match(/(\d+) ([+×-]) (\d+)/)
+    return amal === '+' ? +a + +b : amal === '-' ? a - b : a * b
+  }
+  const yubor = oyna.getByRole('button', { name: "✓ Ro'yxatdan o'tish" })
+  await oyna.getByLabel('Misol javobi').fill(String(await yech() + 1))
+  await yubor.click()
+  await expect(oyna).toContainText("Hisob noto'g'ri")
+  await expect(oyna.getByLabel('Misol javobi')).toHaveValue('')
+  await oyna.getByLabel('Misol javobi').fill(String(await yech()))
+  await yubor.click()
+  await expect(page).toHaveURL(/\/my-profile/, { timeout: 20000 })
+
+  // Oyna keng: ikki ustun yonma-yon
+  const ustunlar = page.locator('.prof-grid > *')
+  const [chap, ong] = [await ustunlar.nth(0).boundingBox(), await ustunlar.nth(1).boundingBox()]
+  expect(ong.x).toBeGreaterThan(chap.x + chap.width - 1)
+
+  await page.getByLabel('Telefon').fill('')
+  await page.getByLabel('Telefon').pressSequentially(`abc${raqam}x`)
+  await expect(page.getByLabel('Telefon')).toHaveValue(raqam)
+  await page.getByLabel(/Telegram/).fill('@ab')
+  await page.getByRole('button', { name: /^💾 Saqlash/ }).click()
+  await expect(page.locator('.prof')).toContainText('@username (kamida 5 belgi)')
+  await page.getByLabel(/Telegram/).fill(login)
+  await page.getByRole('button', { name: /^💾 Saqlash/ }).click()
+  await expect(page.getByLabel(/Telegram/)).toHaveValue(`@${login}`)
+
+  await page.getByTestId('avatar-fayl').setInputFiles('public/icon-192.png')
+  const rasm = page.getByAltText('Profil rasmi')
+  await expect(rasm).toBeVisible({ timeout: 20000 })
+  await expect.poll(() => rasm.evaluate(i => i.naturalWidth)).toBe(400)
+
+  await page.getByPlaceholder(/Kamida 2 ta harf/).fill('Uchinchi')
+  await page.locator('.prof-royxat button').first().click()
+  await expect(page.locator('.prof')).toContainText("admin tasdig'i kutilmoqda")
+  if (process.env.E2E_RASM) await page.screenshot({ path: `${process.env.E2E_RASM}/profil.png`, fullPage: true })
+
+  // Admin tomoni
+  const actx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } })
+  const admin = await actx.newPage()
+  await admin.goto('/login')
+  await admin.evaluate(s => {
+    localStorage.setItem('refresh', s.refresh)
+    localStorage.setItem('auth', JSON.stringify({ state: { user: s.user, token: s.access }, version: 0 }))
+    localStorage.setItem('onboarding_done', '1')
+    sessionStorage.setItem('pin_expires_at', String(Date.now() + 36e5))
+  }, s)
+  await admin.goto('/admin/users')
+  const qator = admin.getByRole('row').filter({ hasText: `@${login}` })
+  await expect(qator).toContainText('Yangi')
+  if (process.env.E2E_RASM) await admin.screenshot({ path: `${process.env.E2E_RASM}/admin.png` })
+  await qator.getByRole('button', { name: /Tasdiqlash/ }).click()
+  await expect(qator.getByRole('button', { name: /Tasdiqlash/ })).toHaveCount(0)
+  await actx.close()
+
+  await page.reload()
+  await expect(page.locator('.prof a', { hasText: 'Uchinchi' })).toBeVisible({ timeout: 20000 })
+
+  // Test ma'lumoti keyingi testlarga xalal bermasin
+  const azolar = await (await api.get(`${API}/api/auth/users/`)).json()
+  const azo = (azolar.results || azolar).find(u => u.username === login)
+  expect((await api.delete(`${API}/api/auth/users/${azo.id}/`)).status()).toBe(204)
+  await api.dispose()
+  await ctx.close()
+})

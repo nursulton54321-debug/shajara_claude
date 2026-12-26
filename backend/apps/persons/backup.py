@@ -170,6 +170,14 @@ def build_backup_zip(parollar=True, rasmlar=True):
             except Exception:
                 pass
 
+        for user in (_qs('users.User').exclude(avatar='') if rasmlar else ()):
+            try:
+                with user.avatar.open('rb') as fh:
+                    zf.writestr(f"photos/{user.avatar.name}", fh.read())
+                written.add(user.avatar.name)
+            except Exception:
+                logger.warning("Zahira: hisob rasmi topilmadi (#%s)", user.pk)
+
         rows_txt = '\n'.join(f"  {k:24s} {v}" for k, v in counts.items())
         zf.writestr('README.txt', (
             f"Shajara — to'liq zahira nusxasi\n{'=' * 44}\n"
@@ -578,8 +586,11 @@ def _restore_v3(zf, names, mode, keep_user_ids, say=None):
                     if current:
                         # Mavjud hisob: parol tegilmaydi; amal bajarayotgan
                         # adminning roli ham o'zgartirilmaydi (o'zini yo'qotmasin).
-                        safe = ('first_name', 'last_name', 'email', 'phone')
-                        changed = ['first_name', 'last_name', 'email', 'phone']
+                        safe = ('first_name', 'last_name', 'email', 'phone', 'telegram')
+                        changed = list(safe)
+                        if fields.get('avatar') and not current.avatar:
+                            current.avatar = fields['avatar']
+                            changed.append('avatar')
                         for f in safe:
                             if fields.get(f) is not None and hasattr(current, f):
                                 setattr(current, f, fields[f])
@@ -600,6 +611,8 @@ def _restore_v3(zf, names, mode, keep_user_ids, say=None):
                     # groups / user_permissions bu bazada bo'lmasligi mumkin
                     row['fields'].pop('groups', None)
                     row['fields'].pop('user_permissions', None)
+                    # Tasdiqlanmagan so'rov: shaxsi bu bazada bo'lmasligi mumkin
+                    row['fields'].pop('sorov_shaxs', None)
                     obj = next(serializers.deserialize('json', json.dumps([row]))).object
                     if not obj.password:   # Telegram nusxasida parol yo'q
                         obj.set_unusable_password()
