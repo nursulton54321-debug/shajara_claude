@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import api from '../../api/axios'
 import toast from 'react-hot-toast'
 import { fmtDate } from '../../utils/date'
@@ -515,6 +516,20 @@ export default function AdminUsers() {
     : (u.is_superuser && !me?.is_superuser
         ? "Bosh adminni faqat bosh admin o'zgartiradi" : null)
 
+  /* Kabinetni faqat bosh admin ochadi (server ham shuni talab qiladi) */
+  const KabinetBtn = ({ u, wide }) => (!me?.is_superuser || u.username === 'mehmon') ? null : (
+    <Link to={u.id === me.id ? '/my-profile' : `/admin/users/${u.id}`} title="Kabinetini ochish"
+      aria-label={`${u.username} kabineti`}
+      style={{
+        display: wide ? 'block' : 'inline-block', textAlign:'center', textDecoration:'none',
+        fontSize:'calc(12px * var(--fs, 1))', padding: wide ? '8px 14px' : '6px 12px',
+        borderRadius:9, marginRight:6, fontWeight:600,
+        background: isDark ? 'rgba(16,185,129,0.14)' : '#ecfdf5', color: isDark ? '#6ee7b7' : '#047857',
+      }}>
+      👤 {wide ? 'Kabinet' : ''}
+    </Link>
+  )
+
   const EditBtn = ({ u, wide }) => {
     const locked = editLocked(u)
     return (
@@ -656,6 +671,7 @@ export default function AdminUsers() {
               </div>
               <ShaxsSorovi u={u} />
               <RoleSelect u={u} />
+              <KabinetBtn u={u} wide />
               <EditBtn u={u} wide />
               <DeleteBtn u={u} wide />
             </div>
@@ -722,7 +738,7 @@ export default function AdminUsers() {
                     </td>
 
                     <td style={{ padding:'12px 16px', whiteSpace:'nowrap' }}>
-                      <EditBtn u={u} /><DeleteBtn u={u} />
+                      <KabinetBtn u={u} /><EditBtn u={u} /><DeleteBtn u={u} />
                     </td>
                   </tr>
                 ))}

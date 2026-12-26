@@ -542,3 +542,62 @@ class TelegramUlashTests(TestCase):
         self.assertIsNone(res.data['telegram'])
         self.c.force_authenticate(_mehmon_hisobi())
         self.assertEqual(self.c.get(self.URL).status_code, 403)
+
+
+class KabinetTests(TestCase):
+    """Bosh admin istalgan odamning kabinetini to'ldira oladi, boshqalar yo'q."""
+
+    def setUp(self):
+        from rest_framework.test import APIClient
+        from apps.persons.models import Person
+        from apps.users.models import User
+        self.User, self.Person = User, Person
+        self.bosh = User.objects.create_superuser('bosh', password='x')
+        self.azo = User.objects.create_user('azo', password='x')
+        self.shaxs = Person.objects.create(first_name='Sinov', last_name='Sinovov', gender='male')
+        self.yol = f'/api/auth/users/{self.azo.pk}/kabinet/'
+        self.c = APIClient()
+        self.c.force_authenticate(self.bosh)
+
+    def test_malumot_shaxs_va_telegram(self):
+        from apps.persons.models import AuditLog
+        from apps.users.telegram_ulash import BOSHI, ulash
+        res = self.c.patch(self.yol, {'first_name': 'Ali', 'phone': '901234567', 'role': 'admin',
+                                      'password': 'boshqa'}, format='json')
+        self.assertEqual((res.data['first_name'], res.data['phone'], res.data['role']),
+                         ('Ali', '+998901234567', 'user'))
+        self.assertNotIn('password', res.data)
+        log = AuditLog.objects.latest('id')
+        self.assertEqual((log.user, log.changes), (self.bosh, {'kabinet': ['first_name', 'phone']}))
+
+        self.azo.sorov_shaxs = self.shaxs
+        self.azo.save()
+        res = self.c.post(self.yol + 'shaxs/', {'person_id': self.shaxs.pk}, format='json')
+        self.assertEqual((res.data['linked_person_id'], res.data['sorov_shaxs']), (self.shaxs.pk, None))
+        res = self.c.post(self.yol + 'shaxs/', {'person_id': None}, format='json')
+        self.assertIsNone(res.data['linked_person_id'])
+
+        start = self.c.get(self.yol + 'telegram/').data['start']
+        self.assertEqual(ulash(start[len(BOSHI):], 42, 'nom_azo', 'Ali'), 'ok')
+        self.assertEqual(self.c.get(self.yol).data['telegram']['id'], 42)   # bosh admin emas, azo
+        self.bosh.refresh_from_db()
+        self.assertIsNone(self.bosh.telegram_id)
+        self.assertIsNone(self.c.delete(self.yol + 'telegram/').data['telegram'])
+
+    def test_band_shaxs_tortib_olinmaydi(self):
+        self.shaxs.linked_user = self.bosh
+        self.shaxs.save()
+        res = self.c.post(self.yol + 'shaxs/', {'person_id': self.shaxs.pk}, format='json')
+        self.assertEqual(res.status_code, 409)
+
+    def test_faqat_bosh_admin_kiradi(self):
+        from apps.users.views import _mehmon_hisobi
+        mehmon = f'/api/auth/users/{_mehmon_hisobi().pk}/kabinet/'
+        self.assertEqual(self.c.get(mehmon).status_code, 404)
+        admin = self.User.objects.create_user('oddiy_admin', password='x', role='admin')
+        for kim in (admin, self.azo):
+            self.c.force_authenticate(kim)
+            for javob in (self.c.get(self.yol), self.c.patch(self.yol, {'first_name': 'X'}, format='json'),
+                          self.c.post(self.yol + 'shaxs/', {}, format='json'),
+                          self.c.get(self.yol + 'telegram/'), self.c.delete(self.yol + 'telegram/')):
+                self.assertEqual(javob.status_code, 403)

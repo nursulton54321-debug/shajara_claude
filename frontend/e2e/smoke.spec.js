@@ -600,7 +600,8 @@ test("PIN o'zi tekshiriladi va natijasi aytiladi", async ({ page }) => {
     await r.fulfill({ status: javob, json: javob === 200 ? { ok: true } : { ok: false } })
   })
   await page.goto('/')
-  const holat = page.getByRole('status')
+  // Server sekin bo'lsa "Server uyg'onmoqda" oynasi ham role=status bilan chiqadi
+  const holat = page.locator('.pg-xabar[role=status]')
   const qiymat = () => page.locator('.pg-doira input').evaluateAll(e => e.map(x => x.value).join(''))
 
   await page.getByLabel('1-raqam').click()
@@ -614,7 +615,7 @@ test("PIN o'zi tekshiriladi va natijasi aytiladi", async ({ page }) => {
   // Server xatosi "PIN noto'g'ri" deb aytilmasin
   javob = 503
   await page.keyboard.type('5678')
-  await expect(holat).toContainText('Server javob bermadi')
+  await expect(holat).toContainText('Server javob bermadi', { timeout: 20000 })
   expect(await qiymat()).toBe('5678')
 
   javob = 200
@@ -838,6 +839,27 @@ test("Yangi odam ro'yxatdan o'tadi, profilini to'ldiradi, admin tasdiqlaydi", as
   if (process.env.E2E_RASM) await admin.screenshot({ path: `${process.env.E2E_RASM}/admin.png` })
   await qator.getByRole('button', { name: /Tasdiqlash/ }).click()
   await expect(qator.getByRole('button', { name: /Tasdiqlash/ })).toHaveCount(0)
+
+  // Bosh admin a'zoning kabinetini ochadi: ma'lumotni to'ldiradi, parol yaratadi
+  await admin.reload()
+  await qator.getByRole('link', { name: `${login} kabineti` }).click()
+  await expect(admin).toHaveURL(/\/admin\/users\/\d+$/)
+  await expect(admin.locator('.prof')).toContainText(`Login: ${login}`)
+  await admin.getByLabel('Familiya').fill('Adminov')
+  await admin.getByRole('button', { name: /^💾 Saqlash/ }).click()
+  await expect(admin.locator('.prof h1')).toHaveText('Sinovchi Adminov')
+  await expect(admin.getByRole('button', { name: /Bog'lash havolasini nusxalash/ })).toBeEnabled()
+  await admin.getByRole('dialog').getByRole('button', { name: 'Yopish' }).click({ timeout: 3000 }).catch(() => {})
+  await admin.getByRole('button', { name: /Parol yaratish/ }).click()
+  await admin.getByRole('button', { name: /Almashtirish$/ }).last().click()
+  await admin.getByRole('button', { name: 'Ha, almashtirish' }).click()
+  const yangiParol = await admin.getByTestId('yangi-parol').textContent()
+  if (process.env.E2E_RASM) {
+    await admin.waitForTimeout(500)
+    await admin.screenshot({ path: `${process.env.E2E_RASM}/kabinet.png`, fullPage: true })
+  }
+  const kirdi = await api.post(`${API}/api/auth/login/`, { data: { username: login, password: yangiParol } })
+  expect(kirdi.status()).toBe(200)
   await actx.close()
 
   await page.reload()

@@ -9,6 +9,14 @@ class IsAdmin(BasePermission):
         return bool(request.user.is_authenticated and request.user.is_admin)
 
 
+class IsBoshAdmin(BasePermission):
+    """Faqat bosh admin (superuser) — birovning kabinetiga kirish uchun."""
+    message = "Bu amal faqat bosh adminga ruxsat etilgan."
+
+    def has_permission(self, request, view):
+        return bool(request.user.is_authenticated and request.user.is_superuser)
+
+
 class IsModeratorOrAdmin(BasePermission):
     """Shajara ma'lumotlarini tahrirlash huquqi: admin yoki moderator."""
     message = "Bu amal uchun moderator yoki admin huquqi kerak."

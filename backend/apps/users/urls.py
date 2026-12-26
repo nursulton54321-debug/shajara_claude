@@ -30,6 +30,9 @@ urlpatterns = [
     path('users/yangi/', views.YangiAzolarView.as_view()),
     path('users/<int:pk>/', views.UserDetailView.as_view()),
     path('users/<int:pk>/shaxs/', views.ShaxsSorovView.as_view()),
+    path('users/<int:pk>/kabinet/', views.KabinetView.as_view()),
+    path('users/<int:pk>/kabinet/shaxs/', views.KabinetShaxsView.as_view()),
+    path('users/<int:pk>/kabinet/telegram/', views.KabinetTelegramView.as_view()),
     path('roles/', views.UserRolesView.as_view()),
     # 4.1 Invite register
     path('invite-register/', views.InviteRegisterView.as_view()),

@@ -28,6 +28,7 @@ const NotificationsPage = lazy(() => import('./pages/user/NotificationsPage'))
 const PublicPersonPage  = lazy(() => import('./pages/PublicPersonPage'))
 const PublicTreePage    = lazy(() => import('./pages/PublicTreePage'))
 
+const AdminKabinet   = lazy(() => import('./pages/admin/AdminKabinet'))
 const AdminUsers     = lazy(() => import('./pages/admin/AdminUsers'))
 const AdminSettings  = lazy(() => import('./pages/admin/AdminSettings'))
 const AdminReminders = lazy(() => import('./pages/admin/AdminReminders'))
@@ -180,6 +181,7 @@ export default function App() {
         <Route path="link"      element={<PrivateRoute editorOnly><AdminLink /></PrivateRoute>} />
         <Route path="reminders" element={<PrivateRoute editorOnly><AdminReminders /></PrivateRoute>} />
         <Route path="users"     element={<PrivateRoute adminOnly><AdminUsers /></PrivateRoute>} />
+        <Route path="users/:id" element={<PrivateRoute adminOnly><AdminKabinet /></PrivateRoute>} />
         <Route path="settings"  element={<PrivateRoute adminOnly><AdminSettings /></PrivateRoute>} />
         <Route path="audit"     element={<PrivateRoute adminOnly><AdminAuditLog /></PrivateRoute>} />
       </Route>

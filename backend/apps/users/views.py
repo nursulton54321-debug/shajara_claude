@@ -1,5 +1,6 @@
 from django.db import IntegrityError, transaction
 from django.db.models import Q
+from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -9,9 +10,9 @@ from django.contrib.auth import authenticate
 from decouple import config as env_config
 from .models import User, SiteSetting, OTPCode
 from .serializers import RegisterSerializer, LoginSerializer, UserSerializer, ChangePasswordSerializer, MeSerializer
-from .permissions import IsAdmin
+from .permissions import IsAdmin, IsBoshAdmin
 from .auth import MEHMON
-from .telegram_ulash import BOSHI, kalit_yarat
+from .telegram_ulash import BOSHI, MUDDAT_ADMIN, kalit_yarat
 from .royxat import javob_togri, savol_yarat, yangi_azo_xabari
 from apps.persons.models import Invite, Person
 from .telegram_otp import send_otp as _send_telegram_otp
@@ -192,6 +193,11 @@ class MeUpdateView(APIView):
         return Response(UserSerializer(user, context={'request': request}).data)
 
 
+def _telegramni_uz(user):
+    user.telegram_id, user.telegram, user.telegram_ism = None, '', ''
+    user.save(update_fields=['telegram_id', 'telegram', 'telegram_ism'])
+
+
 class TelegramUlashView(APIView):
     """GET — botga olib boradigan havola parametri, DELETE — bog'liqlikni uzish."""
     permission_classes = [IsAuthenticated]
@@ -203,9 +209,72 @@ class TelegramUlashView(APIView):
 
     def delete(self, request):
         user = request.user
-        user.telegram_id, user.telegram, user.telegram_ism = None, '', ''
-        user.save(update_fields=['telegram_id', 'telegram', 'telegram_ism'])
+        _telegramni_uz(user)
         return Response(UserSerializer(user, context={'request': request}).data)
+
+
+class KabinetView(APIView):
+    """
+    Bosh admin boshqa odamning kabinetini to'ldiradi: rasm, ism, aloqa.
+
+    Odam nomidan kirilmaydi — har bir o'zgarish audit jurnalida bosh admin
+    nomi bilan qoladi. Login va parol UserDetailView orqali o'zgaradi.
+    """
+    permission_classes = [IsBoshAdmin]
+
+    def _hisob(self):
+        return get_object_or_404(User.objects.exclude(username=MEHMON), pk=self.kwargs['pk'])
+
+    def _javob(self, pk):
+        user = User.objects.select_related('linked_person', 'sorov_shaxs').get(pk=pk)
+        return Response(UserSerializer(user, context={'request': self.request}).data)
+
+    def _jurnal(self, user, maydonlar):
+        log_action(self.request, 'update', user, model_name='User', changes={'kabinet': maydonlar})
+
+    def get(self, request, pk):
+        return self._javob(self._hisob().pk)
+
+    def patch(self, request, pk):
+        user = self._hisob()
+        serializer = MeSerializer(user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        self._jurnal(user, sorted(set(request.data) & set(MeSerializer.Meta.fields)))
+        return self._javob(pk)
+
+
+class KabinetShaxsView(KabinetView):
+    """Hisobni shajaradagi shaxsga bog'lash; person_id bo'sh bo'lsa uzish."""
+    http_method_names = ['post', 'options']
+
+    def post(self, request, pk):
+        user = self._hisob()
+        person_id = request.data.get('person_id')
+        shaxs = get_object_or_404(Person, pk=person_id) if person_id else None
+        if shaxs and shaxs.linked_user_id and shaxs.linked_user_id != user.pk:
+            return Response({'error': "Bu shaxs boshqa hisobga bog'langan."}, status=409)
+        with transaction.atomic():
+            Person.objects.filter(linked_user=user).update(linked_user=None)
+            if shaxs:
+                Person.objects.filter(pk=shaxs.pk).update(linked_user=user)
+            User.objects.filter(pk=user.pk).update(sorov_shaxs=None)
+            self._jurnal(user, ['shaxs'])
+        return self._javob(pk)
+
+
+class KabinetTelegramView(KabinetView):
+    """GET — odamga yuboriladigan bog'lash havolasi, DELETE — uzish."""
+    http_method_names = ['get', 'delete', 'options']
+
+    def get(self, request, pk):
+        return Response({'start': BOSHI + kalit_yarat(self._hisob(), MUDDAT_ADMIN)})
+
+    def delete(self, request, pk):
+        user = self._hisob()
+        _telegramni_uz(user)
+        self._jurnal(user, ['telegram'])
+        return self._javob(pk)
 
 
 class YangiAzolarView(APIView):

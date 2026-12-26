@@ -15,5 +15,14 @@ export const updateUserRole = (id, role)    => api.patch(`/auth/users/${id}/`, {
 export const yangiAzolar    = ()            => api.get('/auth/users/yangi/')
 export const azolarKorildi  = ()            => api.post('/auth/users/yangi/')
 export const shaxsSorovi    = (id, tasdiq)  => api.post(`/auth/users/${id}/shaxs/`, { tasdiq })
+/** Bosh admin uchun: boshqa odamning kabineti (MyProfilePage bilan bir xil amallar) */
+export const kabinetAmallari = (id) => ({
+  yukla:     ()     => api.get(`/auth/users/${id}/kabinet/`),
+  saqla:     (data) => api.patch(`/auth/users/${id}/kabinet/`, data),
+  shaxs:     (pid)  => api.post(`/auth/users/${id}/kabinet/shaxs/`, { person_id: pid }),
+  tgHavola:  ()     => api.get(`/auth/users/${id}/kabinet/telegram/`),
+  tgUzish:   ()     => api.delete(`/auth/users/${id}/kabinet/telegram/`),
+  kirish:    (data) => api.patch(`/auth/users/${id}/`, data),
+})
 export const deleteUser     = (id)          => api.delete(`/auth/users/${id}/`)
 export const updateUser     = (id, data)    => api.patch(`/auth/users/${id}/`, data)

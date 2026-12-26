@@ -10,6 +10,8 @@ from .models import User
 
 BOSHI = 'ulash_'
 MUDDAT = 60 * 60
+# Bosh admin havolani odamga yuboradi — u darhol ochmasligi mumkin
+MUDDAT_ADMIN = 24 * 60 * 60
 
 
 def _imzo(user, muddat):
@@ -17,9 +19,9 @@ def _imzo(user, muddat):
     return salted_hmac('telegram-ulash', f'{user.pk}:{muddat}:{user.telegram_id}').hexdigest()[:32]
 
 
-def kalit_yarat(user) -> str:
+def kalit_yarat(user, amal_qiladi=MUDDAT) -> str:
     """Telegram /start parametri uchun: 64 belgidan qisqa, faqat [A-Za-z0-9_-]."""
-    muddat = int(time.time()) + MUDDAT
+    muddat = int(time.time()) + amal_qiladi
     return f'{user.pk}_{muddat}_{_imzo(user, muddat)}'
 
 
