@@ -199,7 +199,8 @@ class MyProfileView(APIView):
                 azo.sorov_shaxs = person
                 azo.save(update_fields=['sorov_shaxs'])
                 adminga_xabar("🧬 Shaxsga bog'lash so'rovi",
-                              f"@{azo.username} shajarada o'zini tanladi: {person.full_name}. "
+                              f"{azo.get_full_name().strip() or azo.username} shajarada o'zini "
+                              f"tanladi: {person.full_name}.\nSayt logini: {azo.username}\n"
                               "Foydalanuvchilar bo'limida tasdiqlang.")
             return Response({'kutilmoqda': person.linked_user_id != azo.pk,
                              'shaxs': person.full_name})

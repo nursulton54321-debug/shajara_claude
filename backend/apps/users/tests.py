@@ -299,7 +299,8 @@ class MustaqilRoyxatTests(TestCase):
         azo = self.User.objects.get(username='Yangi_Azo')
         self.assertEqual((azo.role, azo.is_superuser, azo.yangi), ('user', False, True))
         self.assertTrue(res.data['access'])
-        self.assertIn('@Yangi_Azo', tg.call_args[0][1])
+        self.assertIn('Yangi_Azo', tg.call_args[0][1])
+        self.assertNotIn('@', tg.call_args[0][1])     # login Telegram havolasiga aylanmasin
         self.assertEqual(push.call_args[1]['user'], self.admin)
         self.assertEqual(push.call_count, 1)        # faqat adminga
 
@@ -377,22 +378,19 @@ class ProfilTests(TestCase):
         self.User = User
         self.azo = User.objects.create_user('azo', password='x')
         self.admin = User.objects.create_user('adm', password='x', role='admin',
-                                              phone='+998 90 111 22 33', telegram='@Band_nom')
+                                              phone='+998 90 111 22 33', telegram_id=555, telegram='@Band_nom')
         self.shaxs = Person.objects.create(first_name='Sinov', last_name='Sinovov', gender='male')
         self.c = APIClient()
         self.c.force_authenticate(self.azo)
 
-    def test_telefon_va_telegram_bir_xil_saqlanadi(self):
+    def test_telefon_bir_xil_saqlanadi(self):
         for kirdi, chiqdi in (('90 123 45 67', '+998901234567'), ('+998901234567', '+998901234567'), ('', '')):
             res = self.c.patch(self.URL, {'phone': kirdi}, format='json')
             self.assertEqual((res.status_code, res.data['phone']), (200, chiqdi))
-        for kirdi, chiqdi in (('nomim_1', '@nomim_1'), ('https://t.me/nomim_1', '@nomim_1'), ('123456789', '123456789')):
-            res = self.c.patch(self.URL, {'telegram': kirdi}, format='json')
-            self.assertEqual((res.status_code, res.data['telegram']), (200, chiqdi))
 
     def test_yaroqsiz_va_takror_qiymat_400(self):
         for maydon, qiymat in (('phone', 'nurimron'), ('phone', '123'), ('phone', '901112233'),
-                               ('telegram', '@ab'), ('telegram', '@band_NOM'), ('email', 'xato')):
+                               ('email', 'xato')):
             with self.subTest(qiymat):
                 res = self.c.patch(self.URL, {maydon: qiymat}, format='json')
                 self.assertEqual(res.status_code, 400)
@@ -455,7 +453,7 @@ class ProfilTests(TestCase):
         import zipfile
         from django.core.files.base import ContentFile
         from apps.persons.backup import build_backup_zip, restore_backup_zip
-        self.azo.telegram, self.azo.sorov_shaxs = '@nomim_1', self.shaxs
+        self.azo.telegram_id, self.azo.telegram, self.azo.sorov_shaxs = 777, '@nomim_1', self.shaxs
         self.azo.avatar.save('x.webp', ContentFile(b'rasm'))
         data, _ = build_backup_zip()
         self.assertIn('photos/avatars/x.webp', zipfile.ZipFile(io.BytesIO(data)).namelist())
@@ -463,5 +461,84 @@ class ProfilTests(TestCase):
         self.shaxs.delete()
         restore_backup_zip(io.BytesIO(data))
         azo = self.User.objects.get(username='azo')
-        self.assertEqual((azo.telegram, azo.avatar.name, azo.sorov_shaxs),
-                         ('@nomim_1', 'avatars/x.webp', None))
+        self.assertEqual((azo.telegram_id, azo.telegram, azo.avatar.name, azo.sorov_shaxs),
+                         (777, '@nomim_1', 'avatars/x.webp', None))
+
+
+class TelegramUlashTests(TestCase):
+    """Telegram faqat bot orqali, egasi tasdiqlagach bog'lanadi."""
+
+    URL = '/api/auth/telegram/'
+
+    def setUp(self):
+        from rest_framework.test import APIClient
+        from apps.users.models import User
+        self.User = User
+        self.azo = User.objects.create_user('azo', password='x', first_name='A_li <b>')
+        self.c = APIClient()
+        self.c.force_authenticate(self.azo)
+
+    def _start(self):
+        return self.c.get(self.URL).data['start']
+
+    def _botda(self, start, tg_id=42, username='haqiqiy_nom', tugma=0):
+        """/start ni bosadi, so'ng chiqqan tugmalardan birini bosadi. Oxirgi matn qaytadi."""
+        from types import SimpleNamespace as NS
+        from unittest.mock import AsyncMock
+        from asgiref.sync import async_to_sync
+        from apps.bot.handlers.start import start as bot_start
+        from apps.bot.handlers.ulash import ulash_callback
+        odam = NS(id=tg_id, username=username, full_name='Ali Tg', first_name='Ali')
+        xabar = NS(reply_text=AsyncMock())
+        async_to_sync(bot_start)(NS(effective_user=odam, message=xabar), NS(args=[start]))
+        k = xabar.reply_text.call_args
+        if 'reply_markup' not in k.kwargs:
+            return k.args[0]
+        self.assertIn('A_li &lt;b&gt;', k.args[0])
+        data = k.kwargs['reply_markup'].inline_keyboard[0][tugma].callback_data
+        q = NS(data=data, from_user=odam, answer=AsyncMock(), edit_message_text=AsyncMock())
+        async_to_sync(ulash_callback)(NS(callback_query=q), None)
+        return q.edit_message_text.call_args.args[0]
+
+    def test_haqiqiy_akkaunt_boglanadi_va_uziladi(self):
+        from apps.bot.models import TelegramUser
+        start = self._start()
+        self.assertRegex(start, r'^[A-Za-z0-9_-]{1,64}$')       # Telegram cheklovi
+        self.assertIn("bog'landi", self._botda(start))
+        self.azo.refresh_from_db()
+        self.assertEqual(self.c.get('/api/auth/me/').data['telegram'],
+                         {'id': 42, 'username': '@haqiqiy_nom', 'ism': 'Ali Tg'})
+        self.assertFalse(TelegramUser.objects.exists())         # bot a'zoligi so'ralmaydi
+        self.assertIn('eskirgan', self._botda(start, tg_id=43))  # havola bir martalik
+        self.assertIsNone(self.c.delete(self.URL).data['telegram'])
+
+    def test_username_bolmasa_ham_boglanadi(self):
+        self._botda(self._start(), username=None)
+        self.azo.refresh_from_db()
+        self.assertEqual((self.azo.telegram_id, self.azo.telegram), (42, ''))
+
+    def test_yoq_bosilsa_boglanmaydi(self):
+        self.assertIn('Bekor', self._botda(self._start(), tugma=1))
+        self.azo.refresh_from_db()
+        self.assertIsNone(self.azo.telegram_id)
+
+    def test_soxta_eskirgan_va_begona_kalit(self):
+        from unittest.mock import patch
+        start = self._start()
+        begona = self.User.objects.create_user('begona', password='x')
+        with patch('apps.users.telegram_ulash.time.time', return_value=9_000_000_000):
+            self.assertIn('eskirgan', self._botda(start))
+        for kalit in ('ulash_', start[:-1] + ('0' if start[-1] != '0' else '1'),
+                      start.replace(f'ulash_{self.azo.pk}_', f'ulash_{begona.pk}_')):
+            self.assertIn('eskirgan', self._botda(kalit))
+
+    def test_bitta_telegram_bitta_hisobda(self):
+        self.User.objects.create_user('band', password='x', telegram_id=42)
+        self.assertIn('boshqa hisobga', self._botda(self._start()))
+
+    def test_qolda_yozib_bolmaydi_va_mehmonga_berilmaydi(self):
+        from apps.users.views import _mehmon_hisobi
+        res = self.c.patch('/api/auth/me/update/', {'telegram': '@soxta', 'telegram_id': 1}, format='json')
+        self.assertIsNone(res.data['telegram'])
+        self.c.force_authenticate(_mehmon_hisobi())
+        self.assertEqual(self.c.get(self.URL).status_code, 403)

@@ -19,6 +19,7 @@ class SafeTokenRefreshView(TokenRefreshView):
 urlpatterns = [
     path('register/', views.RegisterView.as_view()),
     path('hisob-savoli/', views.HisobSavoliView.as_view()),
+    path('telegram/', views.TelegramUlashView.as_view()),
     path('mehmon/', views.MehmonTokenView.as_view()),
     path('login/', views.LoginView.as_view()),
     path('refresh/', SafeTokenRefreshView.as_view()),

@@ -3,6 +3,7 @@
  * Foydalanuvchi va admin sahifalari aynan shu komponentdan foydalanadi,
  * shuning uchun ko'rinish hamma joyda bir xil.
  */
+import { BOT_URL } from '../utils/bot'
 import { useEffect, useMemo, useState } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import useAuthStore from '../store/authStore'
@@ -14,7 +15,6 @@ import { clearPinSession } from './PinGate'
 import { portretlarniTozala } from '../utils/pinPortretlar'
 import { FAMILY_TITLE } from '../utils/family'
 
-const BOT_URL = 'https://t.me/mening_shajarambot'
 const EXPANDED = 236
 const COLLAPSED = 68
 

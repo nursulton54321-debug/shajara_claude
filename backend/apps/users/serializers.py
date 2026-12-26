@@ -29,20 +29,6 @@ def telefon_tozala(qiymat):
     return '+' + raqam
 
 
-def telegram_tozala(qiymat):
-    """'@username' yoki raqamli ID."""
-    qiymat = re.sub(r'^(https?://)?t\.me/', '', (qiymat or '').strip())
-    if not qiymat:
-        return ''
-    if re.fullmatch(r'\d{5,15}', qiymat):
-        return qiymat
-    nom = qiymat.lstrip('@')
-    if not re.fullmatch(r'[A-Za-z]\w{4,31}', nom, re.ASCII):
-        raise serializers.ValidationError(
-            "Telegram: @username (kamida 5 belgi) yoki raqamli ID yozing.")
-    return '@' + nom
-
-
 def _band_emasmi(xabar, instance, **filtr):
     qs = User.objects.filter(**filtr)
     if instance:
@@ -63,12 +49,6 @@ class AloqaMixin:
                 boshqa = boshqa.exclude(pk=self.instance.pk)
             if any(re.sub(r'\D', '', p) == value[1:] for p in boshqa.values_list('phone', flat=True)):
                 raise serializers.ValidationError("Bu telefon raqami boshqa hisobda bor.")
-        return value
-
-    def validate_telegram(self, value):
-        value = telegram_tozala(value)
-        if value:
-            _band_emasmi("Bu Telegram boshqa hisobda bor.", self.instance, telegram__iexact=value)
         return value
 
     def validate_email(self, value):
@@ -157,6 +137,7 @@ class UserSerializer(AloqaMixin, serializers.ModelSerializer):
     linked_person_id = serializers.SerializerMethodField()
     sorov_shaxs_name = serializers.CharField(source='sorov_shaxs.full_name', read_only=True, default=None)
     avatar_url = serializers.SerializerMethodField()
+    telegram = serializers.SerializerMethodField()
     # Admin boshqa hisobga yangi parol qo'yishi uchun (eski parol talab qilinmaydi).
     # Faqat yozish uchun — hech qachon javobda qaytmaydi.
     password = serializers.CharField(write_only=True, required=False,
@@ -178,6 +159,11 @@ class UserSerializer(AloqaMixin, serializers.ModelSerializer):
     def get_linked_person_id(self, obj):
         person = getattr(obj, 'linked_person', None)
         return person.pk if person else None
+
+    def get_telegram(self, obj):
+        if not obj.telegram_id:
+            return None
+        return {'id': obj.telegram_id, 'username': obj.telegram, 'ism': obj.telegram_ism}
 
     def get_avatar_url(self, obj):
         if not obj.avatar:
@@ -219,7 +205,7 @@ class MeSerializer(AloqaMixin, serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['first_name', 'last_name', 'email', 'phone', 'telegram', 'avatar', 'clear_avatar']
+        fields = ['first_name', 'last_name', 'email', 'phone', 'avatar', 'clear_avatar']
 
     def validate_avatar(self, fayl):
         """Kvadrat WebP: asl fayl (va undagi joylashuv ma'lumoti) saqlanmaydi."""

@@ -320,7 +320,7 @@ export default function AdminSettings() {
           {/* Stats */}
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
             {[
-              { icon:'👤', label:'Foydalanuvchi', value:`@${user?.username}` },
+              { icon:'👤', label:'Login', value:user?.username },
               { icon:'⭐', label:'Rol', value: user?.is_superuser ? 'Super Admin' : (user?.role || 'Admin') },
               { icon:'🏷️', label:'Versiya', value:'1.0.0' },
               { icon:'📅', label:'Sana', value: new Date().toLocaleDateString('uz-UZ') },

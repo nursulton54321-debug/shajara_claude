@@ -394,7 +394,7 @@ async def role_open_callback(update: Update, context: ContextTypes.DEFAULT_TYPE)
     kb.append([InlineKeyboardButton("↩️ Ro'yxatga qaytish", callback_data='urole_back')])
     await q.edit_message_text(
         f"🎭 <b>{esc(row['name'])}</b>\n"
-        f"<code>@{esc(row['username'])}</code>\n"
+        f"Login: <code>{esc(row['username'])}</code>\n"
         f"Hozirgi rol: <b>{row['role_label']}</b>"
         + ("\n\n⚠️ Bu — bosh admin hisobi." if row['is_superuser'] else "")
         + "\n\nYangi rolni tanlang:",

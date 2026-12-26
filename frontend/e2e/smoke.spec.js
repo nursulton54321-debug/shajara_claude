@@ -806,12 +806,11 @@ test("Yangi odam ro'yxatdan o'tadi, profilini to'ldiradi, admin tasdiqlaydi", as
   await page.getByLabel('Telefon').fill('')
   await page.getByLabel('Telefon').pressSequentially(`abc${raqam}x`)
   await expect(page.getByLabel('Telefon')).toHaveValue(raqam)
-  await page.getByLabel(/Telegram/).fill('@ab')
   await page.getByRole('button', { name: /^💾 Saqlash/ }).click()
-  await expect(page.locator('.prof')).toContainText('@username (kamida 5 belgi)')
-  await page.getByLabel(/Telegram/).fill(login)
-  await page.getByRole('button', { name: /^💾 Saqlash/ }).click()
-  await expect(page.getByLabel(/Telegram/)).toHaveValue(`@${login}`)
+
+  // Telegram qo'lda yozilmaydi: bir martalik havola botga olib boradi
+  await expect(page.getByRole('link', { name: "Telegram'ni bog'lash" })).toHaveAttribute(
+    'href', /^https:\/\/t\.me\/\w+\?start=ulash_\d+_\d{10}_[0-9a-f]{32}$/)
 
   await page.getByTestId('avatar-fayl').setInputFiles('public/icon-192.png')
   const rasm = page.getByAltText('Profil rasmi')
@@ -834,7 +833,7 @@ test("Yangi odam ro'yxatdan o'tadi, profilini to'ldiradi, admin tasdiqlaydi", as
     sessionStorage.setItem('pin_expires_at', String(Date.now() + 36e5))
   }, s)
   await admin.goto('/admin/users')
-  const qator = admin.getByRole('row').filter({ hasText: `@${login}` })
+  const qator = admin.getByRole('row').filter({ hasText: `Login: ${login}` })
   await expect(qator).toContainText('Yangi')
   if (process.env.E2E_RASM) await admin.screenshot({ path: `${process.env.E2E_RASM}/admin.png` })
   await qator.getByRole('button', { name: /Tasdiqlash/ }).click()

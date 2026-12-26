@@ -69,8 +69,10 @@ class User(AbstractUser):
     phone = models.CharField(max_length=20, blank=True)
     # 4.1 — qaysi invite orqali ro'yxatdan o'tgan
     invite_token = models.CharField(max_length=64, blank=True)
-    # Aloqa uchun: @username yoki raqamli ID. Egasi o'zi yozadi va tekshirilmaydi,
-    # shuning uchun huquq berish yoki maxfiy xabar yuborishda ishlatilmasin.
+    # Bot orqali tasdiqlangan Telegram akkaunti (telegram_ulash.py). telegram_id
+    # bo'lmasa, telegram maydonidagi yozuv tekshirilmagan — ko'rsatilmaydi.
+    telegram_id = models.BigIntegerField(null=True, blank=True, unique=True)
+    telegram_ism = models.CharField(max_length=130, blank=True, default='')
     telegram = models.CharField(max_length=40, blank=True, default='')
     avatar = models.ImageField(upload_to='avatars/', blank=True, default='')
     # Shajaradan o'zini tanlagan, admin hali tasdiqlamagan shaxs

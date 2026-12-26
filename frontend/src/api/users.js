@@ -4,6 +4,8 @@ import axios from 'axios'
 export const updateMe       = (data) => api.patch('/auth/me/update/', data)
 export const hisobSavoli    = ()     => api.get('/auth/hisob-savoli/')
 export const royxatdanOt    = (data) => api.post('/auth/register/', data)
+export const telegramHavola = ()     => api.get('/auth/telegram/')
+export const telegramUzish  = ()     => api.delete('/auth/telegram/')
 export const changePassword = (data) => api.post('/auth/me/change-password/', data)
 
 // ── Rol boshqaruvi (faqat admin) ──

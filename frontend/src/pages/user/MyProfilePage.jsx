@@ -3,11 +3,12 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { updateMe, changePassword } from '../../api/users'
+import { updateMe, changePassword, telegramHavola, telegramUzish } from '../../api/users'
 import { getPersons, linkMyProfile, unlinkMyProfile } from '../../api/persons'
 import useAuthStore from '../../store/authStore'
 import useThemeStore from '../../store/themeStore'
 import ParolKuchi from '../../components/PasswordStrength'
+import { BOT_URL } from '../../utils/bot'
 import toast from 'react-hot-toast'
 
 const fz = n => `calc(${n}px * var(--fs, 1))`
@@ -46,13 +47,16 @@ function Profil({ user, setUser, refreshUser }) {
         <div style={{ minWidth: 0, flex: '1 1 200px' }}>
           <h1 style={{ margin: 0, fontSize: fz(22), fontWeight: 900, overflowWrap: 'anywhere' }}>{ism || user.username}</h1>
           <div style={{ fontSize: fz(13), color: 'var(--text-secondary)', marginTop: 3 }}>
-            @{user.username} · {user.role_label || 'Foydalanuvchi'}
+            Login: <strong>{user.username}</strong> · {user.role_label || 'Foydalanuvchi'}
           </div>
         </div>
       </div>
 
       <div className="prof-grid">
-        <Malumotlar user={user} setUser={setUser} s={s} />
+        <div className="prof-ustun">
+          <Malumotlar user={user} setUser={setUser} s={s} />
+          <Telegram user={user} setUser={setUser} refreshUser={refreshUser} s={s} />
+        </div>
         <div className="prof-ustun">
           <Shajaradagi user={user} refreshUser={refreshUser} s={s} />
           <Parol user={user} s={s} />
@@ -120,7 +124,7 @@ function Rasm({ user, setUser, s }) {
 function Malumotlar({ user, setUser, s }) {
   const [form, setForm] = useState({
     first_name: user.first_name || '', last_name: user.last_name || '',
-    phone: raqamlar(user.phone), email: user.email || '', telegram: user.telegram || '',
+    phone: raqamlar(user.phone), email: user.email || '',
   })
   const [xato, setXato] = useState({})
   const [band, setBand] = useState(false)
@@ -132,7 +136,7 @@ function Malumotlar({ user, setUser, s }) {
     try {
       const { data } = await updateMe({ ...form, phone: form.phone ? `+${form.phone}` : '' })
       setUser(data)
-      setForm(f => ({ ...f, phone: raqamlar(data.phone), telegram: data.telegram }))
+      setForm(f => ({ ...f, phone: raqamlar(data.phone) }))
       setXato({})
       toast.success("Ma'lumotlar saqlandi")
     } catch (err) { setXato(xatolar(err)) } finally { setBand(false) }
@@ -159,13 +163,75 @@ function Malumotlar({ user, setUser, s }) {
         </Maydon>
         {maydon('email', 'Email', { type: 'email', autoComplete: 'email', placeholder: 'email@example.com' })}
       </div>
-      {maydon('telegram', 'Telegram: @username yoki ID raqam', {
-        autoComplete: 'off', autoCapitalize: 'none', spellCheck: false, maxLength: 60, placeholder: '@username yoki 123456789' })}
       {xato.umumiy && <div role="alert" style={s.xato}>{xato.umumiy}</div>}
       <button type="submit" disabled={band} style={s.asosiy('#4f46e5,#7c3aed', band)}>
         {band ? '⏳ Saqlanmoqda…' : '💾 Saqlash'}
       </button>
     </form>
+  )
+}
+
+// ─── Telegram ─────────────────────────────────────────────────
+// Username qo'lda yozilmaydi: botda "Ha, bog'lash" bosilganda haqiqiy
+// akkauntni Telegramning o'zi aytadi.
+function Telegram({ user, setUser, refreshUser, s }) {
+  const [havola, setHavola] = useState('')
+  const [xato, setXato] = useState(false)
+  const [kutish, setKutish] = useState(false)
+  const [band, setBand] = useState(false)
+  const tg = user.telegram?.id ? user.telegram : null
+
+  useEffect(() => {
+    if (tg) { setKutish(false); return }
+    setXato(false)
+    telegramHavola().then(r => setHavola(`${BOT_URL}?start=${r.data.start}`)).catch(() => setXato(true))
+  }, [tg?.id])   // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Botdan qaytganda natija o'zi ko'rinsin
+  useEffect(() => {
+    if (!kutish) return
+    const t = setInterval(refreshUser, 4000)
+    const tugadi = setTimeout(() => setKutish(false), 3 * 60 * 1000)
+    window.addEventListener('focus', refreshUser)
+    return () => { clearInterval(t); clearTimeout(tugadi); window.removeEventListener('focus', refreshUser) }
+  }, [kutish, refreshUser])
+
+  async function uz() {
+    setBand(true)
+    try {
+      setUser((await telegramUzish()).data)
+      toast.success('Telegram uzildi')
+    } catch { toast.error("Saqlab bo'lmadi") } finally { setBand(false) }
+  }
+
+  return (
+    <section style={s.card} data-testid="telegram">
+      <Sarlavha belgi="✈️">Telegram</Sarlavha>
+      {tg ? (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <div style={{ fontSize: fz(14), minWidth: 0, overflowWrap: 'anywhere' }}>
+            ✅ <strong>{tg.ism || tg.username}</strong>
+            <div style={{ fontSize: fz(12), color: 'var(--text-secondary)', marginTop: 2 }}>
+              {tg.username && `${tg.username} · `}ID {tg.id}
+            </div>
+          </div>
+          <button type="button" onClick={uz} disabled={band} style={{ ...s.kichik, color: '#ef4444' }}>✕ Uzish</button>
+        </div>
+      ) : (
+        <>
+          <p style={{ margin: '0 0 12px', fontSize: fz(13), lineHeight: 1.5, color: 'var(--text-secondary)' }}>
+            Tugmani bosing, botda <strong>Start</strong> va <strong>Ha, bog'lash</strong>ni tanlang. Username yozish shart emas.
+          </p>
+          {xato
+            ? <div role="alert" style={s.xato}>Havola yuklanmadi. Sahifani yangilang.</div>
+            : <a href={havola || undefined} target="_blank" rel="noreferrer" onClick={() => havola && setKutish(true)}
+                style={{ ...s.asosiy('#229ED9,#1c87ba', !havola), display: 'block', boxSizing: 'border-box', textAlign: 'center', textDecoration: 'none' }}>
+                Telegram'ni bog'lash
+              </a>}
+          {kutish && <div role="status" style={{ marginTop: 8, fontSize: fz(12), color: 'var(--text-secondary)' }}>⏳ Botda tasdiqlashingiz kutilmoqda…</div>}
+        </>
+      )}
+    </section>
   )
 }
 

@@ -11,6 +11,7 @@ from .models import User, SiteSetting, OTPCode
 from .serializers import RegisterSerializer, LoginSerializer, UserSerializer, ChangePasswordSerializer, MeSerializer
 from .permissions import IsAdmin
 from .auth import MEHMON
+from .telegram_ulash import BOSHI, kalit_yarat
 from .royxat import javob_togri, savol_yarat, yangi_azo_xabari
 from apps.persons.models import Invite, Person
 from .telegram_otp import send_otp as _send_telegram_otp
@@ -188,6 +189,22 @@ class MeUpdateView(APIView):
         serializer = MeSerializer(request.user, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
+        return Response(UserSerializer(user, context={'request': request}).data)
+
+
+class TelegramUlashView(APIView):
+    """GET — botga olib boradigan havola parametri, DELETE — bog'liqlikni uzish."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if request.user.username == MEHMON:
+            return Response({'detail': "Avval hisobingizga kiring."}, status=403)
+        return Response({'start': BOSHI + kalit_yarat(request.user)})
+
+    def delete(self, request):
+        user = request.user
+        user.telegram_id, user.telegram, user.telegram_ism = None, '', ''
+        user.save(update_fields=['telegram_id', 'telegram', 'telegram_ism'])
         return Response(UserSerializer(user, context={'request': request}).data)
 
 

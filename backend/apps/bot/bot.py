@@ -15,6 +15,7 @@ from telegram.ext import (
 )
 from django.conf import settings
 
+from apps.bot.handlers.ulash import ulash_callback
 from apps.bot.handlers.start import get_start_conversation, approve_callback, reject_callback, receive_name_db
 from apps.bot.handlers.add_person import (
     get_add_person_conversation,
@@ -91,6 +92,7 @@ def build_app():
 
     # Foydalanuvchi tasdiqlash/rad etish (admin)
     app.add_handler(CallbackQueryHandler(approve_callback,       pattern=r'^approve_\d+$'))
+    app.add_handler(CallbackQueryHandler(ulash_callback,         pattern=r'^ulash_'))
     app.add_handler(CallbackQueryHandler(reject_callback,        pattern=r'^reject_\d+$'))
 
     # Shaxs so'rovi (admin)

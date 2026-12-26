@@ -9,9 +9,11 @@ from telegram.ext import (
     MessageHandler, filters, CallbackQueryHandler,
 )
 
+from apps.bot.handlers.ulash import ulash_sora
 from apps.bot.matn import esc
 from apps.bot.models import TelegramUser, BotInvite
 from apps.bot.keyboards import main_menu_keyboard, admin_menu_keyboard
+from apps.users.telegram_ulash import BOSHI
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +46,11 @@ def _can_edit(tg_user: TelegramUser) -> bool:
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     tg_id   = update.effective_user.id
     tg_name = update.effective_user.full_name or update.effective_user.username or ''
+
+    # ── Saytdagi hisobga bog'lash — bot a'zoligiga aloqasi yo'q ──
+    if context.args and context.args[0].startswith(BOSHI):
+        await ulash_sora(update, context, context.args[0][len(BOSHI):])
+        return ConversationHandler.END
 
     tg_user = await _get_tg_user(tg_id)
 

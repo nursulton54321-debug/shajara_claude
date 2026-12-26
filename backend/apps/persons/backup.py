@@ -579,18 +579,29 @@ def _restore_v3(zf, names, mode, keep_user_ids, say=None):
             model = apps.get_model(label)
 
             if label == 'users.User':
+                bandlar = set(User.objects.exclude(telegram_id=None).values_list('telegram_id', flat=True))
                 for row in model_rows:
                     fields = row['fields']
+                    # Bitta Telegram bitta hisobda: band bo'lsa bog'liqlik tiklanmaydi
+                    tg_boglash = fields.get('telegram_id') and fields['telegram_id'] not in bandlar
+                    if tg_boglash:
+                        bandlar.add(fields['telegram_id'])
+                    else:
+                        fields.pop('telegram_id', None)
                     uname = fields.get('username')
                     current = existing_users.get(uname)
                     if current:
                         # Mavjud hisob: parol tegilmaydi; amal bajarayotgan
                         # adminning roli ham o'zgartirilmaydi (o'zini yo'qotmasin).
-                        safe = ('first_name', 'last_name', 'email', 'phone', 'telegram')
+                        safe = ('first_name', 'last_name', 'email', 'phone')
                         changed = list(safe)
                         if fields.get('avatar') and not current.avatar:
                             current.avatar = fields['avatar']
                             changed.append('avatar')
+                        if tg_boglash and not current.telegram_id:
+                            for f in ('telegram_id', 'telegram', 'telegram_ism'):
+                                setattr(current, f, fields.get(f) or '')
+                                changed.append(f)
                         for f in safe:
                             if fields.get(f) is not None and hasattr(current, f):
                                 setattr(current, f, fields[f])

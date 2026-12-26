@@ -117,4 +117,5 @@ def adminga_xabar(sarlavha, matn, url='/admin/users'):
 
 def yangi_azo_xabari(user):
     ism = user.get_full_name().strip() or user.username
-    adminga_xabar("👤 Yangi foydalanuvchi", f"{ism} (@{user.username}) saytda ro'yxatdan o'tdi.")
+    # Login oldiga @ qo'yilmaydi: Telegram uni begona odamning akkauntiga havola qilib yuboradi
+    adminga_xabar("👤 Yangi foydalanuvchi", f"{ism} saytda ro'yxatdan o'tdi.\nSayt logini: {user.username}")

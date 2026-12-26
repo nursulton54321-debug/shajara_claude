@@ -257,7 +257,7 @@ function EditUserModal({ user, onClose, onSaved, isDark }) {
                 Hisobni tahrirlash
               </div>
               <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', color:muted }}>
-                @{user.username}
+                Login: {user.username}
               </div>
             </div>
           </div>
@@ -412,7 +412,7 @@ export default function AdminUsers() {
     setSaving(u.id)
     try {
       await shaxsSorovi(u.id, tasdiq)
-      toast.success(tasdiq ? `${u.sorov_shaxs_name} — @${u.username} ga bog'landi` : "So'rov rad etildi")
+      toast.success(tasdiq ? `${u.sorov_shaxs_name} — ${u.username} hisobiga bog'landi` : "So'rov rad etildi")
       window.dispatchEvent(new Event('azolar-yangilandi'))
       load()
     } catch (err) {
@@ -482,13 +482,13 @@ export default function AdminUsers() {
       fontSize:'calc(10.5px * var(--fs, 1))', fontWeight:800 }}>Yangi</span>
   ) : null
 
-  const Aloqa = ({ u }) => (u.phone || u.telegram) ? (
+  const Aloqa = ({ u }) => (u.phone || u.telegram?.id) ? (
     <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:text3 }}>
       {u.phone && <a href={`tel:${u.phone}`} style={{ color:'inherit' }}>{u.phone}</a>}
-      {u.phone && u.telegram && ' · '}
-      {u.telegram && (u.telegram.startsWith('@')
-        ? <a href={`https://t.me/${u.telegram.slice(1)}`} target="_blank" rel="noreferrer" style={{ color:'#229ED9' }}>{u.telegram}</a>
-        : `TG ID ${u.telegram}`)}
+      {u.phone && u.telegram?.id && ' · '}
+      {u.telegram?.id && (u.telegram.username
+        ? <a href={`https://t.me/${u.telegram.username.slice(1)}`} target="_blank" rel="noreferrer" style={{ color:'#229ED9' }}>✈️ {u.telegram.username}</a>
+        : `✈️ ${u.telegram.ism} (ID ${u.telegram.id})`)}
     </div>
   ) : null
 
@@ -645,7 +645,7 @@ export default function AdminUsers() {
                     <YangiBelgi u={u} />
                   </div>
                   <div style={{ fontSize:'calc(11.5px * var(--fs, 1))', color:text3 }}>
-                    @{u.username} {u.id === me?.id ? '· siz' : ''}
+                    Login: {u.username} {u.id === me?.id ? '· siz' : ''}
                   </div>
                   <Aloqa u={u} />
                 </div>
@@ -704,7 +704,7 @@ export default function AdminUsers() {
                                 fontSize:'calc(11px * var(--fs, 1))' }}>(siz)</span>
                             )}
                           </div>
-                          <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:text3 }}>@{u.username}<YangiBelgi u={u} /></div>
+                          <div style={{ fontSize:'calc(11px * var(--fs, 1))', color:text3 }}>Login: {u.username}<YangiBelgi u={u} /></div>
                           <Aloqa u={u} />
                         </div>
                       </div>

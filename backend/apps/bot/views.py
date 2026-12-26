@@ -227,6 +227,7 @@ def telegram_webhook(request):
 def _register_handlers(app):
     """Barcha handlerlarni ro'yxatdan o'tkazish."""
     from telegram.ext import CallbackQueryHandler, MessageHandler, filters
+    from apps.bot.handlers.ulash import ulash_callback
     from apps.bot.handlers.start import get_start_conversation, approve_callback, reject_callback
     from apps.bot.handlers.add_person import (
         get_add_person_conversation, addp_approve_callback, addp_reject_callback,
@@ -260,6 +261,7 @@ def _register_handlers(app):
     app.add_handler(get_add_person_conversation())
     app.add_handler(CmdHandler('fix_photos', _fix_photos_cmd))
     app.add_handler(CallbackQueryHandler(approve_callback,       pattern=r'^approve_\d+$'))
+    app.add_handler(CallbackQueryHandler(ulash_callback,         pattern=r'^ulash_'))
     app.add_handler(CallbackQueryHandler(reject_callback,        pattern=r'^reject_\d+$'))
     app.add_handler(CallbackQueryHandler(addp_approve_callback,  pattern=r'^addp_approve_'))
     app.add_handler(CallbackQueryHandler(addp_reject_callback,   pattern=r'^addp_reject_'))
