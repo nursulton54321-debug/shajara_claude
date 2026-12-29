@@ -921,7 +921,8 @@ test("Qor yog'adi, yuzaga to'planadi, sozlamasi saqlanadi", async ({ page }) => 
   await expect.poll(uyum, { timeout: 40000 }).toBeGreaterThan(0.6)
   await tugma.click()
   await page.getByRole('button', { name: 'Qorni tozalash' }).click()
-  await expect.poll(uyum, { timeout: 2000 }).toBeLessThan(0.25)
+  // Tozalash animatsiyasi 1.1 s, sekin kompyuterda 2.5 s gacha cho'ziladi
+  await expect.poll(uyum, { timeout: 4000 }).toBeLessThan(0.25)
   await page.keyboard.press('Escape')
 
   await tugma.click()
@@ -962,28 +963,59 @@ test('Archa chiroqlari effekti tanlanadi va eslab qolinadi', async ({ page }) =>
   await tugma.click()
   const oyna = page.getByRole('dialog', { name: 'Qor sozlamalari' })
   const archa = oyna.locator('svg[data-effekt]')
+  // Oyna balandligi yetadi: pastdagi tugmalar qirqilib qolmaydi
+  expect(await oyna.evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1)
   await expect(archa).toHaveAttribute('data-effekt', 'sokin')
   for (const [nom, kalit, harakat] of [['Miltillash', 'miltillash', 'byUchqun'], ["To'lqin", 'tolqin', 'byTolqin'],
     ['Yugurish', 'yugurish', 'byYugur'], ['Kamalak', 'kamalak', 'byKamalak'], ['Raqs', 'raqs', 'byRaqs'], ['Doimiy', 'barqaror', 'none']]) {
     await oyna.getByRole('button', { name: nom }).click()
     await expect(archa).toHaveAttribute('data-effekt', kalit)
     await expect(archa.locator('.by-nur').first()).toHaveCSS('animation-name', harakat)
+    // Ekran tepasidagi lampalar ham shu usulda yonadi
+    await expect(page.locator('.by-gulchiroq .by-nur').first()).toHaveCSS('animation-name', harakat)
   }
   await page.reload()
   await tugma.click()
   await expect(oyna.getByRole('button', { name: 'Doimiy' })).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('Qor tugmasi sichqoncha kelganda aylanadi, ketganda teskari qaytadi', async ({ page }) => {
-  await page.goto('/')
-  const tugma = page.getByRole('button', { name: 'Qor sozlamalari' })
-  const burchak = () => tugma.locator('.qor-aylan').evaluate(e => {
-    const a = e.getAnimations()[0]
-    return a ? a.effect.getKeyframes().map(k => k.transform) : getComputedStyle(e).transform
-  })
-  await tugma.hover()
-  expect(await burchak()).toEqual(['none', 'rotate(360deg)'])
-  await page.waitForTimeout(1000)
-  await page.mouse.move(700, 300)
-  expect(await burchak()).toEqual(['rotate(360deg)', 'none'])
+test('Qor tugmasi o\'z o\'qida aylanadi, sichqoncha ketganda teskari qaytadi', async ({ page }) => {
+  const sessiya = await kirish()
+  await page.addInitScript(([s]) => {
+    localStorage.setItem('refresh', s.refresh)
+    localStorage.setItem('auth', JSON.stringify({ state: { user: s.user, token: s.access }, version: 0 }))
+    sessionStorage.setItem('pin_expires_at', String(Date.now() + 36e5))
+    localStorage.setItem('onboarding_done', '1')
+  }, [sessiya])
+  // Yozib boriladi: burchak va markaz har kadrda
+  const yoz = (belgi, ms) => belgi.evaluate((e, ms) => new Promise(tugadi => {
+    const k = [], bosh = performance.now()
+    const kadr = () => {
+      const m = new DOMMatrix(getComputedStyle(e).transform), r = e.getBoundingClientRect()
+      k.push([Math.atan2(m.b, m.a) * 180 / Math.PI, r.x + r.width / 2, r.y + r.height / 2])
+      performance.now() - bosh < ms ? requestAnimationFrame(kadr) : tugadi(k)
+    }
+    kadr()
+  }), ms)
+  // Kadrlar orasidagi burilishlar yig'indisi (-180..180 chegarasidan o'tganda ham)
+  const burilish = k => k.slice(1).reduce((s, [b], i) => s + ((b - k[i][0] + 540) % 360) - 180, 0)
+
+  for (const yigilgan of ['true', 'false']) {
+    await page.goto('/dashboard')
+    await page.evaluate(y => localStorage.setItem('sidebar_collapsed', y), yigilgan)
+    await page.reload()
+    const belgi = page.locator('.shell-aside .qor-aylan')
+    await expect(belgi).toBeVisible()
+    await page.mouse.move(700, 300)
+    await page.waitForTimeout(500)
+    for (const [ish, yonalish] of [[() => belgi.hover(), 1], [() => page.mouse.move(700, 300), -1]]) {
+      const yozuv = yoz(belgi, 1500)
+      await ish()
+      const k = await yozuv
+      expect(Math.abs(burilish(k) - yonalish * 360)).toBeLessThan(5)
+      const x = k.map(q => q[1]), y = k.map(q => q[2])
+      expect(Math.max(...x) - Math.min(...x)).toBeLessThan(0.6)
+      expect(Math.max(...y) - Math.min(...y)).toBeLessThan(0.6)
+    }
+  }
 })

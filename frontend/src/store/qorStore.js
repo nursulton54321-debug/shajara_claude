@@ -23,8 +23,8 @@ const useQorStore = create(persist(
     tozala: () => set({ tozalash: get().tozalash + 1 }),
     panelniOch: (el) => {
       if (get().panel) return set({ panel: null })
-      const { left, top, bottom } = el.getBoundingClientRect()
-      set({ panel: { left, top, bottom } })
+      const { left, right, top, bottom } = el.getBoundingClientRect()
+      set({ panel: { left, right, top, bottom } })
     },
     panelniYop: () => set({ panel: null }),
   }),

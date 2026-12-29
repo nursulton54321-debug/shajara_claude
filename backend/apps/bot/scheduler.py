@@ -62,9 +62,17 @@ _nazorat = {'sana': None, 'urinish': None}
 _nazorat_lock = threading.Lock()
 
 
+def _ulanishni_yangila():
+    """Jadval threadi kunlab yashaydi: kechagi baza ulanishi allaqachon uzilgan bo'ladi."""
+    from django.db import close_old_connections, connection
+    if not connection.in_atomic_block:
+        close_old_connections()
+
+
 def _ishla():
     """Scheduler chaqiradigan ish — xatosi butun jarayonni buzmasin."""
     try:
+        _ulanishni_yangila()
         kunlik_eslatma_yubor()
     except Exception as e:
         logger.error("[Scheduler] kunlik eslatma xatosi: %s", e, exc_info=True)
@@ -75,6 +83,7 @@ def _bayram():
     try:
         from apps.bot.bayram.yubor import tabrik_yubor, vaqtimi
         if vaqtimi():
+            _ulanishni_yangila()
             tabrik_yubor()
     except Exception as e:
         logger.error("[Tabrik] xato: %s", e, exc_info=True)

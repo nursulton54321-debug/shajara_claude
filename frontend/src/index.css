@@ -1271,7 +1271,7 @@ body:not([data-theme="dark"]) .react-flow__controls-button:hover {
 }
 
 /* Qor tugmasi: sichqoncha kelganda qor parchasi aylanadi, ketganda teskari qaytadi */
-.qor-aylan { display: inline-block; transition: transform .9s cubic-bezier(.34,1.3,.5,1); }
+.qor-aylan { display: inline-block; vertical-align: -.2em; transform-origin: 50% 50%; transition: transform .8s cubic-bezier(.4,0,.2,1); }
 @media (hover: hover) { [data-qor-tugma]:hover .qor-aylan { transform: rotate(360deg); } }
 [data-qor-tugma]:focus-visible .qor-aylan, [data-qor-tugma] :focus-visible .qor-aylan { transform: rotate(360deg); }
 @media (prefers-reduced-motion: reduce) { .qor-aylan { transition: none; } }

@@ -169,9 +169,7 @@ def tabrik_yubor():
     if not _lock.acquire(blocking=False):
         return None
     try:
-        from django.db import close_old_connections
         from apps.bot.models import TabrikXabari
-        close_old_connections()
         natija = _bajar(_hammaga(kimlarga(), *shajara_soni()))
         logger.info("[Tabrik] ketdi %d, xato %d, qoldi %d", *natija)
         _tugadi = not natija[2] and not TabrikXabari.objects.filter(

@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import useAuthStore from '../store/authStore'
 import useThemeStore from '../store/themeStore'
+import { QorBelgi } from './QorSozlama'
 import useQorStore from '../store/qorStore'
 import { useBreakpoints } from '../hooks/useMediaQuery'
 import GlobalSearch, { useGlobalSearchTrigger } from './GlobalSearch'
@@ -156,10 +157,10 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
   }
 
   /* ── Quyi qismdagi tugma ── */
-  function FootBtn({ id, icon, label, color, onClick, href, sinf }) {
+  function FootBtn({ id, icon, label, color, onClick, href, belgi }) {
     const inner = (
       <>
-        <span className={sinf} style={{ fontSize: fz(17), width: 22, textAlign: 'center', flexShrink: 0 }}>{icon}</span>
+        <span style={{ fontSize: fz(17), width: 22, textAlign: 'center', flexShrink: 0 }}>{belgi || icon}</span>
         {!collapsed && <span style={{ animation: 'shellLabelIn .2s ease both', whiteSpace: 'nowrap' }}>{label}</span>}
       </>
     )
@@ -330,7 +331,7 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
 
               <div data-qor-tugma="">
                 {/* Funksiya sifatida chaqiriladi: <FootBtn> har renderda qayta yaratilib, aylanish uzilardi */}
-                {FootBtn({ id: 'qor', icon: '❄️', label: "Qor yog'ishi", sinf: 'qor-aylan', onClick: e => qorniSozla(e.currentTarget) })}
+                {FootBtn({ id: 'qor', icon: '❄️', label: "Qor yog'ishi", belgi: <QorBelgi />, onClick: e => qorniSozla(e.currentTarget) })}
               </div>
 
               {user && (
@@ -463,7 +464,7 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
                   flex: '1 1 120px', padding: '11px', borderRadius: 12, border: `1px solid ${c.brd}`,
                   background: c.sunken, color: c.txt1, fontSize: fz(13), fontWeight: 700, cursor: 'pointer',
                   fontFamily: 'inherit',
-                }}><span className="qor-aylan">❄️</span> Qor</button>
+                }}><QorBelgi /> Qor</button>
                 {user
                   ? <button onClick={async () => { setFabOpen(false); await chiqish(); portretlarniTozala(); navigate('/') }} style={{
                     flex: '1 1 120px', padding: '11px', borderRadius: 12, border: 'none',

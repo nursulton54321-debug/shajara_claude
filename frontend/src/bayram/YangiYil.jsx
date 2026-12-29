@@ -8,21 +8,18 @@ const CHIROQ = ['#ff4d5e', '#ffc93c', '#3ddc84', '#4aa8ff', '#d76bff']
 const kamHarakat = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
 
 const CSS = `
-@keyframes byMilt { 0%, 100% { opacity: 1 } 45%, 60% { opacity: .12 } }
 @keyframes byChana {
   0%   { transform: translate(108vw, 24vh) rotate(4deg) }
   50%  { transform: translate(40vw, 15vh) rotate(0deg) }
   100% { transform: translate(-420px, 19vh) rotate(-4deg) }
 }
 @keyframes byTabrik { 0% { opacity: 0; transform: scale(.6) } 8%, 88% { opacity: 1; transform: none } 100% { opacity: 0; transform: scale(1.04) } }
-.by-chiroq { position: absolute; inset: 0; animation: byMilt 2.6s ease-in-out infinite }
 .by-chana  { animation: byChana 15s linear both }
-@media (prefers-reduced-motion: reduce) { .by-chiroq { animation: none } }
 @media print { .by-parda { display: none } }
 @media (max-height: 660px) { .by-pin-sanoq { display: none !important } }
 @media (max-width: 1023px) { .by-archa-pin { display: none } }
 
-/* Archa o'yinchoqlari. Manfiy kechikish: birinchi kadrdan hammasi harakatda */
+/* Archa o'yinchoqlari va gulchiroq lampalari. Manfiy kechikish: birinchi kadrdan hammasi harakatda */
 @keyframes byNafas { 0%, 100% { opacity: 1 } 50% { opacity: .2 } }
 @keyframes byUchqun { 0%, 34%, 58%, 100% { opacity: .05; transform: scale(.8) } 40%, 52% { opacity: 1; transform: scale(1.25) } 46% { opacity: .4 } }
 @keyframes byTolqin { 0%, 45%, 100% { opacity: .08 } 18% { opacity: 1; transform: scale(1.15) } }
@@ -41,8 +38,23 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .by-nur, .by-yulduz { animation: none !important } }
 `
 
+const NAVBAT = EFFEKTLAR.map(e => e[0]).filter(e => e !== 'aralash' && e !== 'barqaror')
+
+/** Hozir ko'rinadigan effekt. "Aralash" soatga bog'liq: archa ham, gulchiroq ham bir vaqtda almashadi. */
+function useEffekt() {
+  const tanlangan = useBayram(s => s.effekt)
+  const [, yangila] = useState(0)
+  useEffect(() => {
+    if (tanlangan !== 'aralash') return
+    const t = setInterval(() => yangila(k => k + 1), 1000)
+    return () => clearInterval(t)
+  }, [tanlangan])
+  return tanlangan === 'aralash' ? NAVBAT[Math.floor(Date.now() / 6000) % NAVBAT.length] : tanlangan
+}
+
 /* ── Ekran tepasidagi gulchiroq ── */
 function Gulchiroq({ katta }) {
+  const effekt = useEffekt()
   const [W, setW] = useState(window.innerWidth)
   useEffect(() => {
     const f = () => setW(window.innerWidth)
@@ -63,53 +75,35 @@ function Gulchiroq({ katta }) {
     return { sim: d, chiroqlar: ch }
   }, [W, katta])
   const k = katta ? 1 : 0.62, H = katta ? 70 : 34
-  const svg = { width: W, height: H, viewBox: `0 0 ${W} ${H}`, style: { display: 'block', overflow: 'visible' } }
   const shakl = 'M0 4 C5 6 5.5 13 0 18 C-5.5 13 -5 6 0 4Z'
-  const joyi = c => `translate(${c.x} ${c.y}) rotate(${c.b}) scale(${k})`
   return (
-    <div style={{ position: 'absolute', top: 0, left: 0, height: H }}>
-      <svg {...svg}>
-        <path d={sim} fill="none" stroke="#1f5c3a" strokeWidth={katta ? 2 : 1.4} />
-        {chiroqlar.map((c, i) => (
-          <g key={i} transform={joyi(c)}>
-            <rect x="-2.6" y="-1" width="5.2" height="6" rx="1.4" fill="#2c6b47" />
-            <path d={shakl} fill={CHIROQ[c.r]} opacity=".35" />
+    <svg className={`by-gulchiroq by-e-${effekt}`} data-effekt={effekt} width={W} height={H} viewBox={`0 0 ${W} ${H}`}
+      style={{ position: 'absolute', top: 0, left: 0, display: 'block', overflow: 'visible' }}>
+      <path d={sim} fill="none" stroke="#1f5c3a" strokeWidth={katta ? 2 : 1.4} />
+      {chiroqlar.map((c, i) => (
+        <g key={i} transform={`translate(${c.x} ${c.y}) rotate(${c.b}) scale(${k})`}>
+          <rect x="-2.6" y="-1" width="5.2" height="6" rx="1.4" fill="#2c6b47" />
+          <path d={shakl} fill={CHIROQ[c.r]} opacity=".35" />
+          <g className="by-nur" fill={CHIROQ[c.r]} style={nurOzgaruvchi(i, c.x / W * 2)}>
+            <circle cy="11" r="15" opacity=".16" />
+            <circle cy="11" r="9" opacity=".25" />
+            <path d={shakl} />
+            <ellipse cx="-1.6" cy="9.5" rx="1.1" ry="2.6" fill="#fff" opacity=".7" />
           </g>
-        ))}
-      </svg>
-      {/* Har rang alohida qatlam: faqat opacity o'zgaradi, sahifa qayta chizilmaydi */}
-      {CHIROQ.map((rang, r) => (
-        <div key={rang} className="by-chiroq" style={{ animationDelay: `${-r * 0.52}s` }}>
-          <svg {...svg}>
-            {chiroqlar.filter(c => c.r === r).map((c, i) => (
-              <g key={i} transform={joyi(c)}>
-                <circle cy="11" r="15" fill={rang} opacity=".16" />
-                <circle cy="11" r="9" fill={rang} opacity=".25" />
-                <path d={shakl} fill={rang} />
-                <ellipse cx="-1.6" cy="9.5" rx="1.1" ry="2.6" fill="#fff" opacity=".7" />
-              </g>
-            ))}
-          </svg>
-        </div>
+        </g>
       ))}
-    </div>
+    </svg>
   )
 }
 
+/** --i navbat, --y to'lqindagi o'rni, --t tasodifiy siljish, --j juft/toq */
+const nurOzgaruvchi = (i, y) => ({ '--i': i, '--y': y, '--t': (i * 0.37) % 1, '--j': i % 2 })
+
 /* [x, y, rang] — tepadan pastga ilon izi tartibida, "Yugurish" shu yo'ldan yuradi */
 const OYINCHOQ = [[60, 62, 0], [47, 84, 1], [74, 90, 3], [86, 124, 0], [61, 112, 2], [36, 118, 4], [28, 152, 3], [54, 148, 1], [78, 156, 4], [98, 150, 2]]
-const NAVBAT = EFFEKTLAR.map(e => e[0]).filter(e => e !== 'aralash' && e !== 'barqaror')
-
 /** Archa. O'yinchoqlar yonishi sozlamadagi effektga bog'liq. */
 export function Archa({ width = 150, className = '', style }) {
-  const tanlangan = useBayram(s => s.effekt)
-  const [n, setN] = useState(0)
-  useEffect(() => {
-    if (tanlangan !== 'aralash') return
-    const t = setInterval(() => setN(k => k + 1), 6000)
-    return () => clearInterval(t)
-  }, [tanlangan])
-  const effekt = tanlangan === 'aralash' ? NAVBAT[n % NAVBAT.length] : tanlangan
+  const effekt = useEffekt()
   return (
     <svg className={`by-e-${effekt} ${className}`} data-effekt={effekt} width={width} viewBox="0 0 122 190" aria-hidden="true" style={style}>
       <rect x="53" y="164" width="16" height="26" rx="3" fill="#6b4226" />
@@ -120,8 +114,7 @@ export function Archa({ width = 150, className = '', style }) {
       {OYINCHOQ.map(([x, y, r], i) => (
         <g key={i}>
           <circle cx={x} cy={y} r="4.8" fill={CHIROQ[r]} opacity=".32" />
-          {/* --i navbat, --y balandlik (0–1), --t tasodifiy siljish, --j juft/toq */}
-          <g className="by-nur" fill={CHIROQ[r]} style={{ '--i': i, '--y': (y - 62) / 94, '--t': (i * 0.37) % 1, '--j': i % 2 }}>
+          <g className="by-nur" fill={CHIROQ[r]} style={nurOzgaruvchi(i, (y - 62) / 94)}>
             <circle cx={x} cy={y} r="11" opacity=".22" />
             <circle cx={x} cy={y} r="7.6" opacity=".35" />
             <circle cx={x} cy={y} r="4.8" />
