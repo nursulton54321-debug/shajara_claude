@@ -872,3 +872,65 @@ test("Yangi odam ro'yxatdan o'tadi, profilini to'ldiradi, admin tasdiqlaydi", as
   await api.dispose()
   await ctx.close()
 })
+
+test("Qor yog'adi, yuzaga to'planadi, sozlamasi saqlanadi", async ({ page }) => {
+  const xatolar = []
+  page.on('pageerror', e => xatolar.push(e.message))
+  await page.goto('/')
+  const parda = page.getByTestId('qor')
+  await expect(parda).toHaveCount(1)
+
+  // Kartaning ustki chetidagi oq piksellar ulushi — yig'ilgan qor
+  const karta = page.locator('.pg-card')
+  const uyum = async () => {
+    const b = await karta.boundingBox()
+    return parda.evaluate((c, b) => {
+      const k = c.width / innerWidth
+      const { data } = c.getContext('2d').getImageData((b.x + 60) * k, (b.y - 3) * k, (b.width - 120) * k, 3)
+      let bor = 0
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 200) bor++
+      return bor / (data.length / 4)
+    }, b)
+  }
+  await page.waitForTimeout(1000)
+  expect(await uyum()).toBeLessThan(0.3)
+
+  // Qor PIN yozishga xalaqit bermaydi
+  await page.getByLabel('1-raqam').click()
+  await expect(page.getByLabel('1-raqam')).toBeFocused()
+
+  const tugma = page.getByRole('button', { name: 'Qor sozlamalari' })
+  await tugma.click()
+  await page.getByRole('slider').fill('2.5')
+  await expect(page.getByRole('dialog', { name: 'Qor sozlamalari' })).toContainText('Tez')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Qor sozlamalari' })).toHaveCount(0)
+  await expect.poll(uyum, { timeout: 40000 }).toBeGreaterThan(0.6)
+  if (process.env.E2E_RASM) await page.screenshot({ path: `${process.env.E2E_RASM}/qor-pin.png` })
+
+  // Sekin qor: supurilgan joy tekshiruvgacha qayta to'lib qolmasin
+  const tezlik = async v => { await tugma.click(); await page.getByRole('slider').fill(v); await page.keyboard.press('Escape') }
+  await tezlik('0.3')
+  const b = await karta.boundingBox()
+  await page.mouse.move(b.x - 30, b.y - 4)
+  await page.mouse.move(b.x + b.width + 30, b.y - 4, { steps: 12 })
+  await expect.poll(uyum, { timeout: 3000 }).toBeLessThan(0.25)
+
+  await tezlik('2.5')
+  await page.mouse.move(5, 5)
+  await expect.poll(uyum, { timeout: 40000 }).toBeGreaterThan(0.6)
+  await tugma.click()
+  await page.getByRole('button', { name: 'Qorni tozalash' }).click()
+  await expect.poll(uyum, { timeout: 2000 }).toBeLessThan(0.25)
+  await page.keyboard.press('Escape')
+
+  await tugma.click()
+  await page.getByRole('switch', { name: /Qor yog'ishi/ }).click()
+  await expect(parda).toHaveCount(0)
+  await page.reload()
+  await expect(tugma).toBeVisible()
+  await expect(parda).toHaveCount(0)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('qor')).state))
+    .toEqual({ yoqilgan: false, tezlik: 2.5, sichqoncha: true })
+  expect(xatolar).toEqual([])
+})

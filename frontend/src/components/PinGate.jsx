@@ -2,6 +2,7 @@ import { brauzerKeshiniTozala } from '../api/personsCache'
 import { useState, useRef, useEffect, useCallback, memo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import AncestryCanvas from './AncestryCanvas'
+import { QorTugma } from './QorSozlama'
 import useThemeStore from '../store/themeStore'
 import api from '../api/axios'
 import { FAMILY_TITLE } from '../utils/family'
@@ -264,6 +265,8 @@ export default function PinGate({ children }) {
           opacity: p.opacity, animationDuration: p.dur, animationDelay: p.delay,
         }} />
       ))}
+
+      <QorTugma />
 
       {/* Card */}
       <div style={{

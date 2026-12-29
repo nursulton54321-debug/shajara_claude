@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import useAuthStore from '../store/authStore'
 import useThemeStore from '../store/themeStore'
+import useQorStore from '../store/qorStore'
 import { useBreakpoints } from '../hooks/useMediaQuery'
 import GlobalSearch, { useGlobalSearchTrigger } from './GlobalSearch'
 import AuthModal from './AuthModal'
@@ -68,6 +69,7 @@ function Tip({ show, label, left }) {
 export default function AppShell({ navGroups, mobileItems, badge }) {
   const { user, chiqish, isAdmin } = useAuthStore()
   const { isDark, toggle, init } = useThemeStore()
+  const qorniSozla = useQorStore(s => s.panelniOch)
   const { isMobile, isTablet } = useBreakpoints()
   const navigate = useNavigate()
   const location = useLocation()
@@ -326,6 +328,10 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
               <FootBtn id="theme" icon={isDark ? '☀️' : '🌙'}
                 label={isDark ? "Yorug' rejim" : 'Tungi rejim'} onClick={toggle} />
 
+              <div data-qor-tugma="">
+                <FootBtn id="qor" icon="❄️" label="Qor yog'ishi" onClick={e => qorniSozla(e.currentTarget)} />
+              </div>
+
               {user && (
                 <FootBtn id="logout" icon="🚪" label="Akkauntdan chiqish"
                   onClick={async () => { await chiqish(); portretlarniTozala(); navigate('/') }} />
@@ -452,6 +458,11 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
                   background: c.sunken, color: c.txt1, fontSize: fz(13), fontWeight: 700, cursor: 'pointer',
                   fontFamily: 'inherit',
                 }}>{isDark ? "☀️ Yorug'" : '🌙 Tungi'}</button>
+                <button data-qor-tugma="" onClick={e => { qorniSozla(e.currentTarget); setFabOpen(false) }} style={{
+                  flex: '1 1 120px', padding: '11px', borderRadius: 12, border: `1px solid ${c.brd}`,
+                  background: c.sunken, color: c.txt1, fontSize: fz(13), fontWeight: 700, cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}>❄️ Qor</button>
                 {user
                   ? <button onClick={async () => { setFabOpen(false); await chiqish(); portretlarniTozala(); navigate('/') }} style={{
                     flex: '1 1 120px', padding: '11px', borderRadius: 12, border: 'none',

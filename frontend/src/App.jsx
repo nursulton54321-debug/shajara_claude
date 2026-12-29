@@ -11,6 +11,8 @@ import AppLayout from './pages/AppLayout'
 import InstallPrompt from './components/InstallPrompt'
 import ThemeToggleFloat from './components/ThemeToggleFloat'
 import AiChatWidget from './components/AiChatWidget'
+import Qor from './components/Qor'
+import QorSozlama, { QorTugma } from './components/QorSozlama'
 import Onboarding from './components/Onboarding'
 import RouteFallback from './components/RouteFallback'
 
@@ -112,7 +114,8 @@ function GuestWelcomeModal() {
 
 export default function App() {
   const { user, logout } = useAuthStore()
-  const publicPage = isPublicPath(useLocation().pathname)
+  const { pathname } = useLocation()
+  const publicPage = isPublicPath(pathname)
   const [showOnboarding, setShowOnboarding] = useState(
     () => user && !localStorage.getItem('onboarding_done')
   )
@@ -134,6 +137,9 @@ export default function App() {
   }, [])
 
   return (
+    <>
+    <Qor />
+    <QorSozlama />
     <PinGate>
     {!publicPage && <>
       {showOnboarding && <Onboarding onDone={() => setShowOnboarding(false)} />}
@@ -142,6 +148,7 @@ export default function App() {
       <AiChatWidget />
     </>}
     <ThemeToggleFloat />
+    {(publicPage || pathname === '/login') && <QorTugma />}
     <Suspense fallback={<RouteFallback />}>
     <Routes>
       <Route path="/login"    element={<LoginPage />} />
@@ -190,5 +197,6 @@ export default function App() {
     </Routes>
     </Suspense>
     </PinGate>
+    </>
   )
 }

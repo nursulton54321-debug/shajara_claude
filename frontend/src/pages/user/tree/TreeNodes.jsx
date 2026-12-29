@@ -234,7 +234,7 @@ function PersonNode({ data }) {
       )}
 
       {/* ── Main card ─────────────────────────────── */}
-      <div className="node-enter" style={{
+      <div className="node-enter" data-qor-chap={data.child_number != null ? 14 : undefined} style={{
         width: PW, height: PH,
         display: 'flex', alignItems: 'center',
         background: `linear-gradient(118deg,${gFrom} 0%,${gTo} 100%)`,
