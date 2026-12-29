@@ -955,3 +955,35 @@ test('Yangi yil bezagi: sanoq, yarim tunda tabrik, o\'chirilsa yo\'qoladi', asyn
   await expect(page.getByTestId('qor')).toHaveCount(1)
   expect(xatolar).toEqual([])
 })
+
+test('Archa chiroqlari effekti tanlanadi va eslab qolinadi', async ({ page }) => {
+  await page.goto('/')
+  const tugma = page.getByRole('button', { name: 'Qor sozlamalari' })
+  await tugma.click()
+  const oyna = page.getByRole('dialog', { name: 'Qor sozlamalari' })
+  const archa = oyna.locator('svg[data-effekt]')
+  await expect(archa).toHaveAttribute('data-effekt', 'sokin')
+  for (const [nom, kalit, harakat] of [['Miltillash', 'miltillash', 'byUchqun'], ["To'lqin", 'tolqin', 'byTolqin'],
+    ['Yugurish', 'yugurish', 'byYugur'], ['Kamalak', 'kamalak', 'byKamalak'], ['Raqs', 'raqs', 'byRaqs'], ['Doimiy', 'barqaror', 'none']]) {
+    await oyna.getByRole('button', { name: nom }).click()
+    await expect(archa).toHaveAttribute('data-effekt', kalit)
+    await expect(archa.locator('.by-nur').first()).toHaveCSS('animation-name', harakat)
+  }
+  await page.reload()
+  await tugma.click()
+  await expect(oyna.getByRole('button', { name: 'Doimiy' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('Qor tugmasi sichqoncha kelganda aylanadi, ketganda teskari qaytadi', async ({ page }) => {
+  await page.goto('/')
+  const tugma = page.getByRole('button', { name: 'Qor sozlamalari' })
+  const burchak = () => tugma.locator('.qor-aylan').evaluate(e => {
+    const a = e.getAnimations()[0]
+    return a ? a.effect.getKeyframes().map(k => k.transform) : getComputedStyle(e).transform
+  })
+  await tugma.hover()
+  expect(await burchak()).toEqual(['none', 'rotate(360deg)'])
+  await page.waitForTimeout(1000)
+  await page.mouse.move(700, 300)
+  expect(await burchak()).toEqual(['rotate(360deg)', 'none'])
+})

@@ -180,6 +180,34 @@ class EslatmaYurishi(models.Model):
         return f"{self.sana}: {self.eslatma_soni} eslatma, {self.yuborilgan} xabar"
 
 
+class BotGuruh(models.Model):
+    """Bot xabar yuboradigan guruh (apps/bot/handlers/guruh.py)."""
+    chat_id    = models.BigIntegerField(unique=True, verbose_name='Chat ID')
+    nomi       = models.CharField(max_length=200, blank=True, default='', verbose_name='Nomi')
+    faol       = models.BooleanField(default=True, verbose_name='Faol')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Bot guruhi'
+        verbose_name_plural = 'Bot guruhlari'
+
+    def __str__(self):
+        return self.nomi or str(self.chat_id)
+
+
+class TabrikXabari(models.Model):
+    """Yangi yil tabrigi shu chatga ketganmi — VAQTINCHA (apps/bot/bayram)."""
+    OLINDI, KETDI, XATO = 'olindi', 'ketdi', 'xato'
+
+    yil     = models.PositiveSmallIntegerField()
+    chat_id = models.BigIntegerField()
+    holat   = models.CharField(max_length=8, default=OLINDI)
+    vaqt    = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['yil', 'chat_id'], name='tabrik_yil_chat')]
+
+
 class BotHolat(models.Model):
     """
     Bot suhbat holati — RAM emas, baza.

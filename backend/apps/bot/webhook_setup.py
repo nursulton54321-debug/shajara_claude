@@ -55,7 +55,8 @@ def royxatdan_otkaz(drop_pending: bool = True) -> dict:
     so_rov = (
         f'{api}/setWebhook'
         f"?url={urllib.parse.quote(webhook_url, safe='')}"
-        f'&allowed_updates=%5B%22message%22%2C%22callback_query%22%5D'
+        # my_chat_member — bot guruhga qo'shilgani yoki chiqarilgani
+        '&allowed_updates=%5B%22message%22%2C%22callback_query%22%2C%22my_chat_member%22%5D'
     )
     if drop_pending:
         so_rov += '&drop_pending_updates=true'

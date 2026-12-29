@@ -918,7 +918,8 @@ class JadvalNazoratiTests(TestCase):
         self.sch._nazorat.update(sana=None, urinish=None)
 
     def _tugat(self):
-        self.s.shutdown(wait=False)
+        if self.s.running:
+            self.s.shutdown(wait=False)
         self.sch._scheduler = None
         self._tozala()
 
@@ -967,17 +968,22 @@ class JadvalNazoratiTests(TestCase):
             ishla.assert_called_once()
         self.assertEqual(self.sch._nazorat['sana'], date(2026, 6, 16))
 
-    def test_otib_ketgan_jadval_korinadi_va_turtiladi(self):
+    def test_qotgan_jadval_yangisiga_almashadi(self):
         from datetime import timedelta
         from types import SimpleNamespace
         from django.utils import timezone
         eski = SimpleNamespace(next_run_time=timezone.now() - timedelta(days=1))
         with patch.object(self.s, 'get_job', return_value=eski), \
-             patch.object(self.s, 'wakeup') as w, \
              patch.object(self.sch, '_otgan_kunni_qoplash'):
             javob = self.client.get('/api/health/').json()
-        self.assertEqual(javob['eslatma']['jadval'], "to'xtagan")
-        w.assert_called_once()
+            self.assertEqual(javob['eslatma']['jadval'], 'qayta tiklandi')
+            self.assertIsNot(self.sch._scheduler, self.s)
+            self.addCleanup(self.sch._scheduler.shutdown, wait=False)
+            # Yangisi sog'lom: keyingi so'rovda yana almashtirilmaydi
+            yangi = self.sch._scheduler
+            javob = self.client.get('/api/health/').json()
+            self.assertEqual(javob['eslatma']['jadval'], 'ishlayapti')
+            self.assertIs(self.sch._scheduler, yangi)
 
     def test_soglom_jadval(self):
         with patch.object(self.sch, '_otgan_kunni_qoplash'):
@@ -1553,3 +1559,143 @@ class PdfTests(TestCase):
         finally:
             h._tayyor.clear()
             h._navbat = None
+
+
+class YangiYilTests(TestCase):
+    """Tabrik kimga, qachon va necha marta ketadi (apps/bot/bayram — vaqtincha)."""
+
+    def setUp(self):
+        import apps.bot.bayram.yubor as y
+        from apps.bot.models import BotGuruh, TelegramUser
+        from apps.users.models import User
+        self.y = y
+        y._tugadi = False
+        self.addCleanup(setattr, y, '_tugadi', False)
+        u = User.objects.create_user('a', first_name='Ali <b>', telegram_id=1)
+        TelegramUser.objects.create(telegram_id=1, status='approved', user=u)
+        TelegramUser.objects.create(telegram_id=2, status='approved', full_name='Vali')
+        TelegramUser.objects.create(telegram_id=3, status='pending', full_name='Kutayotgan')
+        TelegramUser.objects.create(telegram_id=4, status='rejected', full_name='Rad')
+        User.objects.create_user('b', first_name='Rad', telegram_id=4)
+        User.objects.create_user('c', first_name='Saytdan', telegram_id=5)
+        BotGuruh.objects.create(chat_id=-100, nomi='Oila')
+        BotGuruh.objects.create(chat_id=-200, nomi='Eski', faol=False)
+
+    def _yubor(self, xato=None):
+        """Haqiqiy tarmoqsiz: send_animation chaqiruvlarini qaytaradi."""
+        from types import SimpleNamespace
+        from asgiref.sync import async_to_sync
+        chaqiruv = []
+
+        class SoxtaBot:
+            def __init__(self, token): pass
+            async def __aenter__(self): return self
+            async def __aexit__(self, *a): pass
+            async def send_animation(self, **k):
+                chaqiruv.append(k)
+                if xato and (e := xato(k)):
+                    raise e
+                return SimpleNamespace(animation=SimpleNamespace(file_id='F1'))
+
+        # SQLite xotiradagi test bazasi boshqa threadga ko'rinmaydi
+        with override_settings(TELEGRAM_BOT_TOKEN='x'), patch('telegram.Bot', SoxtaBot), \
+             patch.object(self.y.asyncio, 'sleep', AsyncMock()), \
+             patch.object(self.y, '_bajar', async_to_sync(_kut)):
+            return self.y.tabrik_yubor(), chaqiruv
+
+    def test_hamma_azo_va_guruhga_bir_marta(self):
+        natija, ch = self._yubor()
+        self.assertEqual(natija, (4, 0, 0))
+        self.assertEqual({k['chat_id'] for k in ch}, {1, 2, 5, -100})
+        matn = {k['chat_id']: k['caption'] for k in ch}
+        self.assertIn('aziz <b>Ali &lt;b&gt;</b>', matn[1])
+        self.assertIn('aziz oilamiz', matn[-100])
+        # Fayl bir marta yuklanadi, keyingilari file_id bilan ketadi
+        self.assertIsInstance(ch[0]['animation'], bytes)
+        self.assertEqual(ch[1]['animation'], 'F1')
+        self.assertTrue(self.y._tugadi)
+
+        self.y._tugadi = False           # server qayta ishga tushdi
+        natija, ch = self._yubor()
+        self.assertEqual((natija, ch), ((0, 0, 0), []))
+
+    def test_bloklagan_odam_tosmaydi_tarmoq_xatosi_qayta_uriniladi(self):
+        from telegram.error import Forbidden, NetworkError
+        natija, _ = self._yubor(lambda k: {1: Forbidden('blok'), 2: NetworkError('uzildi')}.get(k['chat_id']))
+        self.assertEqual(natija, (2, 1, 1))
+        self.assertFalse(self.y._tugadi)
+        natija, ch = self._yubor()
+        self.assertEqual([k['chat_id'] for k in ch], [2])
+        self.assertTrue(self.y._tugadi)
+
+    def test_vaqt_tugashi_yuklashda_qayta_javobda_takrorlanmaydi(self):
+        import httpx
+        from telegram.error import TimedOut
+
+        def uzilish(k):
+            e = TimedOut()
+            e.__cause__ = {1: httpx.ConnectTimeout('x'), 2: httpx.ReadTimeout('x')}.get(k['chat_id'])
+            return e if e.__cause__ else None
+        self.assertEqual(self._yubor(uzilish)[0], (3, 0, 1))
+        self.assertEqual([k['chat_id'] for k in self._yubor()[1]], [1])
+
+    def test_effekt_rad_etilsa_effektsiz_ketadi(self):
+        from telegram.error import BadRequest
+        natija, _ = self._yubor(lambda k: BadRequest('Effect_id_invalid') if k.get('message_effect_id') else None)
+        self.assertEqual(natija, (4, 0, 0))
+
+    def test_guruh_superguruhga_aylangan(self):
+        from apps.bot.models import BotGuruh
+        from telegram.error import ChatMigrated
+        natija, ch = self._yubor(lambda k: ChatMigrated(-1009) if k['chat_id'] == -100 else None)
+        self.assertEqual(natija, (4, 0, 0))
+        self.assertIn(-1009, [k['chat_id'] for k in ch])
+        self.assertTrue(BotGuruh.objects.filter(chat_id=-1009, faol=True).exists())
+        self.y._tugadi = False
+        self.assertEqual(self._yubor()[1], [])
+
+    def test_faqat_birinchi_yanvarda_toshkent_vaqti_bilan(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        T = ZoneInfo('Asia/Tashkent')
+        self.assertFalse(self.y.vaqtimi(datetime(2026, 12, 31, 23, 59, 59, tzinfo=T)))
+        self.assertTrue(self.y.vaqtimi(datetime(2027, 1, 1, tzinfo=T)))
+        self.assertFalse(self.y.vaqtimi(datetime(2027, 1, 2, tzinfo=T)))
+        self.assertFalse(self.y.vaqtimi(datetime(2028, 1, 1, tzinfo=T)))
+
+    def test_matn_telegram_chegarasiga_sigadi(self):
+        import re
+        from apps.bot.bayram.matn import TILAKLAR, tabrik_matni
+        for m in (tabrik_matni('X' * 200, 12, 9999), tabrik_matni('', 12, 9999, guruh=True)):
+            # Telegram UTF-16 birliklarda sanaydi
+            sof = re.sub(r'<[^>]+>', '', m).replace('&amp;', '&')
+            self.assertLessEqual(len(sof.encode('utf-16-le')) // 2, 1024)
+        for t in TILAKLAR:
+            self.assertLessEqual(len(t.encode('utf-16-le')) // 2, 200)
+
+
+async def _kut(coro):
+    return await coro
+
+
+class GuruhTests(TestCase):
+    """Guruhni faqat tasdiqlangan a'zo ulaydi, chiqarilgan guruh o'chadi."""
+
+    def _hodisa(self, kim, holat):
+        from types import SimpleNamespace as N
+        from asgiref.sync import async_to_sync
+        from apps.bot.handlers.guruh import bot_holati
+        async_to_sync(bot_holati)(N(my_chat_member=N(
+            chat=N(id=-5, type='supergroup', title='Oila'), from_user=N(id=kim),
+            new_chat_member=N(status=holat))), None)
+
+    def test_qoshish_va_chiqarish(self):
+        from apps.bot.models import BotGuruh, TelegramUser
+        TelegramUser.objects.create(telegram_id=1, status='approved')
+        TelegramUser.objects.create(telegram_id=2, status='pending')
+        self._hodisa(2, 'member')
+        self.assertFalse(BotGuruh.objects.exists())
+        self._hodisa(1, 'member')
+        self.assertTrue(BotGuruh.objects.get(chat_id=-5).faol)
+        self._hodisa(2, 'kicked')
+        self.assertFalse(BotGuruh.objects.get(chat_id=-5).faol)

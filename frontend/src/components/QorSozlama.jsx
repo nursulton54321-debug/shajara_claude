@@ -1,7 +1,8 @@
 /** Qor sozlamalari: ochiladigan kichik oyna va uni ochuvchi suzuvchi tugma. */
 import { useEffect, useRef } from 'react'
 import useQorStore, { TEZLIK } from '../store/qorStore'
-import { useBayram } from '../bayram/bayram'
+import { EFFEKTLAR, useBayram } from '../bayram/bayram'
+import { Archa } from '../bayram/YangiYil'
 
 const fz = n => `calc(${n}px * var(--fs,1))`
 const ENI = 264
@@ -59,6 +60,7 @@ export default function QorSozlama() {
       position: 'fixed', left: chap, width: ENI, boxSizing: 'border-box', zIndex: 1000001,
       ...(tepada ? { bottom: window.innerHeight - panel.top + 10 } : { top: panel.bottom + 10 }),
       background: '#172033', border: '1px solid rgba(148,163,184,.28)', borderRadius: 16,
+      maxHeight: (tepada ? panel.top : window.innerHeight - panel.bottom) - 22, overflowY: 'auto',
       padding: '12px 16px', boxShadow: '0 18px 50px rgba(0,0,0,.45)', color: '#e2e8f0',
     }}>
       <Kalit yoqilgan={yoqilgan} onChange={yoq}>❄️ Qor yog'ishi</Kalit>
@@ -83,6 +85,24 @@ export default function QorSozlama() {
       }}>🧹 Qorni tozalash</button>
       <div style={{ borderTop: '1px solid rgba(148,163,184,.2)', marginTop: 10 }}>
         <Kalit yoqilgan={bayram.yoqilgan} onChange={bayram.yoq}>🎄 Yangi yil bezagi</Kalit>
+        {bayram.yoqilgan && (
+          <div role="group" aria-label="Archa chiroqlari" style={{ display: 'flex', gap: 12, alignItems: 'center', paddingBottom: 4 }}>
+            <Archa width={64} style={{ flexShrink: 0 }} />
+            <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr', gap: 3 }}>
+              {EFFEKTLAR.map(([kalit, nom]) => {
+                const tanlangan = bayram.effekt === kalit
+                return (
+                  <button key={kalit} type="button" aria-pressed={tanlangan} onClick={() => bayram.setEffekt(kalit)} style={{
+                    padding: '5px 9px', borderRadius: 8, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',
+                    border: `1px solid ${tanlangan ? '#ffd54a' : 'transparent'}`,
+                    background: tanlangan ? 'rgba(255,213,74,.16)' : 'rgba(148,163,184,.1)',
+                    color: tanlangan ? '#ffe08a' : '#e2e8f0', fontSize: fz(12), fontWeight: 600,
+                  }}>{nom}</button>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -98,6 +118,6 @@ export function QorTugma() {
         position: 'fixed', left: 20, bottom: 20, zIndex: 100000, width: 44, height: 44, borderRadius: '50%',
         border: '1px solid rgba(148,163,184,.35)', background: 'rgba(23,32,51,.82)', color: '#fff',
         fontSize: 20, lineHeight: 1, cursor: 'pointer', boxShadow: '0 6px 18px rgba(0,0,0,.3)',
-      }}>❄️</button>
+      }}><span className="qor-aylan">❄️</span></button>
   )
 }

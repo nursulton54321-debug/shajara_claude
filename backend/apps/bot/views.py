@@ -257,6 +257,15 @@ def _register_handlers(app):
     from apps.bot.handlers.errors import register as register_errors
     register_errors(app)
 
+    # Guruhlar va Yangi yil tabrigi (apps/bot/bayram — vaqtincha)
+    from telegram.ext import ChatMemberHandler
+    from apps.bot.handlers.guruh import bot_holati, guruh_buyrugi
+    from apps.bot.bayram.handlers import tabrik_korish, tilak_callback
+    app.add_handler(ChatMemberHandler(bot_holati, ChatMemberHandler.MY_CHAT_MEMBER))
+    app.add_handler(CmdHandler('guruh', guruh_buyrugi))
+    app.add_handler(CmdHandler('tabrik', tabrik_korish))
+    app.add_handler(CallbackQueryHandler(tilak_callback, pattern=r'^tilak$'))
+
     app.add_handler(get_start_conversation())
     app.add_handler(get_add_person_conversation())
     app.add_handler(CmdHandler('fix_photos', _fix_photos_cmd))

@@ -156,10 +156,10 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
   }
 
   /* ── Quyi qismdagi tugma ── */
-  function FootBtn({ id, icon, label, color, onClick, href }) {
+  function FootBtn({ id, icon, label, color, onClick, href, sinf }) {
     const inner = (
       <>
-        <span style={{ fontSize: fz(17), width: 22, textAlign: 'center', flexShrink: 0 }}>{icon}</span>
+        <span className={sinf} style={{ fontSize: fz(17), width: 22, textAlign: 'center', flexShrink: 0 }}>{icon}</span>
         {!collapsed && <span style={{ animation: 'shellLabelIn .2s ease both', whiteSpace: 'nowrap' }}>{label}</span>}
       </>
     )
@@ -329,7 +329,8 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
                 label={isDark ? "Yorug' rejim" : 'Tungi rejim'} onClick={toggle} />
 
               <div data-qor-tugma="">
-                <FootBtn id="qor" icon="❄️" label="Qor yog'ishi" onClick={e => qorniSozla(e.currentTarget)} />
+                {/* Funksiya sifatida chaqiriladi: <FootBtn> har renderda qayta yaratilib, aylanish uzilardi */}
+                {FootBtn({ id: 'qor', icon: '❄️', label: "Qor yog'ishi", sinf: 'qor-aylan', onClick: e => qorniSozla(e.currentTarget) })}
               </div>
 
               {user && (
@@ -462,7 +463,7 @@ export default function AppShell({ navGroups, mobileItems, badge }) {
                   flex: '1 1 120px', padding: '11px', borderRadius: 12, border: `1px solid ${c.brd}`,
                   background: c.sunken, color: c.txt1, fontSize: fz(13), fontWeight: 700, cursor: 'pointer',
                   fontFamily: 'inherit',
-                }}>❄️ Qor</button>
+                }}><span className="qor-aylan">❄️</span> Qor</button>
                 {user
                   ? <button onClick={async () => { setFabOpen(false); await chiqish(); portretlarniTozala(); navigate('/') }} style={{
                     flex: '1 1 120px', padding: '11px', borderRadius: 12, border: 'none',

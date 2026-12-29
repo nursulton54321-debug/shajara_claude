@@ -27,7 +27,13 @@ Nima o'zgardi va nega:
   - Jadvalning o'ziga ham ishonib qolmaymiz. Prodda jarayon tirik,
     scheduler "ishlayapti" deb turgan holda keyingi yurish vaqti
     o'tib ketgani kuzatilgan. Shuning uchun monitoring so'rovi
-    (`/api/health/`) har safar `nazorat()` ni chaqiradi.
+    (`/api/health/`) har safar `nazorat()` ni chaqiradi. Turtish
+    (`wakeup`) yetmagani ham kuzatilgan: jadval ikki kun qotib turgan.
+    Shuning uchun qotgan jadval tashlab yuborilib, yangisi quriladi.
+
+  - Har daqiqada "yurak urishi" bor: thread uzoq uyquga ketmaydi va
+    qotish bir kundan keyin emas, o'n daqiqada bilinadi. U bazaga
+    tegmaydi.
 """
 import logging
 import threading
@@ -39,6 +45,8 @@ from django.conf import settings
 from apps.bot.eslatma import SOAT, DAQIQA, kunlik_eslatma_yubor, bugun_yuborilganmi
 
 logger = logging.getLogger(__name__)
+# Yurak urishi har daqiqada ikki qator log yozmasin
+logging.getLogger('apscheduler.executors.default').setLevel(logging.WARNING)
 
 _scheduler = None
 _lock = threading.Lock()
@@ -60,6 +68,33 @@ def _ishla():
         kunlik_eslatma_yubor()
     except Exception as e:
         logger.error("[Scheduler] kunlik eslatma xatosi: %s", e, exc_info=True)
+
+
+def _bayram():
+    """Yangi yil tabrigi (vaqtincha, apps/bot/bayram). Vaqti bo'lmasa hech narsa qilmaydi."""
+    try:
+        from apps.bot.bayram.yubor import tabrik_yubor, vaqtimi
+        if vaqtimi():
+            tabrik_yubor()
+    except Exception as e:
+        logger.error("[Tabrik] xato: %s", e, exc_info=True)
+
+
+def _yurak():
+    """Har daqiqaning boshida, shu jumladan 1-yanvar 00:00:00 da."""
+    _bayram()
+
+
+def _qayta_tikla(eski):
+    """Qotgan jadval o'rniga yangisini quradi."""
+    global _scheduler
+    with _lock:
+        if _scheduler is not eski:
+            return                      # boshqa so'rov ulgurdi
+        _scheduler = None
+    start_scheduler(qoplash=False)
+    # shutdown() qotgan threadni kutib qoladi, so'rovni ushlamasin
+    threading.Thread(target=lambda: eski.shutdown(wait=False), daemon=True, name='eski-jadval').start()
 
 
 def _otgan_kunni_qoplash():
@@ -87,9 +122,25 @@ def _otgan_kunni_qoplash():
     threading.Thread(target=ish, daemon=True, name='eslatma-qoplash').start()
 
 
+def _ishlat_bayram(hozir):
+    """Jadval yarim tunda ishlamagan bo'lsa, tabrikni monitoring so'rovi boshlaydi."""
+    try:
+        from apps.bot.bayram.yubor import vaqtimi
+        if vaqtimi(hozir):
+            def ishla():
+                from django.db import connection
+                try:
+                    _bayram()
+                finally:
+                    connection.close()
+            threading.Thread(target=ishla, daemon=True, name='tabrik').start()
+    except Exception as e:
+        logger.error("[Tabrik] xato: %s", e)
+
+
 def nazorat():
     """
-    Monitoring so'rovidan chaqiriladi: jadval to'xtagan bo'lsa turtadi,
+    Monitoring so'rovidan chaqiriladi: jadval to'xtagan bo'lsa qayta quradi,
     bugungi eslatma ketmagan bo'lsa yuboradi.
 
     Takror yuborilmaydi: `EslatmaYurishi.sana` unique.
@@ -103,14 +154,19 @@ def nazorat():
         return "yo'q", None
 
     hozir = timezone.localtime()
-    ish = sch.get_job('kunlik_eslatma')
-    keyingi = ish.next_run_time if ish else None
+    vaqtlar = [ish.next_run_time if (ish := sch.get_job(i)) else None for i in ('kunlik_eslatma', 'yurak')]
+    keyingi = vaqtlar[0]
     holat = 'ishlayapti'
-    if not sch.running or keyingi is None or keyingi < hozir - KECHIKISH:
-        holat = "to'xtagan"
-        logger.error("[Scheduler] jadval to'xtagan: keyingi yurish %s", keyingi)
-        if sch.running:
-            sch.wakeup()
+    if not sch.running or any(v is None or v < hozir - KECHIKISH for v in vaqtlar):
+        holat = 'qayta tiklandi'
+        thread = getattr(sch, '_thread', None)
+        logger.error("[Scheduler] jadval to'xtagan: keyingi yurishlar %s, thread tirik: %s",
+                     vaqtlar, bool(thread and thread.is_alive()))
+        _qayta_tikla(sch)
+        ish = _scheduler.get_job('kunlik_eslatma') if _scheduler else None
+        keyingi = ish.next_run_time if ish else None
+
+    _ishlat_bayram(hozir)
 
     if (hozir.hour, hozir.minute) >= (SOAT, DAQIQA):
         with _nazorat_lock:
@@ -153,6 +209,11 @@ def start_scheduler(bot=None, qoplash=True):
             coalesce=True,            # bir necha o'tkazib yuborilgani bitta bo'lsin
             max_instances=1,
             misfire_grace_time=3600,  # bir soat kechikkani ham yuborilsin
+        )
+        _scheduler.add_job(
+            _yurak, trigger=CronTrigger(second=0, timezone=settings.TIME_ZONE),
+            id='yurak', replace_existing=True, coalesce=True, max_instances=1,
+            misfire_grace_time=60,
         )
         _scheduler.start()
         logger.info("[Scheduler] kunlik eslatma: har kuni %02d:%02d (%s)",
