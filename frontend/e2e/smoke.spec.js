@@ -934,3 +934,24 @@ test("Qor yog'adi, yuzaga to'planadi, sozlamasi saqlanadi", async ({ page }) => 
     .toEqual({ yoqilgan: false, tezlik: 2.5, sichqoncha: true })
   expect(xatolar).toEqual([])
 })
+
+test('Yangi yil bezagi: sanoq, yarim tunda tabrik, o\'chirilsa yo\'qoladi', async ({ page }) => {
+  const xatolar = []
+  page.on('pageerror', e => xatolar.push(e.message))
+  await page.clock.install({ time: new Date(2026, 11, 31, 23, 59, 40) })
+  await page.goto('/')
+  const sanoq = page.getByTestId('yangi-yil')
+  await expect(sanoq).toContainText(/Yangi yilgacha\s+00:00:\d\d/)
+  await page.clock.runFor(25_000)
+  await expect(sanoq).toContainText("Yangi 2027-yil muborak bo'lsin!")
+  await expect(page.getByText('Yangi 2027-yil muborak!')).toBeVisible()
+  await page.clock.runFor(13_000)
+  await expect(page.getByText('Yangi 2027-yil muborak!')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Qor sozlamalari' }).click()
+  await page.getByRole('switch', { name: /Yangi yil bezagi/ }).click()
+  await expect(page.getByTestId('salyut')).toHaveCount(0)
+  await expect(sanoq).toHaveCount(0)
+  await expect(page.getByTestId('qor')).toHaveCount(1)
+  expect(xatolar).toEqual([])
+})

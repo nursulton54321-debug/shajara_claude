@@ -12,6 +12,7 @@ import { calcAge, computeGenerations, ageLabel, isDead } from '../../utils/famil
 import { fs, C, useChartTheme, Panel, KpiTile, ChartTip, Donut, EmptyState } from '../../components/charts/ChartKit'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LabelList } from 'recharts'
 import { personIcon } from '../../utils/avatar'
+import { Sanoq } from '../../bayram/YangiYil'
 import PhotoOrIcon from '../../components/PhotoOrIcon'
 
 const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr']
@@ -197,6 +198,7 @@ export default function DashboardPage() {
               {D.todayCount > 0 ? <> Bugun <b>{D.todayCount}</b> kishining tug'ilgan kuni 🎉</>
                 : D.upcoming.length > 0 ? <> Yaqin 30 kunda <b>{D.upcoming.length}</b> ta tug'ilgan kun.</> : null}
             </div>
+            <Sanoq style={{ marginTop: 14 }} />
           </div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button onClick={handleBackup} disabled={zipBusy} style={{

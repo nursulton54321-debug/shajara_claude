@@ -11,6 +11,7 @@ import AppLayout from './pages/AppLayout'
 import InstallPrompt from './components/InstallPrompt'
 import ThemeToggleFloat from './components/ThemeToggleFloat'
 import AiChatWidget from './components/AiChatWidget'
+import YangiYil from './bayram/YangiYil'
 import Qor from './components/Qor'
 import QorSozlama, { QorTugma } from './components/QorSozlama'
 import Onboarding from './components/Onboarding'
@@ -138,6 +139,7 @@ export default function App() {
 
   return (
     <>
+    <YangiYil />
     <Qor />
     <QorSozlama />
     <PinGate>

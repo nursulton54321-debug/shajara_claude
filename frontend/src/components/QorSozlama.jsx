@@ -1,6 +1,7 @@
 /** Qor sozlamalari: ochiladigan kichik oyna va uni ochuvchi suzuvchi tugma. */
 import { useEffect, useRef } from 'react'
 import useQorStore, { TEZLIK } from '../store/qorStore'
+import { useBayram } from '../bayram/bayram'
 
 const fz = n => `calc(${n}px * var(--fs,1))`
 const ENI = 264
@@ -30,6 +31,7 @@ function Kalit({ yoqilgan, onChange, children, disabled }) {
 
 export default function QorSozlama() {
   const { panel, yoqilgan, tezlik, sichqoncha, yoq, setTezlik, setSichqoncha, tozala, panelniYop } = useQorStore()
+  const bayram = useBayram()
   const ref = useRef(null)
 
   useEffect(() => {
@@ -71,7 +73,7 @@ export default function QorSozlama() {
       <Kalit yoqilgan={sichqoncha} onChange={setSichqoncha} disabled={!yoqilgan}>
         Sichqoncha harakatiga moslash
         <span style={{ display: 'block', marginTop: 3, fontSize: fz(11.5), fontWeight: 500, color: '#94a3b8' }}>
-          To'plangan qor ustidan yursangiz, supuriladi
+          To'plangan qorni itarib tushirasiz
         </span>
       </Kalit>
       <button type="button" onClick={tozala} disabled={!yoqilgan} style={{
@@ -79,6 +81,9 @@ export default function QorSozlama() {
         border: '1px solid rgba(148,163,184,.3)', background: 'rgba(148,163,184,.12)', color: '#e2e8f0',
         fontSize: fz(13), fontWeight: 700, cursor: yoqilgan ? 'pointer' : 'default', opacity: yoqilgan ? 1 : 0.45,
       }}>🧹 Qorni tozalash</button>
+      <div style={{ borderTop: '1px solid rgba(148,163,184,.2)', marginTop: 10 }}>
+        <Kalit yoqilgan={bayram.yoqilgan} onChange={bayram.yoq}>🎄 Yangi yil bezagi</Kalit>
+      </div>
     </div>
   )
 }

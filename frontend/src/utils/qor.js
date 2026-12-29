@@ -39,19 +39,52 @@ export function tushir(h, cheg, x, hajm, yoyilish = 3) {
   return ortiq
 }
 
-/** Tik qiyalik turmaydi: ortiqcha qor qo'shni ustunga sirg'aladi. */
+/** Tik qiyalik turmaydi: ortiqcha qor qo'shni ustunga sirg'aladi. `cheg` null — chegarasiz. */
 export function yoyil(h, cheg, tik = 1.6) {
   for (let i = 0; i < h.length - 1; i++) {
     const farq = h[i] - h[i + 1]
     if (Math.abs(farq) <= tik) continue
     const [dan, ga] = farq > 0 ? [i, i + 1] : [i + 1, i]
-    const m = Math.min((Math.abs(farq) - tik) / 2, Math.max(0, cheg[ga] - h[ga]))
+    const m = Math.min((Math.abs(farq) - tik) / 2, cheg ? Math.max(0, cheg[ga] - h[ga]) : Infinity)
     h[dan] -= m
     h[ga] += m
   }
 }
 
-/** x atrofidagi qorni supuradi, olingan hajmni qaytaradi. */
+/**
+ * Kursor `xa` dan `xb` gacha yurdi: yo'ldagi qor uning oldiga surilib uyiladi.
+ * `oldinga` (0..1) — qancha qismi suriladi, qolgani o'sha zahoti pastga to'kiladi.
+ * Qaytaradi: { tokildi, chetdan } — uyumga sig'magan va yuza chetidan oshgan hajm.
+ */
+export function sur(h, xa, xb, radius, baland, oldinga = 1) {
+  const yon = xb < xa ? -1 : 1
+  const chap = Math.min(xa, xb), ong = Math.max(xa, xb)
+  const a = Math.max(0, Math.ceil((chap - radius) / QADAM))
+  const b = Math.min(h.length - 1, Math.floor((ong + radius) / QADAM))
+  let yuk = 0
+  for (let i = a; i <= b; i++) {
+    const x = i * QADAM
+    const d = x < chap ? chap - x : x > ong ? x - ong : 0
+    const m = h[i] * Math.min(1, 2.2 * (1 - d / radius))
+    h[i] -= m
+    yuk += m * QADAM
+  }
+  let tokildi = yuk * (1 - oldinga), chetdan = 0
+  yuk *= oldinga
+  if (yuk <= 0) return { tokildi, chetdan }
+  // Kursor oldidagi uyum: yaqin ustunlarda baland, uzoqlashgani sari past
+  const N = 9, bosh = Math.round((xb + yon * radius) / QADAM), vazn = N * (N + 1) / 2
+  for (let k = 0; k < N; k++) {
+    const i = bosh + yon * k, q = yuk * (N - k) / vazn
+    if (i < 0 || i >= h.length) { chetdan += q; continue }
+    const yangi = Math.min(Math.max(baland, h[i]), h[i] + q / QADAM)
+    tokildi += q - (yangi - h[i]) * QADAM
+    h[i] = yangi
+  }
+  return { tokildi, chetdan }
+}
+
+/** x atrofidagi qorni oladi (ko'chki), olingan hajmni qaytaradi. */
 export function supur(h, x, radius, kuch) {
   let olindi = 0
   const a = Math.max(0, Math.ceil((x - radius) / QADAM))

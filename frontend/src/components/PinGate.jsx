@@ -2,6 +2,7 @@ import { brauzerKeshiniTozala } from '../api/personsCache'
 import { useState, useRef, useEffect, useCallback, memo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import AncestryCanvas from './AncestryCanvas'
+import { BayramPin } from '../bayram/YangiYil'
 import { QorTugma } from './QorSozlama'
 import useThemeStore from '../store/themeStore'
 import api from '../api/axios'
@@ -266,6 +267,7 @@ export default function PinGate({ children }) {
         }} />
       ))}
 
+      <BayramPin />
       <QorTugma />
 
       {/* Card */}

@@ -5,15 +5,20 @@
  * Yuzalar sahifadan o'zi topiladi: inline `border-radius` li, fonli va usti
  * ochiq elementlar, shuningdek `data-qor` belgilanganlar. Uyum elementga
  * bog'langan, shuning uchun sahifa surilsa u bilan birga siljiydi.
+ *
+ * Kursor qorni itaradi: qor uning oldida uyiladi, ortig'i bo'lak-bo'lak bo'lib
+ * og'irlik kuchi bilan tushadi, pastdagi yuzaga urilib o'sha yerda qoladi.
  */
 import { useEffect, useRef } from 'react'
 import useQorStore from '../store/qorStore'
 import useThemeStore from '../store/themeStore'
-import { QADAM, burchak, chegaralar, supur, tushir, yoyil } from '../utils/qor'
+import { QADAM, burchak, chegaralar, supur, sur, tushir, yoyil } from '../utils/qor'
 
 const YUZA = '[style*="border-radius"], .pg-card, .shell-mobile-nav, [data-qor]'
 const YUZA_SONI = 40
-const TARQOQ_CHEK = 240
+const CHANG_CHEK = 160     // havodagi qor changi
+const BOLAK_CHEK = 170     // tushayotgan bo'laklar
+const BELKURAK = 15        // kursor suradigan yo'lning yarim eni, px
 const TA = Math.PI * 2
 const tasodif = (a, b) => a + Math.random() * (b - a)
 
@@ -54,7 +59,21 @@ function donalar(qorongi) {
       }
     }
   })
-  return { nuqta, kristallar: [
+  // Ko'chgan qor bo'lagi: notekis, pastki tomoni soyaliroq
+  const bolak = () => rasm(g => {
+    const doiralar = Array.from({ length: 9 }, (_, i) => {
+      const b = i / 9 * TA, m = i ? tasodif(8, 22) : 0
+      return [Math.cos(b) * m, Math.sin(b) * m, tasodif(13, 21)]
+    })
+    const gr = g.createLinearGradient(0, -40, 0, 40)
+    gr.addColorStop(0, qorongi ? '#ffffff' : '#e6f0ff')
+    gr.addColorStop(1, qorongi ? '#c3d5ef' : '#9dbae4')
+    g.fillStyle = gr
+    g.beginPath()
+    for (const [x, y, q] of doiralar) { g.moveTo(x + q, y); g.arc(x, y, q, 0, TA) }
+    g.fill()
+  })
+  return { nuqta, bolaklar: [bolak(), bolak(), bolak(), bolak()], kristallar: [
     kristall([[14, 9], [26, 11]]),
     kristall([[10, 13], [30, 8]]),
     kristall([[20, 15]]),
@@ -85,7 +104,7 @@ function boshla(canvas) {
   const yerUyumi = { el: null }
   const sich = { x: -1e4, y: -1e4, vx: 0, vy: 0, vaqt: 0, ox: null, oy: 0 }
   let W = 0, H = 0, qorongi = null, rasmlar = null
-  let yuzalar = [], dona = [], sifat = 1, tarqoq = []
+  let yuzalar = [], dona = [], sifat = 1, chang = [], bolaklar = [], tozalanish = 0
   let kadr = 0, oldingi = 0, soat = 0, ortacha = 16, kochki = 0, pin = false
 
   function olcham() {
@@ -191,13 +210,97 @@ function boshla(canvas) {
   }
   const ketdi = () => { sich.x = sich.y = -1e4; sich.vx = sich.vy = 0; sich.ox = null }
 
-  function sochil(x, y, soni, vx, vy) {
-    for (let i = 0; i < soni && tarqoq.length < TARQOQ_CHEK; i++) {
-      const d = yangiDona(W, y + tasodif(-5, 3))
-      Object.assign(d, { x: x + tasodif(-16, 16), r: tasodif(1, 3.2), shakl: -1, alfa: 0.9, qonadi: Math.random() < 0.6,
-        vx: vx * tasodif(0.15, 0.5) + tasodif(-30, 30), vy: vy * 0.25 + tasodif(-50, 10) })
-      d.tushish = 60 + 25 * Math.sqrt(d.r)
-      tarqoq.push(d)
+  /* Mayda chang: sekin tushib, havoda erib ketadi */
+  function chiqar(x, y, soni, vx, vy) {
+    for (let i = 0; i < soni && chang.length < CHANG_CHEK; i++) {
+      const umr = tasodif(0.6, 1.5)
+      chang.push({ x: x + tasodif(-5, 5), y: y + tasodif(-3, 3), r: tasodif(0.7, 1.9), umr, qoldi: umr,
+        vx: vx * tasodif(0.2, 0.7) + tasodif(-16, 16), vy: vy * tasodif(0.2, 0.6) + tasodif(-18, 14) })
+    }
+  }
+
+  /* `hajm` (px²) qor [x1, x2] oralig'idan bo'laklarga ajralib tushadi */
+  function kochir(hajm, x1, x2, y, vx, vy, k = 1) {
+    let qoldi = hajm * k * k
+    while (qoldi > 3) {
+      if (bolaklar.length >= BOLAK_CHEK) return
+      const r = Math.min(Math.sqrt(qoldi / Math.PI), tasodif(2, 3.6) + Math.random() ** 2.4 * 5 * Math.min(1.6, k))
+      qoldi -= Math.PI * r * r
+      bolaklar.push({ x: tasodif(x1, x2), y: y + tasodif(-4, 3), r, shakl: Math.floor(Math.random() * 4),
+        vx: vx * tasodif(0.6, 1.1) + tasodif(-14, 14), vy: vy + tasodif(-12, 22),
+        burch: Math.random() * TA, aylanish: tasodif(-3, 3) })
+    }
+    chiqar((x1 + x2) / 2, y, Math.min(5, 1 + hajm / 60), vx, vy)
+  }
+
+  /* Bo'lak og'irligi bilan tezlashadi, urilgan yuzasida uyumga qo'shiladi */
+  function bolakYur(d, dt, shamol) {
+    const chek = 210 + 45 * d.r
+    d.vy += 950 * (1 - Math.min(1, Math.max(0, d.vy) / chek) ** 2) * dt
+    d.vx += (shamol * 0.4 - d.vx) * Math.min(1, 1.1 * dt)
+    const y0 = d.y
+    d.x += d.vx * dt; d.y += d.vy * dt; d.burch += d.aylanish * dt
+    if (d.r > 2 && Math.random() < 9 * dt) chiqar(d.x, d.y - d.r, 1, d.vx, d.vy * 0.3)
+    if (d.y > H + 20) return false
+    if (tozalanish > 0) return true
+    for (const s of yuzalar) {
+      if (!s.ochiq || s.siljidi) continue
+      const xl = (d.x - s.left) / s.k
+      if (xl < 3 || xl > s.u.w - 3) continue
+      const sirt = s.top + (burchak(xl, s.u.w, s.u.r) - s.u.qor[Math.round(xl / QADAM)]) * s.k
+      if (y0 > sirt || d.y < sirt) continue
+      chiqar(d.x, sirt - 1, Math.min(4, Math.round(d.r)), d.vx, -45)
+      const ortiq = tushir(s.u.qor, s.u.cheg, xl, Math.PI * d.r * d.r / (s.k * s.k), 2 + d.r)
+      for (let i = 0; i < 3; i++) yoyil(s.u.qor, s.u.cheg, 1)
+      // Joy yetmasa qolgani yuzadan sirg'alib, pastga davom etadi
+      d.r = Math.sqrt(ortiq * s.k * s.k / Math.PI)
+      if (d.r < 1.2 || !s.u.el) return false
+      d.y = sirt + 3; d.vy *= 0.35
+    }
+    return true
+  }
+
+  /* Kursor bosib o'tgan yo'l bo'yicha itarish */
+  function itar(s) {
+    const { u, k } = s
+    const dx = sich.x - sich.ox, dy = sich.y - sich.oy
+    // Tez harakatda kursor kadrlar orasida sakraydi — butun yo'li bosib chiqiladi
+    const n = Math.min(80, Math.ceil(Math.hypot(dx, dy) / 10)) || 1
+    const oldinga = Math.abs(dx) / (Math.abs(dx) + Math.abs(dy) || 1)
+    const vx = Math.max(-420, Math.min(420, sich.vx * 0.35)), vy = Math.max(-140, Math.min(220, sich.vy * 0.3))
+    for (let i = 0; i < n; i++) {
+      const y = sich.oy + dy * (i + 1) / n
+      if (y < s.top - u.eng * 1.6 * k - 6 || y > s.top + 12) continue
+      const a = (sich.ox + dx * i / n - s.left) / k, b = (sich.ox + dx * (i + 1) / n - s.left) / k
+      if (Math.max(a, b) < -BELKURAK / k || Math.min(a, b) > u.w + BELKURAK / k) continue
+      const q = sur(u.qor, a, b, BELKURAK / k, u.eng * 1.9, oldinga)
+      const x = s.left + b * k, yon = dx < 0 ? -1 : 1
+      if (q.tokildi > 0.5) kochir(q.tokildi, x - 10, x + 10 + yon * 16, s.top + 3, vx * 0.5, vy, k)
+      if (q.chetdan > 0.5) {
+        const chet = yon > 0 ? s.left + u.w * k : s.left
+        kochir(q.chetdan, chet, chet + yon * 8, s.top - 2, vx + yon * 25, vy, k)
+      }
+      u.tirik = 1.6
+    }
+  }
+
+  /* Surilgan uyum o'zi yoyiladi, chegaradan ortig'i ushoqlanib to'kiladi */
+  function chokdir(s, dt) {
+    const { u } = s
+    u.tirik -= dt
+    for (let i = 0; i < 2; i++) yoyil(u.qor, null, 1.5)
+    let ortiq = 0, ogirlik = 0
+    for (let i = 0; i < u.qor.length; i++) {
+      const m = (u.qor[i] - u.cheg[i]) * (u.tirik > 0 ? Math.min(1, 2.4 * dt) : 1)
+      if (m <= 0) continue
+      u.qor[i] -= m; ortiq += m * QADAM; ogirlik += m * QADAM * i * QADAM
+    }
+    if (ortiq <= 0) return
+    u.ushoq = (u.ushoq || 0) + ortiq; u.ushoqX = ogirlik / ortiq
+    if (u.ushoq > 14 || u.tirik <= 0) {
+      const x = s.left + u.ushoqX * s.k
+      kochir(u.ushoq, x - 12, x + 12, s.top + 4, 0, 20, s.k)
+      u.ushoq = 0
     }
   }
 
@@ -210,8 +313,10 @@ function boshla(canvas) {
       const dx = d.x - sich.x, dy = d.y - sich.y, m = Math.hypot(dx, dy)
       if (m < 150) {
         const f = (1 - m / 150) ** 2
-        d.vx += (sich.vx * 2.6 + dx / (m + 1) * 260) * f * dt
-        d.vy += (sich.vy * 2.6 + dy / (m + 1) * 260) * f * dt
+        // Qo'l harakati havoni ergashtiradi: dona o'sha oqimga asta qo'shiladi
+        const e = Math.min(1, 7 * f * dt)
+        d.vx += (sich.vx * 0.42 - dy / (m + 1) * sich.vx * 0.12 - d.vx) * e
+        d.vy += (sich.vy * 0.42 + dx / (m + 1) * sich.vx * 0.12 - d.vy) * e * Math.min(1, Math.hypot(sich.vx, sich.vy) / 60)
       }
     }
     const y0 = d.y
@@ -237,9 +342,13 @@ function boshla(canvas) {
     const o = d.shakl < 0 ? d.r * 2 : d.r * 2.1
     ctx.globalAlpha = d.alfa * (pin ? 1 : 0.85)
     if (d.shakl < 0) return ctx.drawImage(rasmlar.nuqta, d.x - o / 2, d.y - o / 2, o, o)
+    burab(rasmlar.kristallar[d.shakl], d, o, ctx.globalAlpha)
+  }
+  function burab(shakl, d, o, alfa) {
     const p = canvas._dpr, c = Math.cos(d.burch) * p, s = Math.sin(d.burch) * p
+    ctx.globalAlpha = alfa
     ctx.setTransform(c, s, -s, c, d.x * p, d.y * p)
-    ctx.drawImage(rasmlar.kristallar[d.shakl], -o / 2, -o / 2, o, o)
+    ctx.drawImage(shakl, -o / 2, -o / 2, o, o)
     ctx.setTransform(p, 0, 0, p, 0, 0)
   }
 
@@ -300,34 +409,24 @@ function boshla(canvas) {
       s.left = b.left; s.top = b.top; s.k = b.width / s.u.w || 1
     }
 
-    // Kursor uyum ustidan o'tsa, qorni supurib ketadi
-    const tezligi = Math.hypot(sich.vx, sich.vy)
-    if (sezgir && tezligi > 40) for (const s of yuzalar) {
-      if (!s.ochiq) continue
-      // Tez harakatda kursor kadrlar orasida sakraydi — butun yo'li supuriladi
-      const dx = sich.x - sich.ox, dy = sich.y - sich.oy
-      const qadamlar = Math.min(60, Math.ceil(Math.hypot(dx, dy) / 14)) || 1
-      for (let i = 1; i <= qadamlar; i++) {
-        const x = sich.ox + dx * i / qadamlar, y = sich.oy + dy * i / qadamlar
-        const xl = (x - s.left) / s.k
-        if (xl < -10 || xl > s.u.w + 10 || y < s.top - s.u.eng * s.k - 12 || y > s.top + 14) continue
-        const olindi = supur(s.u.qor, xl, 26 / s.k, 2.5)
-        if (olindi > 3) sochil(x, s.top - 4, Math.min(6, 1 + olindi / 20), sich.vx, sich.vy)
-      }
+    if (sezgir && sich.ox !== null && (sich.x !== sich.ox || sich.y !== sich.oy)) {
+      for (const s of yuzalar) if (s.ochiq) itar(s)
+      sich.ox = sich.x; sich.oy = sich.y
     }
-    if (sich.ox !== null) { sich.ox = sich.x; sich.oy = sich.y }
+    for (const s of yuzalar) if (s.u.tirik > 0) chokdir(s, dt)
 
     // To'lib ketgan uyumdan vaqti-vaqti bilan bir bo'lagi ko'chib tushadi
     kochki += dt
     if (kochki > 1.2 && yuzalar.length) {
       kochki = 0
       const s = yuzalar[Math.floor(Math.random() * yuzalar.length)]
-      if (s.ochiq && s.u.qor.reduce((a, b) => a + b, 0) > s.u.sigim * 0.8) {
-        const xl = tasodif(0.1, 0.9) * s.u.w
-        supur(s.u.qor, xl, tasodif(25, 55), 0.85)
-        if (s.u.el) sochil(s.left + xl * s.k, s.top + 6, 14, 0, 60)
+      if (s.ochiq && s.u.el && s.u.qor.reduce((a, b) => a + b, 0) > s.u.sigim * 0.8) {
+        const xl = tasodif(0.1, 0.9) * s.u.w, eni = tasodif(18, 40)
+        const hajm = supur(s.u.qor, xl, eni, 1.6)
+        kochir(hajm, s.left + (xl - eni * 0.7) * s.k, s.left + (xl + eni * 0.7) * s.k, s.top + 4, 0, 10, s.k)
       }
     }
+    if (tozalanish > 0) tokish(dt)
 
     ctx.clearRect(0, 0, W, H)
     for (const s of yuzalar) if (s.ochiq) uyumniChiz(s)
@@ -339,24 +438,48 @@ function boshla(canvas) {
       if (!yur(dona[i], dt, tez, shamol, sezgir)) dona[i] = yangiDona(W, -tasodif(10, 60))
       if (dona[i].y > -15) donaniChiz(dona[i])
     }
-    tarqoq = tarqoq.filter(d => yur(d, dt, tez, shamol, sezgir))
-    tarqoq.forEach(donaniChiz)
+    bolaklar = bolaklar.filter(d => bolakYur(d, dt, shamol))
+    for (const d of bolaklar) burab(rasmlar.bolaklar[d.shakl], d, d.r * 2.6, 0.97)
+    chang = chang.filter(d => (d.qoldi -= dt) > 0)
+    for (const d of chang) {
+      d.vx += (shamol - d.vx) * Math.min(1, 2.5 * dt)
+      d.vy += (38 - d.vy) * Math.min(1, 2.5 * dt)
+      d.x += d.vx * dt; d.y += d.vy * dt
+      ctx.globalAlpha = 0.75 * d.qoldi / d.umr
+      ctx.drawImage(rasmlar.nuqta, d.x - d.r, d.y - d.r, d.r * 2, d.r * 2)
+    }
     ctx.globalAlpha = 1
   }
 
-  /* ── "Qorni tozalash": hamma uyum birdan to'kiladi ── */
+  /* ── "Qorni tozalash": uyumlar bir chetdan boshlab ko'chadi, pastdagisi eriydi ── */
+  const TOKISH = 1.1
   function tozala() {
-    const jami = yuzalar.reduce((a, s) => a + (s.ochiq ? s.u.w * s.k : 0), 0) || 1
+    tozalanish = TOKISH + 1.6     // oxirgi bo'laklar tushib bo'lguncha hech qayerga qo'nmaydi
+    const korinadi = new Set(yuzalar.map(s => s.u))
+    const eski = uyumlar
+    uyumlar = new WeakMap()       // ekrandan tashqaridagi uyumlar ham
+    for (const u of korinadi) if (u.el && eski.get(u.el) === u) uyumlar.set(u.el, u)
+    for (const s of yuzalar) { s.u.yon = Math.random() < 0.5 ? 1 : -1; s.u.kochdi = 0 }
+  }
+  function tokish(dt) {
+    tozalanish -= dt
+    const jarayon = Math.min(1, (TOKISH + 1.6 - tozalanish) / TOKISH)
     for (const s of yuzalar) {
-      const eni = s.u.w * s.k, soni = s.ochiq ? Math.ceil(eni / jami * (TARQOQ_CHEK - tarqoq.length)) : 0
-      for (let i = 0; i < soni; i++) {
-        const xl = Math.random() * s.u.w
-        if (s.u.qor[Math.round(xl / QADAM)] > 1) sochil(s.left + xl * s.k, s.top, 1, 0, 40)
+      const { u } = s, n = u.qor.length
+      if (!u.el) { for (let i = 0; i < n; i++) u.qor[i] *= Math.exp(-3.5 * dt); continue }
+      const oxir = Math.ceil(jarayon * n)
+      let hajm = 0
+      const bosh = Math.min(u.kochdi ?? n, oxir)
+      for (let i = bosh; i < oxir; i++) {
+        const j = u.yon > 0 ? i : n - 1 - i
+        hajm += u.qor[j] * QADAM; u.qor[j] = 0
       }
-      s.u.qor.fill(0)
+      if (hajm > 0 && s.ochiq) {
+        const X = i => s.left + (u.yon > 0 ? i : n - 1 - i) * QADAM * s.k
+        kochir(hajm, X(bosh), X(oxir), s.top + 2, u.yon * 20, 0, s.k)
+      }
+      u.kochdi = oxir
     }
-    uyumlar = new WeakMap()   // ekrandan tashqaridagi uyumlar ham
-    izla()
   }
 
   olcham(); izla()

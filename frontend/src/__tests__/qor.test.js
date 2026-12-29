@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { QADAM, burchak, chegaralar, supur, tushir, yoyil } from '../utils/qor'
+import { QADAM, burchak, chegaralar, supur, sur, tushir, yoyil } from '../utils/qor'
 
 const hajm = h => h.reduce((a, b) => a + b, 0) * QADAM
 
@@ -37,6 +37,30 @@ describe('qor uyumi', () => {
     expect(supur(h, 100, 20, 1)).toBeGreaterThan(0)
     expect(h[25]).toBe(0)
     expect(h[0]).toBe(8)
+  })
+
+  it("kursor qorni oldinga suradi: orqasi toza, oldida uyum, hajm yo'qolmaydi", () => {
+    const h = new Float32Array(101).fill(8), avval = hajm(h)
+    const n = sur(h, 100, 160, 14, 20)
+    expect(h[32]).toBe(0)
+    expect(h[45]).toBeGreaterThan(8)
+    expect(h[10]).toBe(8)
+    expect(hajm(h) + n.tokildi + n.chetdan).toBeCloseTo(avval, 1)
+  })
+
+  it('yuza chetigacha surilgan qor chetdan tushadi, chapga ham', () => {
+    for (const [xa, xb] of [[200, 398], [200, 2]]) {
+      const h = new Float32Array(101).fill(8)
+      const n = sur(h, xa, xb, 14, 20)
+      expect(n.chetdan).toBeGreaterThan(100)
+    }
+  })
+
+  it("tik urilganda qor surilmay, shu joydan to'kiladi", () => {
+    const h = new Float32Array(101).fill(8), avval = hajm(h)
+    const n = sur(h, 200, 200, 14, 20, 0)
+    expect(n.tokildi).toBeCloseTo(avval - hajm(h), 1)
+    expect(n.chetdan).toBe(0)
   })
 
   it('yumaloq burchak: chetda radiusga teng, ichkarida nol', () => {
